@@ -2439,7 +2439,7 @@ tr.inactif{opacity:.65}
     <div class="lp-hero-txt" id="lpHeroTxt">
       <h1 class="lp-title" data-reveal>Vous perdez des clients. <em>Sans le savoir.</em></h1>
       <p class="lp-sub" data-reveal style="--d:240">Avant de vous appeler, vos clients vous jugent sur ce
-        qu'ils voient de vous en ligne : nous vous rendons impossible à ignorer, et difficile à remplacer.</p>
+        qu'ils voient de vous en ligne nous vous rendons impossible à ignorer, et difficile à remplacer.</p>
       <div class="lp-cta" data-reveal style="--d:360">
         <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous contacter</span><span class="ihb-fly"><span>Nous contacter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         <button class="ihb ihb-ghost" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -2557,7 +2557,9 @@ tr.inactif{opacity:.65}
         </button>
       </div>
     </div>
-    <p class="signup-link">Vous êtes commercial et souhaitez rejoindre Norya ?
+    <!-- Inscription fermée : les comptes sont créés par l'administrateur.
+         Le bouton reste dans le DOM (câblage existant), mais masqué. -->
+    <p class="signup-link hidden">Vous êtes commercial et souhaitez rejoindre Norya ?
       <button id="openSignup">Créer un compte</button></p>
   </div>
 </div>
@@ -3840,6 +3842,14 @@ const store = {
     const { error } = await sb.auth.updateUser({ password });
     if (error) throw error;
   },
+  /* Changement depuis Réglages : l'ancien mot de passe est revérifié par une
+     connexion avec lui, sans quoi une session restée ouverte suffirait. */
+  async changePassword(email, actuel, nouveau){
+    const verif = await sb.auth.signInWithPassword({ email, password:actuel });
+    if (verif.error) throw new Error("Mot de passe actuel incorrect.");
+    const { error } = await sb.auth.updateUser({ password:nouveau });
+    if (error) throw error;
+  },
   async session(){ const { data } = await sb.auth.getSession(); return data.session; },
 
   async me(id){
@@ -4439,6 +4449,7 @@ const demoStore = {
   async signOut(){},
   async resetPassword(){ await new Promise(r => setTimeout(r, 400)); },
   async setPassword(){ await new Promise(r => setTimeout(r, 400)); },
+  async changePassword(){ await new Promise(r => setTimeout(r, 400)); },
   async session(){ return { user:{ id:"u1" } }; },
 
   async me(id){ return this._team.find(t => t.id === id) || this._team[0]; },
@@ -4883,7 +4894,7 @@ if (DEMO) Object.assign(store, demoStore);
 const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
   selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
-  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"" }, pFerme:new Set(),
+  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"" }, pFerme:new Set(), pOuvert:new Set(),
   q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"bleu"
 };
 
@@ -7127,7 +7138,9 @@ function viewPipeline(){
   const fil = state.pFiltre, fiches = fichesFiltrees();
   const etapes = ETAPES.map(e => {
     const liste = fiches.filter(f => f.etape === e.key);
-    const ferme = state.pFerme.has(e.key);
+    /* Une étape vide reste fermée tant qu'on ne l'ouvre pas : elle ne prend
+       pas de place pour rien. Une étape remplie reste ouverte sauf choix contraire. */
+    const ferme = state.pFerme.has(e.key) || (!liste.length && !state.pOuvert.has(e.key));
     return `<section class="pl-etape ${ferme ? "ferme" : ""} ${liste.length ? "" : "vide"}" data-etape="${e.key}">
       <button class="pl-head" data-toggle="${e.key}" aria-expanded="${!ferme}">
         <span class="kb-n">${e.n || "?"}</span><b>${esc(e.label)}</b><span class="kb-count">${liste.length}</span>
@@ -7176,7 +7189,8 @@ function wirePipeline(){
 
   document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
     const k = b.dataset.toggle;
-    if (state.pFerme.has(k)) state.pFerme.delete(k); else state.pFerme.add(k);
+    if (b.getAttribute("aria-expanded") === "true"){ state.pFerme.add(k); state.pOuvert.delete(k); }
+    else { state.pFerme.delete(k); state.pOuvert.add(k); }
     render();
   });
   document.querySelectorAll(".pl-row").forEach(r => {
@@ -8129,8 +8143,8 @@ const LEGAL_PAGES = {
       <p>Regardez dans vos indésirables : le message part de <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.
          Sinon réécrivez-nous avec la même adresse e-mail, on retrouve votre demande.</p>
       <h4>Vous êtes commercial Norya ?</h4>
-      <p>Le bouton « Connexion », en haut à droite, ouvre votre espace de travail. Pour rejoindre
-         l'équipe, passez plutôt par « Rejoindre l'équipe ».</p>
+      <p>Le bouton « Connexion », en haut à droite, ouvre votre espace de travail. Vos
+         identifiants vous sont communiqués par l'administrateur.</p>
     </div>`, body:`
     <div class="legal-block">
       <h4>Retrouver une fiche</h4>
@@ -10933,7 +10947,22 @@ function viewReglages(){
     </div>
   </div>`;
 
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${apparence}${guide}${donnees}`;
+  /* Son propre mot de passe uniquement : rien à faire en aperçu d'un autre profil. */
+  const motDePasse = state.viewAs ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Mot de passe</h3></div>
+    <div style="padding:18px;max-width:460px">
+      <div class="alert err hidden" id="mdpErr" role="alert" aria-live="polite"></div>
+      <div class="field"><label for="mdpActuel">Mot de passe actuel</label>
+        <input class="input" id="mdpActuel" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="mdpNouveau">Nouveau mot de passe</label>
+        <input class="input" id="mdpNouveau" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></div>
+      <div class="field"><label for="mdpConfirme">Confirmation</label>
+        <input class="input" id="mdpConfirme" type="password" autocomplete="new-password" placeholder="Le même, pour être sûr"></div>
+      ${btnIhb("mdpGo", "Changer le mot de passe")}
+    </div>
+  </div>`;
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${motDePasse}${apparence}${guide}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -11439,6 +11468,26 @@ function wire(){
       if (mine) mine.theme = key;
     } catch (err) { toast("Le thème est appliqué mais n'a pas pu être enregistré : " + err.message, "err"); }
   });
+
+  if ($("#mdpGo")) $("#mdpGo").onclick = async () => {
+    const bouton = $("#mdpGo"), err = $("#mdpErr");
+    const actuel = $("#mdpActuel").value, nouveau = $("#mdpNouveau").value, confirme = $("#mdpConfirme").value;
+    const echec = msg => { err.textContent = msg; err.classList.remove("hidden"); };
+    err.classList.add("hidden");
+    if (!actuel) return echec("Indiquez votre mot de passe actuel.");
+    if (nouveau.length < 8) return echec("Le nouveau mot de passe doit faire 8 caractères au minimum.");
+    if (nouveau === actuel) return echec("Le nouveau mot de passe doit être différent de l'actuel.");
+    if (nouveau !== confirme) return echec("Les deux saisies ne correspondent pas.");
+    if (bouton.disabled) return;
+    bouton.disabled = true;
+    try {
+      await store.changePassword(state.me.email, actuel, nouveau);
+      ["#mdpActuel", "#mdpNouveau", "#mdpConfirme"].forEach(sel => $(sel).value = "");
+      toast("Mot de passe changé.");
+    } catch (e){
+      echec(e.message || "Le changement n'a pas abouti. Réessayez.");
+    } finally { bouton.disabled = false; }
+  };
 
   if ($("#saveMe")) {
     // Reprise du brouillon après une reconstruction due à un interrupteur.
