@@ -1882,11 +1882,23 @@ img,svg,video{max-width:100%}
 .lp-login:hover{color:var(--text);border-color:color-mix(in srgb,var(--text) 30%,var(--line));background:var(--surface)}
 
 /* ---------- Bandeau d'accueil : texte à gauche, verre à droite ---------- */
+/* Bandeau d'accueil animé au défilement : la scène reste accrochée en haut
+   le temps de 60 % d'écran, pendant que le texte part à gauche et que le N
+   grandit jusqu'au centre (HeroScroll + uniformes C/K/S de la scène 3D).
+   Le bandeau remonte sous la barre de navigation, qui reste par-dessus. */
+.lp-hero-wrap{position:relative;z-index:1;height:160svh;margin-top:calc(-1 * var(--lp-nav-h, 64px))}
+.lp-stage{position:sticky;top:0;height:100svh;overflow:hidden}
 .lp-hero{
-  position:relative;z-index:1;max-width:1180px;margin:0 auto;overflow-x:clip;
-  min-height:calc(100svh - 64px);
+  position:relative;z-index:1;max-width:1180px;height:100%;margin:0 auto;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;
-  padding:20px 30px 60px;
+  padding:calc(var(--lp-nav-h, 64px) + 10px) 30px 40px;
+}
+.lp-hero-txt{position:relative;z-index:1;will-change:transform,opacity}
+.lp-visual{will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  .lp-hero-wrap{height:auto}
+  .lp-stage{position:relative;height:auto;overflow:visible}
+  .lp-hero{height:auto;min-height:100svh}
 }
 .lp-title{
   font-family:"Instrument Serif",Georgia,"Times New Roman",serif;
@@ -1900,11 +1912,10 @@ img,svg,video{max-width:100%}
 }
 .lp-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 
-.lp-hero > div:first-child{position:relative;z-index:1}
 /* Scène 3D : le canevas n'occupe que le carré de droite, pas tout
    l'écran. Moins de pixels à calculer, et le texte n'est jamais dessous. */
 .lp-visual{position:relative;width:100%;max-width:580px;aspect-ratio:1/1;justify-self:center}
-.lp-glass{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
+.lp-glass{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
 .lp-glass.on{opacity:1}
 /* Secours sans WebGL2 : le logo en grand, sur une plaque dépolie. */
 .lp-glass-alt{
@@ -1915,7 +1926,6 @@ img,svg,video{max-width:100%}
   backdrop-filter:blur(10px);box-shadow:var(--sh);
 }
 .lp-glass-alt svg{width:46%;height:46%;fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.lp-visual.nogl .lp-glass{display:none}
 .lp-visual.nogl .lp-glass-alt{display:grid}
 
 /* ---------- Sections ---------- */
@@ -1995,7 +2005,7 @@ img,svg,video{max-width:100%}
   .lp-nav{padding:11px 16px}
   /* Le verre passe au-dessus du texte, plus petit, et le texte se centre. */
   .lp-hero{grid-template-columns:1fr;min-height:0;gap:0;padding:8px 20px 56px;text-align:center}
-  .lp-visual{order:-1;width:min(76vw,340px);margin:0 auto -6px}
+  .lp-visual{order:-1;width:min(76vw,340px,40svh);margin:0 auto -6px}
   .lp-title{margin:20px auto 0}
   .lp-sub{margin:20px auto 0}
   .lp-cta{justify-content:center}
@@ -2405,8 +2415,6 @@ tr.inactif{opacity:.65}
 
 <!-- ============================ SITE PUBLIC ============================ -->
 <div id="landing" class="landing hidden">
-  <div class="lp-veil" aria-hidden="true"></div>
-  <canvas id="heroShader" class="lp-shader" aria-hidden="true"></canvas>
   <header class="lp-nav" id="lpNav">
     <button class="lp-brand" data-lp-top aria-label="Norya, haut de page">
       <svg class="lp-logo" viewBox="0 0 40 40" aria-hidden="true">
@@ -2423,8 +2431,13 @@ tr.inactif{opacity:.65}
   </header>
 
   <div id="lpHome" class="lp-page">
+  <div class="lp-hero-wrap" id="lpHeroWrap">
+  <div class="lp-stage" id="lpStage">
+  <div class="lp-veil" aria-hidden="true"></div>
+  <canvas id="heroShader" class="lp-shader" aria-hidden="true"></canvas>
+  <canvas id="heroGlass" class="lp-glass" aria-hidden="true"></canvas>
   <section class="lp-hero">
-    <div>
+    <div class="lp-hero-txt" id="lpHeroTxt">
       <h1 class="lp-title" data-reveal>Vous perdez des clients. <em>Sans le savoir.</em></h1>
       <p class="lp-sub" data-reveal style="--d:240">Chaque jour, des clients vous échappent sans que vous
         le voyiez. Nous identifions ce qui les retient et vous apportons une solution simple.</p>
@@ -2434,10 +2447,11 @@ tr.inactif{opacity:.65}
       </div>
     </div>
     <div class="lp-visual" id="lpVisual" aria-hidden="true">
-      <canvas id="heroGlass" class="lp-glass"></canvas>
       <div class="lp-glass-alt"><svg viewBox="0 0 40 40"><path d="M13.5 27.5v-15l13 15v-15"/></svg></div>
     </div>
   </section>
+  </div>
+  </div>
 
   <section class="lp-section" id="lpApproche">
     <h2 class="lp-h2" data-reveal>On ne vous vend pas un site. <span class="pale">On corrige un manque à gagner.</span></h2>
@@ -3429,6 +3443,58 @@ void main(void){
 })();
 
 /* =========================================================
+   Défilement du bandeau d'accueil
+   Pendant les 60 % d'écran où la scène reste accrochée, le texte glisse
+   vers la gauche en pivotant et s'efface ; la scène 3D lit HeroScroll.p
+   pour grandir et centrer le N. Lissé (rattrapage à chaque image) pour
+   rester fluide même avec une molette à crans. Rien ne bouge si le
+   visiteur a demandé de réduire les animations.
+   ========================================================= */
+const HeroScroll = (() => {
+  const etat = { p:0 };
+  const lp = document.getElementById("landing");
+  const wrap = document.getElementById("lpHeroWrap");
+  const stage = document.getElementById("lpStage");
+  const txt = document.getElementById("lpHeroTxt");
+  const boite = document.getElementById("lpVisual");
+  const nav = document.getElementById("lpNav");
+  if (!lp || !wrap || !stage || !txt || !boite) return etat;
+  const poserNav = () => nav && lp.style.setProperty("--lp-nav-h", nav.offsetHeight + "px");
+  if (nav) new ResizeObserver(poserNav).observe(nav);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return etat;
+
+  let cible = 0, brut = 0, raf = 0;
+  const lisse = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function viser(){
+    const course = wrap.offsetHeight - stage.offsetHeight;
+    cible = course > 0 ? Math.min(1, Math.max(0, lp.scrollTop / course)) : 0;
+    if (!raf) raf = requestAnimationFrame(peindre);
+  }
+  function peindre(){
+    brut += (cible - brut) * .2;
+    if (Math.abs(cible - brut) < .001) brut = cible;
+    const e = lisse(brut);
+    etat.p = e;
+    /* Le texte part plus vite que le N ne grandit : sorti à 60 % de la course. */
+    const t = brut ? 1 - Math.pow(1 - Math.min(1, brut / .6), 2) : 0;
+    txt.style.transform = t ? `perspective(1100px) translate3d(${(-t * 90).toFixed(2)}vw,0,0) rotateY(${(t * 35).toFixed(2)}deg)` : "";
+    txt.style.opacity = t ? String(Math.max(0, 1 - t * 1.25)) : "";
+    txt.style.pointerEvents = t > .3 ? "none" : "";
+    /* Sans WebGL, c'est le logo de secours qui grandit et se centre. */
+    if (boite.classList.contains("nogl")){
+      boite.style.transform = "";
+      const br = boite.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      const dx = sr.left + sr.width / 2 - (br.left + br.width / 2), dy = sr.top + sr.height / 2 - (br.top + br.height / 2);
+      boite.style.transform = e ? `translate(${dx * e}px,${dy * e}px) scale(${1 + e * .6})` : "";
+    }
+    raf = brut === cible ? 0 : requestAnimationFrame(peindre);
+  }
+  lp.addEventListener("scroll", viser, { passive:true });
+  addEventListener("resize", viser, { passive:true });
+  return etat;
+})();
+
+/* =========================================================
    Scène 3D du site public : le « N » de Norya en verre.
    WebGL2 seul, sans bibliothèque : un lancer de rayons sur une
    fonction de distance (le N extrudé du logo), avec
@@ -3463,6 +3529,9 @@ void main(){ gl_Position = vec4(position, 0., 1.); }`;
 precision highp float;
 out vec4 O;
 uniform vec2 R;
+uniform vec2 C;     /* centre du N, en pixels du canevas */
+uniform float K;    /* taille de référence du N, en pixels */
+uniform float S;    /* avancement du défilement, 0 à 1 */
 uniform float T;
 uniform vec2 P;
 uniform vec3 tint;
@@ -3509,8 +3578,9 @@ vec3 env(vec3 d){
 }
 
 void main(){
-  vec2 uv=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
-  float a=sin(T*.32)*.62+P.x*.38, b=sin(T*.23)*.14-P.y*.22;
+  vec2 uv=(gl_FragCoord.xy-C)/K;
+  /* En défilant, le N fait un tour complet en grandissant et finit de face. */
+  float a=sin(T*.32)*.62*(1.-S)+P.x*.38+S*6.2832, b=sin(T*.23)*.14-P.y*.22+S*.18;
   mat2 ry=rot(a), rx=rot(b);
   M=mat3(1.);
   M=mat3(ry[0][0],0.,ry[0][1], 0.,1.,0., ry[1][0],0.,ry[1][1])*mat3(1.,0.,0., 0.,rx[0][0],rx[0][1], 0.,rx[1][0],rx[1][1]);
@@ -3588,7 +3658,7 @@ void main(){
   gl.clearColor(0, 0, 0, 0);
 
   const u = {};
-  ["R","T","P","tint","bgc","ink","dark"].forEach(n => u[n] = gl.getUniformLocation(program, n));
+  ["R","T","P","tint","bgc","ink","dark","C","K","S"].forEach(n => u[n] = gl.getUniformLocation(program, n));
 
   let tint = [.14,.85,.48], bgc = [.02,.03,.02], ink = [.93,.95,.94], dark = 1;
   let raf = 0, playing = false, visible = false, taille = false;
@@ -3630,6 +3700,16 @@ void main(){
     suivi[1] += (cible[1] - suivi[1]) * .05;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.R, canvas.width, canvas.height);
+    /* Repos : le N occupe le carré de droite (#lpVisual). Fin du défilement :
+       centré dans la scène, nettement plus grand. On interpole entre les deux. */
+    const cr = canvas.getBoundingClientRect(), br = boite.getBoundingClientRect(), e = HeroScroll.p;
+    const c0x = br.left + br.width / 2 - cr.left, c0y = cr.bottom - (br.top + br.height / 2);
+    const k0 = Math.min(br.width, br.height);
+    const k1 = Math.max(k0 * 1.25, Math.min(cr.width * 1.05, cr.height * .95));
+    gl.uniform2f(u.C, (c0x + (cr.width / 2 - c0x) * e) * echelle, (c0y + (cr.height / 2 - c0y) * e) * echelle);
+    gl.uniform1f(u.K, (k0 + (k1 - k0) * e) * echelle);
+    gl.uniform1f(u.S, e);
+    dejaDessine = e;
     gl.uniform1f(u.T, t * 1e-3);
     gl.uniform2f(u.P, suivi[0], suivi[1]);
     gl.uniform3f(u.tint, ...tint);
@@ -3640,11 +3720,12 @@ void main(){
     canvas.classList.add("on");
   }
 
-  let dernier = 0, lents = 0, mesures = 0;
+  let dernier = 0, lents = 0, mesures = 0, dejaDessine = -1;
   function frame(t){
     raf = requestAnimationFrame(frame);
     const ecart = t - dernier;
-    if (ecart < IMAGE_MIN) return;
+    /* Pendant le défilement, chaque image compte : pas de plafond à 30 i/s. */
+    if (ecart < IMAGE_MIN && HeroScroll.p === dejaDessine) return;
     dernier = t;
     /* Plus de 55 ms entre deux images, c'est moins de 18 images/s :
        au bout de 12 images lentes sur 40, on baisse d'un palier. */
@@ -3675,6 +3756,7 @@ void main(){
   /* Masqué (display:none) tant que le site public n'est pas affiché : la
      taille passe à zéro, l'observateur le voit et l'animation s'arrête. */
   new ResizeObserver(() => { dimensionner(); maj(); }).observe(canvas);
+  if (fixe) new ResizeObserver(maj).observe(boite);
   new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; maj(); }).observe(canvas);
   document.addEventListener("visibilitychange", maj);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); playing = false; cancelAnimationFrame(raf); boite.classList.add("nogl"); });
