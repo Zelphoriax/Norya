@@ -1910,10 +1910,6 @@ img,svg,video{max-width:100%}
 /* Scène 3D : le canevas n'occupe que le carré de droite, pas tout
    l'écran. Moins de pixels à calculer, et le texte n'est jamais dessous. */
 .lp-visual{position:relative;width:100%;max-width:580px;aspect-ratio:1/1;justify-self:center}
-.lp-visual::before{
-  content:"";position:absolute;inset:8%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--text) 7%,transparent),transparent 72%);
-}
 .lp-glass{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
 .lp-glass.on{opacity:1}
 /* Secours sans WebGL2 : le logo en grand, sur une plaque dépolie. */
@@ -3533,24 +3529,16 @@ void main(){
   float bb=dot(ro,rd), cc=dot(ro,ro)-1.2*1.2, h=bb*bb-cc;
   if (h<0.){ O=vec4(0); return; }
   h=sqrt(h);
-  float t=-bb-h, tmax=-bb+h, dmin=1e3;
+  float t=-bb-h, tmax=-bb+h;
   bool touche=false;
   for (int i=0;i<72;i++){
     float d=map(ro+rd*t);
-    dmin=min(dmin,d);
     if (d<.0012){ touche=true; break; }
     t+=d;
     if (t>tmax) break;
   }
-  if (!touche){
-    /* Halo doux autour de l'objet : il adoucit aussi le contour. */
-    /* Nul au bord de la sphère englobante : sinon son contour se verrait. */
-    float g=exp(-dmin*9.)*.14*smoothstep(0.,.45,h);
-    vec3 gc=mix(ink*.5, mix(ink,tint,.1), dark);
-    O=vec4(gc*g,g);
-    return;
-  }
 
+  if (!touche){ O=vec4(0); return; }
   vec3 p=ro+rd*t, n=normale(p);
   float fres=.04+.96*pow(1.-max(dot(-rd,n),0.),5.);
   vec3 refl=env(reflect(rd,n));
