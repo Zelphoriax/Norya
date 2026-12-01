@@ -47,3 +47,7 @@ Thumbs.db
 
 # Dossier de publication : construit a la demande, jamais versionne
 dist/
+
+# Sauvegardes de la base (prospects = donnees privees) et copie perimee
+/sauvegardes/
+/Norya/

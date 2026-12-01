@@ -2214,6 +2214,219 @@ img,svg,video{max-width:100%}
   .card{border:1px solid #ccc;box-shadow:none;break-inside:avoid}
 }
 
+/* =========================================================
+   Pipeline CRM : liste par étape, fiche, tableau de bord
+   ========================================================= */
+.pl-filtres{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.pl-filtres .search{flex:1 1 220px}
+.pl-filtres .search input{width:100%}
+.pl-filtres .select{width:auto;flex:0 1 180px}
+
+/* Une étape = une ligne : son nom à gauche, ses cartes de gauche à droite. */
+.pl-etape{
+  display:grid;grid-template-columns:170px minmax(0,1fr);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  margin-bottom:12px;overflow:hidden;transition:border-color .13s;
+}
+.pl-etape.over{border-color:var(--accent-dim)}
+.pl-head{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;
+  padding:14px 16px;border:0;border-right:1px solid var(--line-soft);
+  background:var(--surface-2);color:inherit;font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.pl-head b{font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.pl-head .chev{display:none}
+.pl-list{
+  display:flex;gap:12px;padding:12px;overflow-x:auto;align-items:stretch;
+  scroll-snap-type:x proximity;min-height:92px;
+}
+.pl-etape.ferme .pl-list{display:none}
+.pl-etape.ferme{grid-template-columns:1fr}
+.pl-etape.ferme .pl-head{border-right:0;flex-direction:row;align-items:center}
+.pl-etape.ferme .pl-head b{flex:1}
+.kb-vide{align-self:center;font-size:12.5px;color:var(--muted);padding:0 6px}
+.kb-n{
+  width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--surface-3);color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;
+}
+.kb-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Carte de prospect : tout pour agir sans ouvrir la fiche. */
+.pl-row{
+  position:relative;flex:0 0 252px;display:flex;flex-direction:column;gap:4px;
+  padding:12px 14px;scroll-snap-align:start;cursor:pointer;
+  background:var(--surface-2);border:1px solid var(--line);border-left:3px solid transparent;
+  border-radius:var(--r-md);transition:background .13s,border-color .13s;
+  -webkit-tap-highlight-color:transparent;
+}
+.pl-row:hover{background:var(--surface-3);border-color:#2a332e}
+.pl-row.rouge{border-left-color:var(--red)}
+.pl-row.orange{border-left-color:var(--amber)}
+.pl-row.inactif{opacity:.72}
+.pl-row.drag{opacity:.45}
+.pl-id{min-width:0}
+.pl-nom{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-sub{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-tel{
+  display:inline-block;padding:5px 0;font-size:14.5px;font-weight:600;color:var(--accent);
+  text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.pl-tel.off{color:var(--muted);font-weight:400;font-size:13px}
+.pl-next{display:block;font-size:12.5px;color:var(--text-2);line-height:1.4}
+.pl-puces{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.pl-top{display:flex;align-items:center;gap:11px;padding-right:48px;min-width:0}
+.pl-av{flex:none;display:block;width:44px;height:44px}
+.pl-av .avatar{width:44px;height:44px;font-size:16px;font-weight:600;box-shadow:0 0 0 2px var(--accent-soft)}
+.pl-av.vide{border-radius:50%;border:1.5px dashed var(--line)}
+.pl-go{
+  position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;flex:none;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface-3);color:var(--text);font-size:17px;line-height:1;
+}
+.pl-go:hover{border-color:var(--accent-dim);color:var(--accent)}
+.pl-liens{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pl-lien{
+  display:inline-block;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:500;line-height:1.2;
+  text-decoration:none;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(36,217,122,.3);
+  -webkit-tap-highlight-color:transparent;
+}
+.pl-lien.rech{color:var(--text-2);background:transparent;border:1px dashed var(--line)}
+.pl-lien:hover{border-color:var(--accent)}
+.fm-liens .pl-liens{margin:0 0 12px}
+.fm-audit{margin:0;padding:12px 14px 14px 30px;font-size:12.5px;line-height:1.55;color:var(--text-2)}
+.fm-audit li{margin-bottom:4px}
+.pl-verif{display:flex;gap:8px;margin-top:8px}
+.pl-verif button{
+  flex:1;height:44px;border-radius:var(--r-md);font:inherit;font-size:14px;font-weight:600;
+  cursor:pointer;border:1px solid var(--line);-webkit-tap-highlight-color:transparent;
+}
+.pl-non{background:var(--red-soft);color:var(--red);border-color:rgba(242,96,92,.3)}
+.pl-oui{background:var(--accent-soft);color:var(--accent);border-color:rgba(36,217,122,.35)}
+.pl-non:hover{border-color:var(--red)}
+.pl-oui:hover{border-color:var(--accent)}
+
+.kb-chip{
+  display:inline-block;font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:99px;
+  border:1px solid var(--line);color:var(--text-2);background:var(--surface-3);
+}
+.kb-chip.red{background:var(--red-soft);color:var(--red);border-color:rgba(242,96,92,.28)}
+.kb-chip.amber{background:var(--amber-soft);color:var(--amber);border-color:rgba(224,163,58,.3)}
+.kb-chip.accent{background:var(--accent-soft);color:var(--accent);border-color:rgba(36,217,122,.3)}
+
+.fm-choix{display:flex;flex-direction:column;gap:8px}
+.fm-choix button{
+  padding:15px 16px;border-radius:var(--r-md);border:1px solid var(--line);
+  background:var(--surface-2);color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer;
+}
+.fm-choix button:hover{border-color:var(--accent-dim);background:var(--surface-3)}
+.fm-choix button:disabled{opacity:.5;cursor:default}
+.urg-row{
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.6fr);gap:6px 16px;
+  align-items:center;padding:12px 18px;border-bottom:1px solid var(--line-soft);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.urg-row:hover{background:var(--surface-2)}
+.urg-row:last-child{border-bottom:0}
+.urg-id b{display:block;font-size:14px;font-weight:600}
+.urg-id small{display:block;font-size:12px;color:var(--muted)}
+.urg-row .pl-puces{margin-top:0}
+.urg-more{padding:11px 18px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line-soft)}
+@media (max-width:760px){ .urg-row{grid-template-columns:1fr;padding:13px 14px;gap:3px} }
+
+.fm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.fm-grid .full{grid-column:1 / -1}
+.fm-sec{border:1px solid var(--line);border-radius:var(--r-md);margin:12px 0;background:var(--surface-2)}
+.fm-sec > summary{cursor:pointer;padding:12px 14px;font-weight:600;font-size:13.5px;list-style:none}
+.fm-sec > summary::-webkit-details-marker{display:none}
+.fm-sec[open] > summary{border-bottom:1px solid var(--line-soft)}
+.fm-in{padding:14px 14px 2px}
+.fm-note{
+  margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);font-size:12.5px;color:var(--text-2);
+  background:var(--accent-soft);border:1px solid rgba(36,217,122,.3);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.fm-note span{flex:1 1 100%}
+.fm-note button{
+  background:transparent;border:1px solid rgba(36,217,122,.5);color:var(--accent);
+  border-radius:99px;padding:7px 14px;font-size:12.5px;cursor:pointer;
+}
+.kb-check{display:flex;align-items:center;gap:9px;font-size:13.5px;margin:6px 0 14px;cursor:pointer}
+.fm-hist{list-style:none;margin:0;padding:12px 14px;font-size:12.5px;color:var(--text-2)}
+.fm-hist li{padding:5px 0;border-bottom:1px solid var(--line-soft)}
+.fm-hist li:last-child{border-bottom:0}
+.fm-hist small{color:var(--muted)}
+
+.sp{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:10px}
+.sp i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.sp i.zero{background:var(--surface-3);opacity:1}
+.pl-table{width:100%;border-collapse:collapse;font-size:13px}
+.pl-table th{text-align:left;font-size:11.5px;font-weight:500;color:var(--muted);padding:9px 18px;border-bottom:1px solid var(--line-soft)}
+.pl-table td{padding:10px 18px;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+.pl-table tr:last-child td{border-bottom:0}
+
+/* Téléphone : une colonne, le « → » à droite, des zones de tap généreuses. */
+@media (max-width:760px){
+  /* Téléphone : le nom de l'étape passe au-dessus, les cartes défilent à droite. */
+  .pl-etape{grid-template-columns:1fr}
+  .pl-head{flex-direction:row;align-items:center;gap:10px;border-right:0;border-bottom:1px solid var(--line-soft)}
+  .pl-head b{flex:1}
+  .pl-head .chev{display:block;width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .15s}
+  .pl-etape.ferme .chev{transform:rotate(-90deg)}
+  .pl-etape.ferme .pl-head{border-bottom:0}
+  .pl-row{flex-basis:78vw;max-width:300px}
+  .pl-go{width:44px;height:44px;font-size:19px}
+  .pl-filtres .select{flex:1 1 130px}
+  .fm-grid,.fm-crit ul{grid-template-columns:1fr}
+}
+
+/* Calculateur VAQ */
+.vaq-intro{margin:-8px 0 18px;color:var(--text-2);font-size:14px;line-height:1.55;max-width:640px}
+.vaq-intro b{color:var(--text)}
+.vaq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 16px;padding:18px 18px 4px}
+.vaq-in{position:relative}
+.vaq-in .input{padding-right:52px;font-variant-numeric:tabular-nums}
+.vaq-in span{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12.5px;pointer-events:none}
+.vaq-grid small{font-size:11.5px}
+.vaq-f{margin-top:6px;font-size:11.5px;color:var(--muted)}
+.vaq-res{
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:22px 18px;
+  border-top:1px solid var(--line-soft);background:var(--accent-soft);
+  border-radius:0 0 var(--r-lg) var(--r-lg);
+}
+.vaq-res > span{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--accent)}
+.vaq-res b{font-size:42px;font-weight:600;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums}
+.vaq-res small{color:var(--text-2);font-size:12.5px}
+tr.inactif{opacity:.65}
+
+/* Simulateur de part (tableau de bord) */
+.sim-body{padding:18px}
+.sim-reel{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
+.sim-reel b{color:var(--text);font-weight:600}
+.sim-label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.sim-step{display:flex;align-items:center;gap:10px}
+.sim-step button{
+  width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--surface-3);
+  color:var(--text);font:inherit;font-size:24px;line-height:1;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.sim-step button:hover{border-color:var(--accent-dim);color:var(--accent)}
+.sim-step input{
+  width:110px;height:50px;text-align:center;font:inherit;font-size:22px;font-weight:600;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--text);
+  -moz-appearance:textfield;appearance:textfield;
+}
+.sim-step input::-webkit-outer-spin-button,.sim-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sim-step input:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px var(--accent-soft)}
+.sim-res{margin-top:20px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sim-res b{font-size:38px;font-weight:600;letter-spacing:-.035em;color:var(--accent);font-variant-numeric:tabular-nums}
+.sim-res span{color:var(--muted);font-size:13px}
+
+/* Guide : trois phrases de mindset */
+.mindset .g{margin:0 0 26px;font-size:20px;line-height:1.4}
+.mindset .g:last-child{margin-bottom:6px}
+.mindset .g span{display:block;color:var(--muted)}
+.mindset .g b{display:block;margin-top:2px;font-weight:600;letter-spacing:-.02em;color:var(--text)}
 </style>
 </head>
 <body>
@@ -2468,15 +2681,23 @@ img,svg,video{max-width:100%}
   <aside class="sidebar" id="sidebar">
     <div class="sb-brand"><div class="mark">N</div><span>Norya</span></div>
     <nav class="nav" id="nav">
-      <button data-view="dashboard" class="on">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <button data-view="pipeline" class="on">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></svg>
+        <span class="nav-label">Pipeline</span>
+      </button>
+      <button data-view="pilotage">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
         <span class="nav-label">Tableau de bord</span>
       </button>
-      <button data-view="prospects">
+      <button data-view="dashboard" class="hidden">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span class="nav-label">Ancien tableau de bord</span>
+      </button>
+      <button data-view="prospects" class="hidden">
         <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
         <span class="nav-label">Prospects</span>
       </button>
-      <button data-view="paiement">
+      <button data-view="paiement" class="hidden">
         <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         <span class="nav-label">Paiement</span>
       </button>
@@ -2484,7 +2705,11 @@ img,svg,video{max-width:100%}
         <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
         <span class="nav-label">Clients</span>
       </button>
-      <button data-view="objectifs">
+      <button data-view="vaq" id="navVaq">
+        <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
+        <span class="nav-label">Calculateur VAQ</span>
+      </button>
+      <button data-view="objectifs" class="hidden">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
         <span class="nav-label">Objectifs</span>
       </button>
@@ -3418,6 +3643,55 @@ const store = {
   },
   async createMany(rows){
     const { data, error } = await sb.from("prospects").insert(rows).select();
+    if (error) throw error; return data;
+  },
+
+  /* Pipeline CRM. PostgREST plafonne une réponse à 1000 lignes : on lit
+     par tranches pour ne jamais tronquer la liste en silence. */
+  async lireTout(table, ordre){
+    const out = [];
+    for (let debut = 0; ; debut += 1000){
+      const { data, error } = await sb.from(table).select("*")
+        .order(ordre, { ascending:false }).range(debut, debut + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  },
+  async fiches(){ return this.lireTout("fiches", "created_at"); },
+  async ficheEvents(){ return this.lireTout("fiche_events", "created_at"); },
+  async createFiche(row){
+    const { data, error } = await sb.from("fiches").insert(row).select().single();
+    if (error) throw error; return data;
+  },
+  async updateFiche(id, patch){
+    const { data, error } = await sb.from("fiches").update(patch).eq("id", id).select().single();
+    if (error) throw error; return data;
+  },
+  async deleteFiche(id){
+    const { error } = await sb.from("fiches").delete().eq("id", id);
+    if (error) throw error;
+  },
+  /* Réglages partagés de l'équipe (calculateur VAQ…). */
+  async parametre(cle){
+    const { data, error } = await sb.from("parametres").select("valeur").eq("cle", cle).maybeSingle();
+    if (error) throw error; return data ? data.valeur : null;
+  },
+  async saveParametre(cle, valeur){
+    const { error } = await sb.from("parametres")
+      .upsert({ cle, valeur, updated_at:new Date().toISOString() }, { onConflict:"cle" });
+    if (error) throw error;
+  },
+  async createFiches(rows){
+    const { data, error } = await sb.from("fiches").insert(rows).select();
+    if (error) throw error; return data;
+  },
+  async addFicheEvents(rows){
+    const { error } = await sb.from("fiche_events").insert(rows);
+    if (error) throw error;
+  },
+  async addFicheEvent(row){
+    const { data, error } = await sb.from("fiche_events").insert(row).select().single();
     if (error) throw error; return data;
   },
 
@@ -4374,7 +4648,8 @@ if (DEMO) Object.assign(store, demoStore);
    ========================================================= */
 const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
-  selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"dashboard",
+  selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
+  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"" }, pFerme:new Set(),
   q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"sombre"
 };
 
@@ -4406,7 +4681,7 @@ function memberAvatar(member, cls=""){
   if (member.avatar_url)
     return `<div class="avatar ${cls} photo" style="background-image:url('${esc(member.avatar_url)}')"
                  role="img" aria-label="${esc(member.full_name||"")}"></div>`;
-  return `<div class="avatar ${cls}">${esc(initials(member.full_name))}</div>`;
+  return `<div class="avatar ${cls}">${esc(initials(member.full_name || member.email))}</div>`;
 }
 const dateFR = d => d ? new Date(d).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}) : "—";
 /* Date + heure, pour les contacts. */
@@ -4502,7 +4777,7 @@ function paintMe(){
   } else {
     el.classList.remove("photo");
     el.style.backgroundImage = "";
-    el.textContent = initials(who.full_name);
+    el.textContent = initials(who.full_name || who.email);
   }
   const name = $("#meName"), role = $("#meRole");
   if (name) name.textContent = who.full_name || who.email;
@@ -6197,6 +6472,14 @@ async function refresh(){
   /* Le portfolio sert en rendez-vous : tout le monde le charge. */
   try { state.realisations = await store.realisations(); } catch { state.realisations = []; }
   try { state.reactions = await store.reactions(); } catch { state.reactions = []; }
+  try { state.fiches = await store.fiches(); } catch { state.fiches = []; }
+  try { state.ficheEvents = await store.ficheEvents(); } catch { state.ficheEvents = []; }
+  /* Hypothèses du calculateur VAQ : celles de l'administrateur, pour tout le monde. */
+  try {
+    const vaq = await store.parametre("vaq");
+    if (vaq && ["ca", "prix", "closing", "rdv", "jours"].every(k => Number.isFinite(Number(vaq[k])))) state.vaq = vaq;
+  } catch { /* table absente ou hors ligne : valeurs par défaut */ }
+  try { await pauseAuto(); } catch { /* la mise en pause se retentera au prochain chargement */ }
   // Les sessions ne concernent que l'administrateur : on évite l'appel sinon,
   // et on vide la liste en aperçu pour ne rien laisser traîner à l'écran.
   if (isAdmin()){
@@ -6369,8 +6652,943 @@ function paintFlows(){
   });
 }
 
+/* =========================================================
+   Pipeline CRM — 9 étapes
+   Rien n'est bloquant : on avance quand on veut, d'un seul tap. Les alertes
+   (rouge / orange / relance due) informent, elles n'interdisent jamais.
+   ========================================================= */
+const ETAPES = [
+  { key:"a_verifier",  n:0, label:"À vérifier" },
+  { key:"prospect",    n:1, label:"Prospect" },
+  { key:"contact",     n:2, label:"Prise de contact" },
+  { key:"call",        n:3, label:"Call (diagnostic)" },
+  { key:"proposition", n:4, label:"Proposition" },
+  { key:"paiement",    n:5, label:"Paiement" },
+  { key:"onboarding",  n:6, label:"Onboarding" },
+  { key:"livraison",   n:7, label:"Livraison" },
+  { key:"resultat",    n:8, label:"Résultat & témoignage" },
+  { key:"retention",   n:9, label:"Rétention" }
+];
+const etapeIdx = k => ETAPES.findIndex(e => e.key === k);
+const PRIX_OFFRE = 2500;
+const OBJ_PIPE = { conversion:20, rdv:10, clients:2, immobileJours:5 };
+const SOURCES = { linkedin:"LinkedIn", email:"Email", appel:"Appel", reseaux:"Réseaux sociaux" };
+const STATUT_LABEL = { actif:"Actif", en_pause:"En pause", perdu:"Perdu" };
+const MOTIFS_PERTE = ["Pas de budget", "Pas intéressé", "Pas de réponse", "A déjà un prestataire", "Autre"];
+const JOUR_MS = 86400000;
+
+/* Seuls champs propres à une étape : le strict nécessaire. Le reste se
+   note dans « Notes ». Les clés vivent dans fiches.donnees. */
+const CHAMPS_ETAPE = {
+  contact:     [{ k:"rdv_date", l:"RDV (date et heure)", t:"datetime" }],
+  call:        [{ k:"rdv_date", l:"RDV (date et heure)", t:"datetime" },
+                { k:"budget", l:"Budget envisagé (€)", t:"number" }],
+  proposition: [{ k:"offre_montant", l:"Offre (€)", t:"number", def:PRIX_OFFRE }],
+  paiement:    [{ k:"paye", l:"Paiement reçu", t:"check" }]
+};
+
+const plein = v => v !== undefined && v !== null && String(v).trim() !== "";
+const dn = f => f.donnees || {};
+const membreDe = id => state.team.find(t => t.id === id);
+const ajouteJours = (iso, n) => {
+  const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDay(d);
+};
+const joursDansEtape = f => Math.max(0, Math.floor((Date.now() - new Date(f.etape_depuis)) / JOUR_MS));
+const rdvFR = v => new Date(v).toLocaleString("fr-FR",
+  { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+
+/* Rouge : pas de prochaine action. Orange : immobile depuis trop longtemps.
+   Seules les fiches actives sont signalées. */
+function alerteFiche(f){
+  /* Une fiche « à vérifier » attend simplement son tour : pas d'alerte. */
+  if (f.statut !== "actif" || f.etape === "a_verifier") return null;
+  if (!plein(f.prochaine_action) || !plein(f.prochaine_action_date)) return "rouge";
+  if (joursDansEtape(f) > OBJ_PIPE.immobileJours) return "orange";
+  return null;
+}
+
+/* Relances : calculées depuis l'entrée dans l'étape, jamais envoyées toutes
+   seules. « Relancé aujourd'hui » (dernier_contact) fait passer à la suivante. */
+function relanceSuggeree(f){
+  if (f.statut !== "actif") return null;
+  const d = dn(f), base = isoDay(new Date(f.etape_depuis));
+  /* Plusieurs relances en retard : une seule les couvre toutes, on propose
+     la plus récente. Sinon la prochaine à venir. */
+  const echeance = (jours, titre) => {
+    const restantes = jours.map(n => ({ n, date:ajouteJours(base, n) }))
+      .filter(r => (d.dernier_contact || "") < r.date);
+    if (!restantes.length) return null;
+    const dues = restantes.filter(r => r.date <= today());
+    const r = dues.length ? dues[dues.length - 1] : restantes[0];
+    return { label:titre, date:r.date };
+  };
+  if (f.etape === "contact") return echeance([2, 5, 10], "Relancer");
+  if (f.etape === "proposition") return echeance([2, 5], "Relancer la proposition");
+  if (f.etape === "resultat") return echeance([14], "Demander résultat et témoignage");
+  if (f.etape === "retention"){
+    const date = ajouteJours(d.dernier_contact || base, 30);
+    return { label:"Point de suivi mensuel", date };
+  }
+  return null;
+}
+
+/* Sans réponse après 10 jours, la fiche passe en pause. */
+function doitMettreEnPause(f){
+  if (f.etape !== "contact" || f.statut !== "actif") return false;
+  const limite = ajouteJours(isoDay(new Date(f.etape_depuis)), 10);
+  return today() > limite && (dn(f).dernier_contact || "") <= limite;
+}
+
+async function pauseAuto(){
+  for (const f of state.fiches.filter(doitMettreEnPause)){
+    try {
+      const maj = await store.updateFiche(f.id, { statut:"en_pause" });
+      rangerFiche(maj);
+      await journal(f.id, "statut", { note:"Mise en pause automatique : plus de 10 jours sans réponse" });
+    } catch { /* déjà traitée par un autre membre */ }
+  }
+}
+
+const ACTION_DEFAUT = {
+  a_verifier:["Vérifier la fiche", 0],
+  prospect:["Premier contact", 0],
+  contact:["Relancer", 2],
+  call:["Mener le diagnostic", 0],
+  proposition:["Envoyer la proposition à " + eur(PRIX_OFFRE), 0],
+  paiement:["Encaisser le paiement", 2],
+  onboarding:["Lancer l'onboarding", 1],
+  livraison:["Livrer le projet", 7],
+  resultat:["Demander résultat et témoignage", 14],
+  retention:["Point de suivi", 30]
+};
+const actionEtape = cle => ({
+  prochaine_action: ACTION_DEFAUT[cle][0],
+  prochaine_action_date: ajouteJours(today(), ACTION_DEFAUT[cle][1])
+});
+
+function rangerFiche(maj){
+  const i = state.fiches.findIndex(x => x.id === maj.id);
+  if (i >= 0) state.fiches[i] = maj; else state.fiches.unshift(maj);
+}
+async function journal(ficheId, type, extra = {}){
+  try {
+    const ev = await store.addFicheEvent({ fiche_id:ficheId, type, ...extra });
+    state.ficheEvents.unshift(ev);
+  } catch (err) { console.warn("Journal de fiche non enregistré :", err.message); }
+}
+
+const btnIhb = (id, label, cls = "") =>
+  `<button class="ihb ${cls}" id="${id}"><span class="ihb-label">${label}</span><span class="ihb-fly"><span>${label}</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`;
+
+/* ---------- Liste du pipeline ---------- */
+function fichesFiltrees(){
+  const { statut, resp, q } = state.pFiltre;
+  const aiguille = q.trim().toLocaleLowerCase("fr-FR");
+  return state.fiches.filter(f => {
+    if (statut && f.statut !== statut) return false;
+    if (resp === "__aucun"){ if (f.responsable_id) return false; }
+    else if (resp === "__moi"){ if (f.responsable_id !== viewer().id) return false; }
+    else if (resp && f.responsable_id !== resp) return false;
+    if (aiguille){
+      const texte = [f.entreprise, f.metier, f.ville, f.contact_nom, f.telephone, f.email]
+        .join(" ").toLocaleLowerCase("fr-FR");
+      if (!texte.includes(aiguille)) return false;
+    }
+    return true;
+  });
+}
+
+/* ---------- Liens d'origine d'un prospect ----------
+   Les fiches importées portent leurs sources dans donnees.audit (fiche
+   PagesJaunes, site…). On en fait des liens directs, et on ajoute des
+   recherches prêtes à l'emploi (Maps, Facebook, Instagram, LinkedIn) pour
+   vérifier vite. Ces adresses viennent des données : on n'ouvre que du http(s). */
+function lienSur(url){
+  try { const u = new URL(String(url).trim()); return /^https?:$/.test(u.protocol) ? u.href : null; }
+  catch { return null; }
+}
+function nomLien(url){
+  const h = new URL(url).hostname.replace(/^www\./, "");
+  if (/pagesjaunes/.test(h)) return "PagesJaunes";
+  if (/linkedin/.test(h)) return "LinkedIn";
+  if (/instagram/.test(h)) return "Instagram";
+  if (/facebook|fb\.com/.test(h)) return "Facebook";
+  if (/(^|\.)google\./.test(h) && /\/maps/.test(url) || /goo\.gl|maps\.app/.test(h)) return "Google Maps";
+  return h.length > 18 ? h.slice(0, 17) + "…" : h;
+}
+function liensFiche(f){
+  const d = dn(f), a = d.audit || {};
+  const trouves = [], vus = new Set();
+  const ajoute = (u, nom) => {
+    const url = lienSur(u);
+    if (!url || vus.has(url)) return;
+    vus.add(url);
+    trouves.push({ label:nom || nomLien(url), url });
+  };
+  if (a.site) ajoute(a.site, "Site");
+  if (d.lien_perso) ajoute(d.lien_perso);
+  (Array.isArray(a.sources) ? a.sources : []).forEach(u => ajoute(u));
+  if (typeof a.linkedin === "string") ajoute(a.linkedin, "LinkedIn");
+
+  const q = encodeURIComponent([f.entreprise, f.ville].filter(plein).join(" "));
+  const sur = site => `https://www.google.com/search?q=${q}+site%3A${site}`;
+  const recherches = [
+    { label:"Maps",      url:`https://www.google.com/maps/search/?api=1&query=${q}`, title:"Chercher sur Google Maps" },
+    { label:"Facebook",  url:sur("facebook.com"),  title:"Chercher sa page Facebook" },
+    { label:"Instagram", url:sur("instagram.com"), title:"Chercher son compte Instagram" },
+    { label:"LinkedIn",  url:sur("linkedin.com"),  title:"Chercher sa page LinkedIn" }
+  ].filter(r => !trouves.some(t => t.label === r.label || (r.label === "Maps" && t.label === "Google Maps")));
+  return { trouves, recherches };
+}
+function liensHTML(f){
+  const { trouves, recherches } = liensFiche(f);
+  const lien = (l, cls) => `<a class="pl-lien ${cls}" href="${esc(l.url)}" rel="noopener noreferrer" title="${esc(l.title || l.url)}">${esc(l.label)}</a>`;
+  return `<div class="pl-liens">${trouves.map(l => lien(l, "")).join("")}${recherches.map(l => lien(l, "rech")).join("")}</div>`;
+}
+
+/* Nouvel onglet sur ordinateur seulement. Sur téléphone un second onglet
+   est vite perdu : le lien s'ouvre dans l'onglet courant et « Retour »
+   ramène à l'appli (la session reste ouverte). Appareil de bureau =
+   pointeur précis avec survol. */
+function cibleLiens(racine = document){
+  const bureau = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  racine.querySelectorAll(".pl-lien").forEach(a => {
+    if (bureau) a.target = "_blank"; else a.removeAttribute("target");
+  });
+}
+
+/* Ce que l'audit a relevé sur le prospect : les preuves, et l'angle d'appel. */
+function auditHTML(f){
+  const a = dn(f).audit;
+  if (!a || typeof a !== "object") return "";
+  const lignes = (Array.isArray(a.preuves) ? a.preuves : []).map(p => esc(p));
+  if (a.angle_appel) lignes.push(`<b>Angle d'appel :</b> ${esc(a.angle_appel)}`);
+  if (!lignes.length) return "";
+  return `<details class="fm-sec"><summary>Ce que l'audit a trouvé</summary>
+    <ul class="fm-audit">${lignes.map(l => `<li>${l}</li>`).join("")}</ul></details>`;
+}
+
+/* Une ligne = tout ce qu'il faut pour agir sans ouvrir la fiche :
+   le nom, le numéro à appeler d'un tap, la prochaine action, le bouton « → ». */
+function lignePipeline(f){
+  const al = alerteFiche(f), rel = relanceSuggeree(f), resp = membreDe(f.responsable_id), d = dn(f);
+  const derniere = etapeIdx(f.etape) === ETAPES.length - 1;
+  const tel = plein(f.telephone)
+    ? `<a class="pl-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>`
+    : `<span class="pl-tel off">Pas de numéro</span>`;
+  const puces = [];
+  if (f.statut !== "actif") puces.push(`<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>`);
+  if ((f.etape === "contact" || f.etape === "call") && plein(d.rdv_date))
+    puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
+  if (rel && rel.date <= today()) puces.push(`<span class="kb-chip accent">Relance due</span>`);
+  if (al === "orange") puces.push(`<span class="kb-chip amber">Immobile ${joursDansEtape(f)} j</span>`);
+  const action = plein(f.prochaine_action)
+    ? esc(f.prochaine_action) + (f.prochaine_action_date ? " · " + dateFR(f.prochaine_action_date) : "")
+    : `<span class="dim">Aucune prochaine action</span>`;
+  return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
+    <div class="pl-top">
+      ${resp ? `<span class="pl-av" title="Responsable : ${esc(resp.full_name || resp.email)}">${memberAvatar(resp)}</span>`
+             : `<span class="pl-av vide" title="Personne n'est responsable de cette fiche"></span>`}
+      <div class="pl-id"><b class="pl-nom">${esc(f.entreprise)}</b><span class="pl-sub">${esc([f.metier, f.ville].filter(plein).join(" · "))}</span></div>
+    </div>
+    <div class="pl-tel-c">${tel}</div>
+    <div class="pl-act"><span class="pl-next">${action}</span>${puces.length ? `<span class="pl-puces">${puces.join("")}</span>` : ""}</div>
+    ${f.etape === "a_verifier" && f.statut === "actif"
+      ? `${liensHTML(f)}<div class="pl-verif">
+           <button type="button" class="pl-non" data-non="${f.id}">Non</button>
+           <button type="button" class="pl-oui" data-oui="${f.id}">Oui</button>
+         </div>`
+      : derniere ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
+  </div>`;
+}
+
+function viewPipeline(){
+  const fil = state.pFiltre, fiches = fichesFiltrees();
+  const etapes = ETAPES.map(e => {
+    const liste = fiches.filter(f => f.etape === e.key);
+    const ferme = state.pFerme.has(e.key);
+    return `<section class="pl-etape ${ferme ? "ferme" : ""} ${liste.length ? "" : "vide"}" data-etape="${e.key}">
+      <button class="pl-head" data-toggle="${e.key}" aria-expanded="${!ferme}">
+        <span class="kb-n">${e.n || "?"}</span><b>${esc(e.label)}</b><span class="kb-count">${liste.length}</span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="pl-list">${liste.length ? liste.map(lignePipeline).join("") : `<div class="kb-vide">Aucune fiche</div>`}</div>
+    </section>`;
+  }).join("");
+  return `
+  <div class="page-head">
+    <h2>Pipeline</h2>
+    ${btnIhb("pImport", "Importer", "ihb-ghost")}
+    ${btnIhb("pNew", "Nouvelle fiche")}
+  </div>
+  <div class="pl-filtres">
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="pQ" placeholder="Rechercher…" value="${esc(fil.q)}" aria-label="Rechercher une fiche">
+    </div>
+    <select class="select" id="pStatut" aria-label="Filtrer par statut">
+      ${[["actif","Actives"],["en_pause","En pause"],["perdu","Perdues"],["","Toutes"]].map(([v,l]) =>
+        `<option value="${v}" ${fil.statut === v ? "selected" : ""}>${l}</option>`).join("")}
+    </select>
+    <select class="select" id="pResp" aria-label="Filtrer par responsable">
+      <option value="">Tout le monde</option>
+      <option value="__moi" ${fil.resp === "__moi" ? "selected" : ""}>Mes fiches</option>
+      <option value="__aucun" ${fil.resp === "__aucun" ? "selected" : ""}>Sans responsable</option>
+      ${state.team.map(t => `<option value="${t.id}" ${fil.resp === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}
+    </select>
+  </div>
+  <div class="pl">${etapes}</div>`;
+}
+
+function wirePipeline(){
+  const q = $("#pQ");
+  q.oninput = () => {
+    state.pFiltre.q = q.value;
+    const pos = q.selectionStart;
+    render();
+    const n = $("#pQ"); n.focus(); n.setSelectionRange(pos, pos);
+  };
+  $("#pStatut").onchange = e => { state.pFiltre.statut = e.target.value; render(); };
+  $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
+  $("#pNew").onclick = nouvelleFiche;
+  $("#pImport").onclick = ouvrirImport;
+
+  document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
+    const k = b.dataset.toggle;
+    if (state.pFerme.has(k)) state.pFerme.delete(k); else state.pFerme.add(k);
+    render();
+  });
+  document.querySelectorAll(".pl-row").forEach(r => {
+    r.onclick = () => ouvrirFiche(r.dataset.fiche);
+    r.ondragstart = e => {
+      e.dataTransfer.setData("text/plain", r.dataset.fiche);
+      e.dataTransfer.effectAllowed = "move";
+      r.classList.add("drag");
+    };
+    r.ondragend = () => r.classList.remove("drag");
+  });
+  /* Appeler ou avancer ne doit pas ouvrir la fiche. */
+  document.querySelectorAll(".pl-tel, .pl-lien").forEach(a => a.onclick = e => e.stopPropagation());
+  cibleLiens();
+  document.querySelectorAll("[data-next]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    avancerFiche(b.dataset.next);
+  });
+  /* Vérification : « Oui » fait entrer la fiche dans Prospect, « Non » l'écarte. */
+  document.querySelectorAll("[data-oui]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const f = state.fiches.find(x => x.id === b.dataset.oui);
+    if (f) changerEtape(f, "prospect");
+  });
+  document.querySelectorAll("[data-non]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    rejeterFiche(b.dataset.non);
+  });
+  document.querySelectorAll(".pl-etape").forEach(s => {
+    s.ondragover = e => { e.preventDefault(); s.classList.add("over"); };
+    s.ondragleave = () => s.classList.remove("over");
+    s.ondrop = e => {
+      e.preventDefault();
+      s.classList.remove("over");
+      deplacerFiche(e.dataTransfer.getData("text/plain"), s.dataset.etape);
+    };
+  });
+}
+
+/* Aucune condition : une fiche passe à l'étape voulue, en avant comme en
+   arrière. Une fiche en pause ou perdue qu'on fait bouger redevient active. */
+async function deplacerFiche(id, cible){
+  const f = state.fiches.find(x => x.id === id);
+  if (f && f.etape !== cible) await changerEtape(f, cible);
+}
+async function avancerFiche(id){
+  const f = state.fiches.find(x => x.id === id);
+  const i = f ? etapeIdx(f.etape) : -1;
+  if (f && i < ETAPES.length - 1) await changerEtape(f, ETAPES[i + 1].key);
+}
+
+/* « Non » à la vérification : la fiche n'entre pas dans le pipeline mais reste
+   en base, marquée perdue. Ainsi le même prospect ne revient pas par erreur
+   lors d'un prochain import. */
+async function rejeterFiche(id){
+  const f = state.fiches.find(x => x.id === id);
+  if (!f) return;
+  try {
+    const maj = await store.updateFiche(id, { statut:"perdu", motif_perte:"Non retenu à la vérification" });
+    rangerFiche(maj);
+    await journal(id, "statut", { note:"Perdue : non retenue à la vérification" });
+    render();
+    toast(`${f.entreprise} écartée (retrouvable dans « Perdues »)`);
+  } catch (err) { toast("Échec : " + err.message, "err"); }
+}
+
+async function changerEtape(f, cible){
+  try {
+    const patch = { etape:cible, ...actionEtape(cible) };
+    if (f.statut !== "actif") Object.assign(patch, { statut:"actif", motif_perte:null });
+    const maj = await store.updateFiche(f.id, patch);
+    rangerFiche(maj);
+    await journal(f.id, "etape", { de_etape:f.etape, vers_etape:cible });
+    render();
+    toast(`${f.entreprise} → ${ETAPES[etapeIdx(cible)].label}`);
+  } catch (err) { toast("Échec du changement d'étape : " + err.message, "err"); }
+}
+
+function confirmerAction(texte, libelle){
+  return new Promise(res => {
+    const m = modal({
+      title:"Confirmer",
+      body:`<p style="margin:0;color:var(--text-2)">${esc(texte)}</p>`,
+      footer:btnIhb("cNo", "Annuler", "ihb-ghost") + btnIhb("cYes", esc(libelle))
+    });
+    m.querySelector("#cNo").onclick  = () => { closeModal(); res(false); };
+    m.querySelector("#cYes").onclick = () => { closeModal(); res(true); };
+  });
+}
+
+/* ---------- Fiche ---------- */
+function champHTML(c, valeur){
+  if (c.t === "check")
+    return `<label class="kb-check"><input type="checkbox" data-d="${c.k}" ${valeur === true ? "checked" : ""}> ${esc(c.l)}</label>`;
+  const type = c.t === "number" ? "number" : c.t === "datetime" ? "datetime-local" : "text";
+  return `<div class="field"><label>${esc(c.l)}</label>
+    <input class="input" data-d="${c.k}" type="${type}" ${c.t === "number" ? 'min="0" step="any" inputmode="decimal"' : ""} value="${esc(valeur ?? "")}"></div>`;
+}
+
+/* Lit le formulaire ouvert et retourne la fiche telle qu'elle serait enregistrée. */
+function lireFormulaire(m, f){
+  const draft = { ...f, donnees:{ ...dn(f) } };
+  m.querySelectorAll("[data-c]").forEach(el => { draft[el.dataset.c] = el.value.trim() || null; });
+  m.querySelectorAll("[data-d]").forEach(el => {
+    const k = el.dataset.d;
+    let v;
+    if (el.type === "checkbox") v = el.checked;
+    else if (el.type === "number") v = el.value === "" ? null : Number(el.value);
+    else v = el.value.trim();
+    if (v === "" || v === null) delete draft.donnees[k]; else draft.donnees[k] = v;
+  });
+  /* Le motif est obligatoire en base, mais jamais bloquant ici : un choix
+     par défaut est toujours posé. */
+  if (draft.statut === "perdu") draft.motif_perte = draft.motif_perte || "Non précisé";
+  else draft.motif_perte = null;
+  return draft;
+}
+
+const COLONNES_FICHE = ["entreprise","metier","ville","contact_nom","telephone","email","source",
+  "probleme_visible","prochaine_action","prochaine_action_date","responsable_id","statut","motif_perte","donnees"];
+const patchDe = d => Object.fromEntries(COLONNES_FICHE.map(k => [k, d[k] ?? null]));
+
+function ouvrirFiche(id){
+  const f = state.fiches.find(x => x.id === id);
+  if (!f) return;
+  const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
+  const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? c.def)).join("");
+  const histoListe = state.ficheEvents.filter(ev => ev.fiche_id === f.id);
+  const histo = histoListe.map(ev => {
+    const qui = membreDe(ev.user_id), nom = qui ? (qui.full_name || qui.email) : "";
+    const texte = ev.type === "creation" ? "Fiche créée"
+      : ev.type === "etape" ? `${esc(ETAPES[etapeIdx(ev.de_etape)]?.label || "?")} → ${esc(ETAPES[etapeIdx(ev.vers_etape)]?.label || "?")}`
+      : esc(ev.note || ev.type);
+    return `<li>${texte}<br><small>${dateTimeFR(ev.created_at)}${nom ? " · " + esc(nom) : ""}</small></li>`;
+  }).join("");
+  const motifs = [...new Set([...MOTIFS_PERTE, f.motif_perte].filter(plein))];
+
+  const m = modal({
+    title:f.entreprise,
+    body:`<div class="fm">
+      <div class="fm-top">
+        <span class="kb-chip accent">${e.n ? `${e.n}/9 · ` : ""}${esc(e.label)}</span>
+        ${f.statut !== "actif" ? `<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>` : ""}
+      </div>
+      <input type="hidden" data-d="dernier_contact" value="${esc(d.dernier_contact ?? "")}">
+      <div id="fmSugg"></div>
+      <div class="fm-liens">${liensHTML(f)}</div>
+      <div class="fm-grid">
+        <div class="field"><label>Entreprise *</label><input class="input" data-c="entreprise" value="${esc(f.entreprise)}"></div>
+        <div class="field"><label>Téléphone</label><input class="input" data-c="telephone" type="tel" inputmode="tel" value="${esc(f.telephone ?? "")}"></div>
+        <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
+        <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
+      </div>
+      ${champs ? `<div class="fm-grid">${champs}</div>` : ""}
+      <div class="fm-grid">
+        <div class="field"><label>Notes</label><textarea class="textarea" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
+        <div class="field"><label>Problème visible</label><textarea class="textarea" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
+      </div>
+      <div class="fm-grid">
+        <div class="field"><label>Prochaine action</label><input class="input" data-c="prochaine_action" value="${esc(f.prochaine_action ?? "")}"></div>
+        <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
+        <div class="field"><label>Responsable</label><select class="select" data-c="responsable_id"><option value="">Personne</option>${state.team.map(t =>
+          `<option value="${t.id}" ${f.responsable_id === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select></div>
+        <div class="field"><label>Statut</label><select class="select" data-c="statut">${Object.entries(STATUT_LABEL).map(([v, l]) =>
+          `<option value="${v}" ${f.statut === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field full" id="fmMotif"><label>Pourquoi perdue ?</label><select class="select" data-c="motif_perte">${motifs.map(x =>
+          `<option ${f.motif_perte === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+      </div>
+      ${auditHTML(f)}
+      <details class="fm-sec"><summary>Plus d'infos</summary>
+        <div class="fm-in"><div class="fm-grid">
+          <div class="field full"><label>Lien (site, Facebook, Instagram…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
+          <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
+          <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
+          <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([v, l]) =>
+            `<option value="${v}" ${f.source === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        </div></div>
+      </details>
+      <details class="fm-sec"><summary>Historique (${histoListe.length})</summary>
+        <ul class="fm-hist">${histo || "<li>Aucun événement.</li>"}</ul></details>
+    </div>`,
+    footer:`${f.statut === "perdu" ? btnIhb("fmReact", "Réactiver", "ihb-ghost") : btnIhb("fmLost", "Perdu", "ihb-danger")}
+      ${idx > 0 ? btnIhb("fmBack", "← Précédente", "ihb-ghost") : ""}
+      ${btnIhb("fmSave", "Enregistrer", idx < ETAPES.length - 1 ? "ihb-ghost" : "")}
+      ${idx < ETAPES.length - 1 ? btnIhb("fmNext", "Étape suivante →") : ""}`
+  });
+
+  cibleLiens(m);
+  const maj = () => majFicheModal(m, f);
+  m.addEventListener("input", maj);
+  m.addEventListener("change", maj);
+  maj();
+  m.querySelector("#fmSave").onclick = () => sauverFiche(m, f, false);
+  const bn = m.querySelector("#fmNext"); if (bn) bn.onclick = () => sauverFiche(m, f, true);
+  const bb = m.querySelector("#fmBack");
+  if (bb) bb.onclick = async () => { closeModal(); await changerEtape(f, ETAPES[idx - 1].key); };
+  /* Jamais de suppression : une fiche perdue reste en base. C'est elle qui
+     empêche de ressaisir par erreur le même prospect plus tard. */
+  const bl = m.querySelector("#fmLost");
+  if (bl) bl.onclick = () => marquerPerdu(f, lireFormulaire(m, f));
+  const br = m.querySelector("#fmReact");
+  if (br) br.onclick = async () => {
+    const draft = lireFormulaire(m, f);
+    draft.statut = "actif";
+    try {
+      const patch = patchDe(draft);
+      patch.donnees = { ...patch.donnees, dernier_contact:today() };
+      const maj = await store.updateFiche(f.id, patch);
+      rangerFiche(maj);
+      await journal(f.id, "statut", { note:"Statut : Actif (réactivée)" });
+      closeModal(); render(); toast(`${maj.entreprise} est de nouveau active`);
+    } catch (err) { toast("Échec : " + err.message, "err"); }
+  };
+}
+
+/* Un tap sur le motif suffit : la fiche passe en « perdue » et reste consultable. */
+function marquerPerdu(f, draft){
+  const m = modal({
+    title:"Pourquoi perdue ?",
+    body:`<div class="fm-choix">${MOTIFS_PERTE.map(x =>
+      `<button type="button" data-motif="${esc(x)}">${esc(x)}</button>`).join("")}</div>`
+  });
+  m.querySelectorAll("[data-motif]").forEach(b => b.onclick = async () => {
+    m.querySelectorAll("button").forEach(x => x.disabled = true);
+    try {
+      draft.statut = "perdu"; draft.motif_perte = b.dataset.motif;
+      const maj = await store.updateFiche(f.id, patchDe(draft));
+      rangerFiche(maj);
+      await journal(f.id, "statut", { note:`Perdue : ${maj.motif_perte}` });
+      closeModal(); render(); toast(`${maj.entreprise} marquée perdue`);
+    } catch (err) {
+      toast("Échec : " + err.message, "err");
+      m.querySelectorAll("button").forEach(x => x.disabled = false);
+    }
+  });
+}
+
+/* Affiche le motif seulement si la fiche est perdue, et propose la relance
+   du moment avec deux boutons : l'utiliser, ou la marquer faite. */
+function majFicheModal(m, f){
+  const draft = lireFormulaire(m, f);
+  m.querySelector("#fmMotif").classList.toggle("hidden", draft.statut !== "perdu");
+  const rel = relanceSuggeree({ ...draft, statut:"actif" });
+  const zone = m.querySelector("#fmSugg");
+  zone.innerHTML = rel ? `<div class="fm-note info"><span><b>${esc(rel.label)}</b> · ${dateFR(rel.date)}</span>
+    <button type="button" data-rel="use">Mettre en prochaine action</button>
+    <button type="button" data-rel="done">Relancé aujourd'hui</button></div>` : "";
+  zone.querySelectorAll("[data-rel]").forEach(b => b.onclick = () => {
+    if (b.dataset.rel === "done"){
+      m.querySelector('[data-d="dernier_contact"]').value = today();
+      const suite = relanceSuggeree({ ...lireFormulaire(m, f), statut:"actif" });
+      m.querySelector('[data-c="prochaine_action"]').value = suite ? suite.label : "Attendre la réponse";
+      m.querySelector('[data-c="prochaine_action_date"]').value = suite ? suite.date : "";
+    } else {
+      m.querySelector('[data-c="prochaine_action"]').value = rel.label;
+      m.querySelector('[data-c="prochaine_action_date"]').value = rel.date;
+    }
+    majFicheModal(m, f);
+  });
+}
+
+async function sauverFiche(m, f, avancer){
+  const draft = lireFormulaire(m, f);
+  if (!plein(draft.entreprise)){ toast("Donne au moins un nom à la fiche.", "err"); return; }
+  const boutons = m.querySelectorAll(".modal-foot button");
+  boutons.forEach(b => b.disabled = true);
+  try {
+    const patch = patchDe(draft);
+    /* Réactiver une fiche en pause ou perdue : on repart de zéro côté relances. */
+    if (f.statut !== "actif" && draft.statut === "actif")
+      patch.donnees = { ...patch.donnees, dernier_contact:today() };
+    let cible = null;
+    if (avancer){
+      cible = ETAPES[etapeIdx(f.etape) + 1].key;
+      Object.assign(patch, { etape:cible }, actionEtape(cible));
+      if (patch.statut !== "actif") Object.assign(patch, { statut:"actif", motif_perte:null });
+    }
+    const maj = await store.updateFiche(f.id, patch);
+    rangerFiche(maj);
+    if (f.statut !== maj.statut)
+      await journal(f.id, "statut", { note: maj.statut === "perdu" ? `Perdue : ${maj.motif_perte}` : `Statut : ${STATUT_LABEL[maj.statut]}` });
+    if (cible) await journal(f.id, "etape", { de_etape:f.etape, vers_etape:cible });
+    closeModal();
+    render();
+    toast(cible ? `${maj.entreprise} → ${ETAPES[etapeIdx(cible)].label}` : "Fiche enregistrée");
+  } catch (err) {
+    toast("Échec de l'enregistrement : " + err.message, "err");
+    boutons.forEach(b => b.disabled = false);
+  }
+}
+
+/* Création express : trois champs, et « Créer + suivante » pour enchaîner. */
+function nouvelleFiche(){
+  const m = modal({
+    title:"Nouvelle fiche",
+    body:`<div class="fm-grid">
+      <div class="field full"><label>Entreprise *</label><input class="input" data-c="entreprise" autocomplete="off"></div>
+      <div class="field"><label>Téléphone</label><input class="input" data-c="telephone" type="tel" inputmode="tel"></div>
+      <div class="field"><label>Ville</label><input class="input" data-c="ville"></div>
+    </div>`,
+    footer:btnIhb("nfPlus", "Créer + suivante", "ihb-ghost") + btnIhb("nfCreer", "Créer")
+  });
+  const creer = async encore => {
+    const row = {};
+    m.querySelectorAll("[data-c]").forEach(el => { row[el.dataset.c] = el.value.trim() || null; });
+    if (!plein(row.entreprise)){ toast("Donne au moins un nom à la fiche.", "err"); return; }
+    /* Une fiche perdue reste en base justement pour qu'on ne la ressaisisse pas. */
+    const dbl = doublonDe(row);
+    if (dbl){
+      closeModal();
+      toast(`« ${dbl.entreprise} » existe déjà${dbl.statut === "perdu" ? " (marquée perdue)" : ""}.`, "err");
+      ouvrirFiche(dbl.id);
+      return;
+    }
+    const boutons = m.querySelectorAll(".modal-foot button");
+    boutons.forEach(b => b.disabled = true);
+    try {
+      const f = await store.createFiche({ ...row, etape:"prospect", responsable_id:viewer().id,
+        ...actionEtape("prospect"), donnees:{} });
+      rangerFiche(f);
+      await journal(f.id, "creation", { vers_etape:"prospect" });
+      render();
+      if (encore){
+        m.querySelectorAll("[data-c]").forEach(el => { el.value = ""; });
+        boutons.forEach(b => b.disabled = false);
+        m.querySelector('[data-c="entreprise"]').focus();
+        toast(`${f.entreprise} ajoutée`);
+      } else { closeModal(); toast("Fiche créée"); }
+    } catch (err) {
+      toast("Création impossible : " + err.message, "err");
+      boutons.forEach(b => b.disabled = false);
+    }
+  };
+  m.querySelector("#nfCreer").onclick = () => creer(false);
+  m.querySelector("#nfPlus").onclick = () => creer(true);
+  m.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") creer(true); });
+}
+
+/* ---------- Doublons et import ---------- */
+const normaliser = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]/g, "");
+const chiffres = s => String(s ?? "").replace(/\D/g, "");
+
+/* Même numéro, ou même nom dans la même ville (ville inconnue d'un côté :
+   on considère que c'est la même). Toutes les fiches comptent, perdues
+   comprises : c'est tout l'intérêt de les garder. */
+function doublonDe(r, liste = state.fiches){
+  const nom = normaliser(r.entreprise), tel = chiffres(r.telephone), ville = normaliser(r.ville);
+  return liste.find(f => {
+    if (tel.length >= 6 && chiffres(f.telephone) === tel) return true;
+    return nom && normaliser(f.entreprise) === nom
+      && (!ville || !f.ville || normaliser(f.ville) === ville);
+  });
+}
+
+const IMPORT_COLONNES = {
+  entreprise:  ["entreprise","nom","societe","raisonsociale","company","name","nomentreprise","etablissement"],
+  telephone:   ["telephone","tel","phone","mobile","portable","numero","numerodetelephone"],
+  ville:       ["ville","city","localite","commune"],
+  metier:      ["metier","activite","categorie","type","profession","secteur"],
+  contact_nom: ["contact","nomducontact","interlocuteur","gerant"],
+  email:       ["email","mail","courriel","adressemail"],
+  probleme_visible:["probleme","problemevisible","constat"],
+  notes:       ["notes","note","commentaire","remarque"],
+  lien_site:      ["site","siteweb","website","siteinternet","url"],
+  lien_maps:      ["maps","googlemaps","lienmaps","google"],
+  lien_linkedin:  ["linkedin"],
+  lien_instagram: ["instagram","insta"],
+  lien_facebook:  ["facebook","fb"],
+  lien_autre:     ["lien","liens","source","sources","lienorigine"]
+};
+
+/* Les liens d'une ligne importée rejoignent donnees.audit, au même format
+   que les fiches déjà en base : ils s'affichent comme boutons sur la carte. */
+function donneesImport(p){
+  const d = {};
+  if (p.notes) d.notes = p.notes;
+  const sources = [p.lien_maps, p.lien_linkedin, p.lien_instagram, p.lien_facebook, p.lien_autre]
+    .map(u => (u ? lienSur(u) : null)).filter(Boolean);
+  const site = p.lien_site ? lienSur(p.lien_site) : null;
+  if (site || sources.length) d.audit = { site, sources };
+  return d;
+}
+const IMPORT_ORDRE = ["entreprise", "telephone", "ville", "metier", "contact_nom", "email"];
+
+/* Tableau depuis un CSV, un copier-coller de tableur (tabulations) ou
+   des lignes séparées par « ; » ou « , ». */
+function lireTableau(texte){
+  const t = texte.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  const premiere = t.split("\n")[0] || "";
+  const n = c => premiere.split(c).length - 1;
+  const sep = n("\t") >= Math.max(n(";"), n(",")) && n("\t") > 0 ? "\t" : n(";") > n(",") ? ";" : ",";
+  const lignes = []; let ligne = [], cell = "", entre = false;
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (entre){
+      if (c === '"'){ if (t[i + 1] === '"'){ cell += '"'; i++; } else entre = false; }
+      else cell += c;
+    } else if (c === '"') entre = true;
+    else if (c === sep){ ligne.push(cell); cell = ""; }
+    else if (c === "\n"){ ligne.push(cell); lignes.push(ligne); ligne = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || ligne.length){ ligne.push(cell); lignes.push(ligne); }
+  return lignes.filter(l => l.some(c => c.trim()));
+}
+
+/* Transforme le tableau en fiches prêtes à créer, en écartant les doublons. */
+function analyserImport(texte){
+  const tab = lireTableau(texte);
+  const res = { pretes:[], doublons:0, sansNom:0, total:0 };
+  if (!tab.length) return res;
+  const entetes = tab[0].map(h => normaliser(h));
+  const carte = entetes.map(h => Object.keys(IMPORT_COLONNES).find(k => IMPORT_COLONNES[k].includes(h)) || null);
+  const avecEntete = carte.includes("entreprise");
+  const cols = avecEntete ? carte : tab[0].map((_, i) => IMPORT_ORDRE[i] || null);
+  const vus = [...state.fiches];
+  tab.slice(avecEntete ? 1 : 0).forEach(l => {
+    res.total++;
+    const o = {};
+    cols.forEach((c, i) => { const v = (l[i] || "").trim(); if (c && v) o[c] = v; });
+    if (!o.entreprise){ res.sansNom++; return; }
+    if (doublonDe(o, vus)){ res.doublons++; return; }
+    vus.push(o);
+    res.pretes.push(o);
+  });
+  return res;
+}
+
+function ouvrirImport(){
+  let prete = [];
+  const m = modal({
+    title:"Importer des prospects", wide:true,
+    body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55">
+        Colle ta liste (depuis Excel ou Google Sheets) ou choisis un fichier CSV : une ligne par prospect.
+        Colonnes reconnues : <b>entreprise, téléphone, ville, métier, contact, email, notes</b>,
+        et les liens d'origine : <b>site, maps, linkedin, instagram, facebook, lien</b>.
+        Sans ligne d'en-tête, mets-les dans cet ordre.
+        Les prospects déjà présents (même perdus) sont ignorés.
+        Les nouveaux arrivent dans la colonne <b>À vérifier</b>.</p>
+      <input type="file" id="imFile" accept=".csv,.txt,text/csv,text/plain" class="input" style="padding:8px;margin-bottom:10px">
+      <textarea class="textarea" id="imTxt" style="min-height:120px" placeholder="Plomberie Dupont;06 12 34 56 78;Rennes;plombier"></textarea>
+      <div id="imApercu" style="margin-top:12px"></div>`,
+    footer:btnIhb("imNo", "Annuler", "ihb-ghost") + btnIhb("imGo", "Importer")
+  });
+  const go = m.querySelector("#imGo"), txt = m.querySelector("#imTxt");
+  go.disabled = true;
+  const analyser = () => {
+    const r = analyserImport(txt.value);
+    prete = r.pretes;
+    go.disabled = !prete.length;
+    m.querySelector("#imApercu").innerHTML = !txt.value.trim() ? "" : `
+      <div class="alert ${prete.length ? "ok" : ""}"><b>${prete.length}</b> prospect${prete.length > 1 ? "s" : ""} prêt${prete.length > 1 ? "s" : ""} à importer
+        ${r.doublons ? ` · ${r.doublons} doublon${r.doublons > 1 ? "s" : ""} ignoré${r.doublons > 1 ? "s" : ""}` : ""}
+        ${r.sansNom ? ` · ${r.sansNom} ligne${r.sansNom > 1 ? "s" : ""} sans nom ignorée${r.sansNom > 1 ? "s" : ""}` : ""}
+        ${prete.length ? `<br><small style="color:var(--text-2)">${prete.slice(0, 3).map(p => esc(p.entreprise)).join(", ")}${prete.length > 3 ? "…" : ""}</small>` : ""}</div>`;
+  };
+  txt.oninput = analyser;
+  m.querySelector("#imFile").onchange = e => {
+    const fichier = e.target.files[0];
+    if (!fichier) return;
+    const lecteur = new FileReader();
+    lecteur.onload = () => { txt.value = String(lecteur.result); analyser(); };
+    lecteur.readAsText(fichier, "utf-8");
+  };
+  m.querySelector("#imNo").onclick = closeModal;
+  go.onclick = async () => {
+    go.disabled = true;
+    const total = prete.length;
+    try {
+      const action = actionEtape("a_verifier");
+      const creees = [];
+      for (let i = 0; i < total; i += 200){
+        btnLabel(go, `Import… ${Math.min(i + 200, total)}/${total}`);
+        const lot = prete.slice(i, i + 200).map(p => ({
+          entreprise:p.entreprise, telephone:p.telephone || null, ville:p.ville || null,
+          metier:p.metier || null, contact_nom:p.contact_nom || null, email:p.email || null,
+          probleme_visible:p.probleme_visible || null, etape:"a_verifier", ...action,
+          donnees: donneesImport(p)
+        }));
+        const rows = await store.createFiches(lot);
+        creees.push(...rows);
+        await store.addFicheEvents(rows.map(r => ({ fiche_id:r.id, type:"creation", vers_etape:"a_verifier" })));
+      }
+      state.fiches.unshift(...creees);
+      closeModal(); render();
+      toast(`${total} prospect${total > 1 ? "s" : ""} importé${total > 1 ? "s" : ""}`);
+    } catch (err) {
+      toast("Import interrompu : " + err.message, "err");
+      go.disabled = false; btnLabel(go, "Réessayer");
+    }
+  };
+}
+
+/* ---------- Fiches urgentes ----------
+   Une fiche entre ici quand elle demande vraiment qu'on s'en occupe :
+   rien de prévu, prochaine action dépassée, relance due ou fiche immobile.
+   Les prospects tout neufs (étape 1) ne comptent pas, sinon une liste de
+   50 contacts froids noierait le reste. */
+function fichesUrgentes(){
+  const auj = today();
+  return state.fiches.filter(f => f.statut === "actif").map(f => {
+    const al = alerteFiche(f), rel = relanceSuggeree(f), avance = etapeIdx(f.etape) > etapeIdx("prospect");
+    const raisons = []; let score = 0;
+    if (al === "rouge"){ raisons.push(["red", "Sans prochaine action"]); score += 3; }
+    if (avance && plein(f.prochaine_action_date) && f.prochaine_action_date < auj){ raisons.push(["red", "En retard"]); score += 3; }
+    if (avance && rel && rel.date <= auj){ raisons.push(["accent", rel.label]); score += 2; }
+    if (avance && al === "orange"){ raisons.push(["amber", `Immobile ${joursDansEtape(f)} j`]); score += 1; }
+    return raisons.length ? { f, raisons, score } : null;
+  }).filter(Boolean).sort((a, b) => b.score - a.score || etapeIdx(b.f.etape) - etapeIdx(a.f.etape));
+}
+
+function wirePilotage(){
+  document.querySelectorAll(".urg-row").forEach(r => r.onclick = () => ouvrirFiche(r.dataset.fiche));
+  document.querySelectorAll(".urg-row .pl-tel").forEach(a => a.onclick = e => e.stopPropagation());
+
+  /* Simulateur de part : le résultat se met à jour à chaque frappe, sans
+     reconstruire la page. La valeur choisie est gardée pour la prochaine visite. */
+  const champ = $("#simN");
+  if (champ){
+    const maj = v => {
+      const n = Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
+      state.simN = n;
+      champ.value = n;
+      $("#simTot").textContent = eur(n * PART_CLIENT);
+      $("#simDet").textContent = `${n} client${n > 1 ? "s" : ""} × ${eur(PART_CLIENT)}`;
+    };
+    champ.oninput = () => { if (champ.value !== "") maj(champ.value); };
+    champ.onblur = () => maj(champ.value);
+    $("#simMoins").onclick = () => maj(Number(champ.value) - 1);
+    $("#simPlus").onclick = () => maj(Number(champ.value) + 1);
+  }
+}
+
+/* ---------- Tableau de bord du pipeline ----------
+   L'essentiel : ce qui est urgent, quatre chiffres, et la part du commercial.
+   Le « palier 5 » est l'étape Paiement : un client y arrive quand il accepte
+   la proposition, et c'est là que la part du commercial est acquise. */
+const PART_CLIENT = 750;
+const PALIER_PART = etapeIdx("paiement");
+
+/* Étape la plus avancée atteinte par chaque fiche, y compris si elle a
+   été remise en arrière depuis : le journal fait foi, pas la seule étape actuelle. */
+function etapeMaxParFiche(){
+  const max = new Map(state.fiches.map(f => [f.id, etapeIdx(f.etape)]));
+  state.ficheEvents.forEach(ev => {
+    if (!ev.vers_etape || !max.has(ev.fiche_id)) return;
+    const i = etapeIdx(ev.vers_etape);
+    if (i > max.get(ev.fiche_id)) max.set(ev.fiche_id, i);
+  });
+  return max;
+}
+function etapesAtteintes(){
+  const valeurs = [...etapeMaxParFiche().values()];
+  return ETAPES.map((_, i) => valeurs.filter(v => v >= i).length);
+}
+
+function viewPilotage(){
+  const F = state.fiches, E = state.ficheEvents, auj = today(), mois = auj.slice(0, 7);
+  const jourDe = ev => isoDay(new Date(ev.created_at));
+  /* Tout se compte sur le mois en cours, pour que les chiffres se recoupent. */
+  const rdvMois = F.filter(f => String(dn(f).rdv_date || "").startsWith(mois)).length;
+  const clientsDuMois = new Set(E.filter(ev => ev.type === "etape" && ev.vers_etape === "paiement"
+    && jourDe(ev).startsWith(mois)).map(ev => ev.fiche_id));
+  const clientsMois = clientsDuMois.size;
+  /* Conversion = clients du mois sur les RDV du mois, avec une base minimale
+     de 10 RDV : tant que le mois n'en compte pas 10, un seul client sur un
+     seul rendez-vous ne vaut pas 100 %, mais 1 sur 10. */
+  const baseRdv = Math.max(rdvMois, OBJ_PIPE.rdv);
+  const conversion = Math.round(clientsMois / baseRdv * 100);
+  const propositions = F.filter(f => f.statut === "actif" && f.etape === "proposition").length;
+
+  /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
+  const mesClients = F.filter(f => f.responsable_id === viewer().id && clientsDuMois.has(f.id)).length;
+  const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
+
+  const urgentes = fichesUrgentes();
+  const urgence = !urgentes.length ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>À traiter maintenant</h3><span class="tag warn">${urgentes.length}</span></div>
+    <div class="urg">${urgentes.slice(0, 12).map(({ f, raisons }) => `
+      <div class="urg-row" data-fiche="${f.id}">
+        <div class="urg-id"><b>${esc(f.entreprise)}</b><small>${esc(ETAPES[etapeIdx(f.etape)].label)}${plein(f.ville) ? " · " + esc(f.ville) : ""}</small></div>
+        ${plein(f.telephone)
+          ? `<a class="pl-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>`
+          : `<span class="pl-tel off">Pas de numéro</span>`}
+        <div class="pl-puces">${raisons.map(([c, l]) => `<span class="kb-chip ${c}">${esc(l)}</span>`).join("")}</div>
+      </div>`).join("")}</div>
+    ${urgentes.length > 12 ? `<div class="urg-more">+ ${urgentes.length - 12} autre${urgentes.length - 12 > 1 ? "s" : ""} dans le Pipeline</div>` : ""}
+  </div>`;
+
+  const pct = (v, cible) => Math.min(100, Math.round(v / cible * 100));
+  const objectif = (titre, valeur, cible, suffixe = "") => `
+    <div class="stat"><div class="k">${titre}</div>
+      <div class="v">${valeur === null ? "—" : valeur + suffixe}</div>
+      <div class="d">Objectif : ${cible}${suffixe}</div>
+      <div class="bar" style="margin-top:9px"><i style="width:${valeur === null ? 0 : pct(valeur, cible)}%"></i></div></div>`;
+
+  return `
+  <div class="page-head"><h2>Tableau de bord</h2></div>
+  ${urgence}
+
+  <div class="card"><div class="stats">
+    ${objectif("RDV du mois", rdvMois, OBJ_PIPE.rdv)}
+    ${objectif("Clients du mois", clientsMois, OBJ_PIPE.clients)}
+    <div class="stat"><div class="k">Conversion du mois</div>
+      <div class="v">${conversion} %</div>
+      <div class="d">${clientsMois} client${clientsMois > 1 ? "s" : ""} sur ${baseRdv} RDV · objectif ${OBJ_PIPE.conversion} %</div>
+      <div class="bar" style="margin-top:9px"><i style="width:${pct(conversion, OBJ_PIPE.conversion)}%"></i></div></div>
+    <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(propositions * PRIX_OFFRE)}</div>
+      <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
+  </div></div>
+
+  <div class="card sim">
+    <div class="card-head"><h3>Simulation de tes gains</h3></div>
+    <div class="sim-body">
+      <p class="sim-reel">Ce mois-ci, tu as <b>${mesClients}</b> client${mesClients > 1 ? "s" : ""} au palier 5,
+        soit <b>${eur(mesClients * PART_CLIENT)}</b>.</p>
+      <label class="sim-label" for="simN">Combien de clients au palier 5 ?</label>
+      <div class="sim-step">
+        <button type="button" id="simMoins" aria-label="Un client de moins">−</button>
+        <input id="simN" type="number" inputmode="numeric" min="0" max="999" value="${n}">
+        <button type="button" id="simPlus" aria-label="Un client de plus">+</button>
+      </div>
+      <div class="sim-res"><b id="simTot">${eur(n * PART_CLIENT)}</b>
+        <span id="simDet">${n} client${n > 1 ? "s" : ""} × ${eur(PART_CLIENT)}</span></div>
+    </div>
+  </div>`;
+}
+
 function render(){
-  const v = { dashboard:viewDashboard, prospects:viewProspects,
+  const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq,
+              dashboard:viewDashboard, prospects:viewProspects,
               paiement:viewPaiement, clients:viewClients,
               objectifs:viewObjectifs,
               equipe:viewEquipe, messages:viewMessages, admin:viewAdmin,
@@ -6378,13 +7596,17 @@ function render(){
               realisations:viewRealisations,
               reglages:viewReglages }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
-  const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations"];
+  const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq"];
   $("#main").innerHTML = (state.viewAs ? impersonationBar() : "") + v()
     + (SANS_FOOTER.includes(state.view) ? "" : siteFooter());
   paintChatBadge();
   paintCandBadge();
   paintContactBadge();
   wire();
+  if (state.view === "pipeline") wirePipeline();
+  if (state.view === "pilotage") wirePilotage();
+  if (state.view === "clients") wireClients();
+  if (state.view === "vaq") wireVaq();
   paintFlows();
 }
 
@@ -8867,8 +10089,6 @@ function accepterCandidature(id){
       <div class="field"><label for="ac_pass">Mot de passe provisoire</label>
         <input class="input" id="ac_pass" value="${esc(mdpProvisoire())}" spellcheck="false"></div>`}
       <div class="grid2">
-        <div class="field"><label for="ac_city">Ville / zone terrain</label>
-          <input class="input" id="ac_city" value="${esc(candVille(c))}" placeholder="Rennes"></div>
         <div class="field"><label for="ac_rate">Commission (%)</label>
           <input class="input" id="ac_rate" type="number" min="0" max="100" step="1" value="${COMMERCIAL_RATE}"></div>
       </div>`,
@@ -8878,7 +10098,6 @@ function accepterCandidature(id){
 
   m.querySelector("#acNo").onclick = closeModal;
   m.querySelector("#acYes").onclick = async () => {
-    const ville = m.querySelector("#ac_city").value.trim();
     const taux = Math.min(100, Math.max(0, Number(m.querySelector("#ac_rate").value) || 0));
     /* Le bouton reste cliquable, son libellé dit où on en est. */
     const b = m.querySelector("#acYes");
@@ -8898,7 +10117,7 @@ function accepterCandidature(id){
       await store.updateProfile(profileId, {
         full_name: candNom(c), role:"commercial",
         commission_rate: taux, recurring_commission_rate: 0,
-        current_city: ville || null, current_city_public: true, is_active: true
+        is_active: true
       });
       await store.updateApplication(id, {
         status:"accepte", reviewed_at:new Date().toISOString(),
@@ -9049,87 +10268,171 @@ function nextBilling(day){
   return d.toLocaleDateString("fr-FR",{ day:"numeric", month:"short" });
 }
 
-/* ---------- Vue : Clients ---------- */
+/* ---------- Vue : Clients ----------
+   Un client est une fiche arrivée au palier 5 (l'étape Paiement), qu'elle
+   y soit encore ou qu'elle ait avancé depuis. Rien d'autre n'apparaît ici. */
 function viewClients(){
-  /* Chacun son portefeuille : un commercial voit les clients qu'il a
-     signés, et les chiffres de la page comptent les siens. L'administrateur
-     garde la vue d'ensemble. */
-  const clients = state.allProspects
-    .filter(p => p.status === "conclu" && (isAdmin() || p.assigned_to === viewer().id))
-    .sort((a,b) => String(b.closed_at||"").localeCompare(String(a.closed_at||"")));
-  const ca   = clients.reduce((s,p) => s + Number(p.sale_amount||0), 0);
-  const sous = clients.filter(p => Number(p.recurring_amount) > 0);
-  // Chez un client qui a un site, la Communication s'ajoute à la maintenance.
-  const comm = clients.filter(p => p.communication === "actif" && p.offre !== "communication");
-  const mrr  = sous.length * MAINTENANCE_FEE + comm.length * COMMUNICATION_FEE;
-  const panier = clients.length ? Math.round(ca / clients.length) : 0;
-  // La liste est déjà réduite au portefeuille de celui qui regarde.
-  const encaissees = clients.filter(p => p.paid_at);
-  const commissionEncaissee = encaissees.reduce((s,p) => s + commissionOf(p), 0);
+  const arrivee = new Map();            // fiche -> première arrivée au palier 5
+  state.ficheEvents.filter(ev => ev.vers_etape === "paiement").forEach(ev => {
+    const avant = arrivee.get(ev.fiche_id);
+    if (!avant || ev.created_at < avant) arrivee.set(ev.fiche_id, ev.created_at);
+  });
+  const max = etapeMaxParFiche();
+  const clients = state.fiches.filter(f => max.get(f.id) >= PALIER_PART)
+    .map(f => ({ f, date:arrivee.get(f.id) || f.etape_depuis, montant:Number(dn(f).offre_montant) || PRIX_OFFRE }))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+  const mois = today().slice(0, 7);
+  const ceMois = clients.filter(c => isoDay(new Date(c.date)).startsWith(mois)).length;
+  const ca = clients.reduce((s, c) => s + c.montant, 0);
 
   return `
-  <div class="page-head"><h2>Clients</h2>
-    ${clients.length && isAdmin() ? `<button class="ihb ihb-ghost" id="expClients"><span class="ihb-label">Exporter en CSV</span><span class="ihb-fly"><span>Exporter en CSV</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}</div>
+  <div class="page-head"><h2>Clients</h2></div>
 
-  <div class="card">
-    <div class="stats">
-      <div class="stat"><div class="k">${isAdmin() ? "Clients signés" : "Mes clients"}</div><div class="v">${clients.length}</div><div class="d">${sous.length} sous maintenance</div></div>
-      ${isAdmin() ? `
-      <div class="stat"><div class="k">Chiffre d'affaires</div><div class="v">${eur(ca)}</div><div class="d">ventes de sites</div></div>
-      <div class="stat"><div class="k">Revenu récurrent</div><div class="v">${eur(mrr)}</div><div class="d">${sous.length} abonnement${sous.length>1?"s":""}${comm.length ? ` + ${comm.length} Communication` : ""} par mois</div></div>` : ""}
-      <div class="stat"><div class="k">Commission déjà encaissée</div><div class="v">${eur(commissionEncaissee)}</div>
-        <div class="d">${encaissees.length} vente${encaissees.length>1?"s":""} encaissée${encaissees.length>1?"s":""}</div></div>
-      <div class="stat"><div class="k">En attente d'encaissement</div>
-        <div class="v">${eur(clients.filter(enAttente).reduce((a,p)=>a+Number(p.sale_amount||0),0))}</div>
-        <div class="d">${clients.filter(enAttente).length} vente${clients.filter(enAttente).length>1?"s":""} à encaisser</div></div>
-    </div>
-  </div>
+  <div class="card"><div class="stats">
+    <div class="stat"><div class="k">Clients au palier 5</div><div class="v">${clients.length}</div><div class="d">depuis le début</div></div>
+    <div class="stat"><div class="k">Ce mois-ci</div><div class="v">${ceMois}</div><div class="d">objectif : ${OBJ_PIPE.clients}</div></div>
+    <div class="stat"><div class="k">Chiffre d'affaires</div><div class="v">${eur(ca)}</div><div class="d">${clients.length} offre${clients.length > 1 ? "s" : ""} signée${clients.length > 1 ? "s" : ""}</div></div>
+  </div></div>
 
   <div class="card">
     ${clients.length ? `
     <div class="tbl-wrap"><table class="tbl-mob">
-      <thead><tr><th>Client</th><th class="opt-md">Signé le</th>${isAdmin() ? `<th class="opt-lg">Vendu par</th>` : ""}<th>Montant</th><th>Paiement</th><th class="opt-lg">Maintenance</th><th class="opt-md">Prélèvement</th><th></th></tr></thead>
-      <tbody>${clients.map(p => {
-        const owner = state.team.find(t => t.id === p.assigned_to);
-        const sub = Number(p.recurring_amount) > 0;
-        return `<tr data-id="${p.id}" class="${enAttente(p)?"impaye":""}">
-          <td><div class="cell-name"><div class="avatar sm">${esc(initials(p.company_name))}</div>
-            <div><b>${esc(p.company_name)}</b><small>${esc([p.category,p.city].filter(Boolean).join(" · ")||"—")}</small></div></div></td>
-          <td class="num opt-md" data-l="Signé le">${dateTimeFR(p.closed_at)}</td>
-          ${isAdmin() ? `<td class="opt-lg" data-l="Vendu par">${owner ? esc(owner.full_name||owner.email) : `<span class="dim">—</span>`}</td>` : ""}
-          <td class="num" data-l="Montant">${p.offre === "communication"
-            ? `<span class="tag">Communication</span>` : `<b>${eur(p.sale_amount)}</b>`}</td>
-          <td data-l="Paiement">${p.paid_at
-            ? `<span class="pill conclu">Encaissé</span>`
-            : (isAdmin() || p.assigned_to === viewer().id)
-              ? `<button class="ihb ihb-mini" data-encaisser="${p.id}"><span class="ihb-label">Paiement</span><span class="ihb-fly"><span>Paiement</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>${
-                  isAdmin()
-                    ? `<button class="ihb ihb-ghost ihb-mini" data-pay="${p.id}" style="margin-left:6px"><span class="ihb-label">Reçu hors Stripe</span><span class="ihb-fly"><span>Reçu hors Stripe</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
-                    : ""}`
-              : `<span class="pill attente">En attente</span>`}</td>
-          <td class="opt-lg" data-l="Maintenance">${sub
-            ? `<span class="pill conclu">${eur(MAINTENANCE_FEE)}/mois</span>`
-            : `<span class="dim">Non</span>`}${
-            p.offre !== "communication" && p.communication
-              ? ` <span class="tag ${p.communication === "actif" ? "ok" : "warn"}">${
-                  p.communication === "actif" ? "+ Communication"
-                  : p.communication === "echec" ? "Communication : échec" : "Communication en cours"}</span>` : ""}</td>
-          <td class="num opt-md" data-l="Prélèvement">${sub
-            ? (p.billing_day
-                ? `<button class="ihb ihb-ghost" data-billing="${p.id}" style="padding:4px 10px;font-size:12.5px"><span class="ihb-label">le ${p.billing_day} · ${nextBilling(p.billing_day)}</span><span class="ihb-fly"><span>le ${p.billing_day} · ${nextBilling(p.billing_day)}</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
-                : `<button class="ihb ihb-ghost" data-billing="${p.id}" style="padding:4px 10px;font-size:12.5px"><span class="ihb-label">À définir</span><span class="ihb-fly"><span>À définir</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`)
-            : `<span class="dim">—</span>`}</td>
-          <td style="text-align:right"><button class="ihb ihb-ghost" data-open="${p.id}" style="padding:5px 11px;font-size:12.5px"><span class="ihb-label">Ouvrir</span><span class="ihb-fly"><span>Ouvrir</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></td>
+      <thead><tr><th>Client</th><th class="opt-md">Palier 5 atteint le</th><th>Étape actuelle</th><th>Montant</th><th class="opt-md">Part commerciale</th><th class="opt-sm">Responsable</th></tr></thead>
+      <tbody>${clients.map(({ f, date, montant }) => {
+        const resp = membreDe(f.responsable_id);
+        return `<tr data-fiche="${f.id}" class="${f.statut === "perdu" ? "inactif" : ""}">
+          <td><div class="cell-name">${resp ? memberAvatar(resp, "sm") : `<div class="avatar sm">${esc(initials(f.entreprise))}</div>`}
+            <div><b>${esc(f.entreprise)}</b><small>${esc([f.metier, f.ville].filter(plein).join(" · ") || "—")}</small></div></div></td>
+          <td class="num opt-md" data-l="Palier 5 atteint le">${dateFR(date)}</td>
+          <td data-l="Étape actuelle">${esc(ETAPES[etapeIdx(f.etape)].label)}${f.statut !== "actif" ? ` <span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>` : ""}</td>
+          <td class="num" data-l="Montant"><b>${eur(montant)}</b></td>
+          <td class="num opt-md" data-l="Part commerciale">${eur(PART_CLIENT)}</td>
+          <td class="opt-sm" data-l="Responsable">${resp ? esc(resp.full_name || resp.email) : `<span class="dim">—</span>`}</td>
         </tr>`;
       }).join("")}</tbody>
     </table></div>
-    <div class="tbl-foot">${clients.length} client${clients.length>1?"s":""} · ${eur(mrr)} de récurrent mensuel${
-      sous.filter(p => !p.billing_day).length
-        ? ` · ${sous.filter(p => !p.billing_day).length} prélèvement${sous.filter(p=>!p.billing_day).length>1?"s":""} à définir`
-        : ""}</div>`
-    : `<div class="empty"><h4>Aucun client signé</h4>
-        <p>Les prospects passés au statut « Conclu » apparaîtront ici.</p></div>`}
+    <div class="tbl-foot">${clients.length} client${clients.length > 1 ? "s" : ""} · ${eur(ca)} de chiffre d'affaires</div>`
+    : `<div class="empty"><h4>Aucun client pour l'instant</h4>
+        <p>Une fiche apparaît ici dès qu'elle atteint le palier 5 (Paiement).</p></div>`}
   </div>`;
+}
+
+function wireClients(){
+  document.querySelectorAll("tr[data-fiche]").forEach(r => r.onclick = () => ouvrirFiche(r.dataset.fiche));
+}
+
+/* ---------- Calculateur VAQ (administrateur) ----------
+   VAQ = Volume d'Actions Quotidiennes : on part du chiffre d'affaires visé
+   et on remonte l'entonnoir jusqu'au nombre d'actions à faire chaque jour.
+   Valeurs de départ = les objectifs de Norya : 2 clients par mois à 2 500 €,
+   20 % de conversion, 10 rendez-vous. Le taux de rendez-vous (10 % des
+   contacts) est une hypothèse à ajuster avec tes vrais chiffres. */
+const VAQ_CLE = "noryaVaq";
+const vaqDefaut = () => ({
+  ca: OBJ_PIPE.clients * PRIX_OFFRE,   // chiffre d'affaires mensuel visé
+  prix: PRIX_OFFRE,                    // prix de l'offre
+  closing: OBJ_PIPE.conversion,        // % de RDV qui deviennent clients
+  rdv: 10,                             // % de contacts qui donnent un RDV
+  jours: 20                            // jours travaillés par mois
+});
+function vaqLire(){
+  try {
+    const brut = JSON.parse(localStorage.getItem(VAQ_CLE) || "null");
+    if (brut && ["ca", "prix", "closing", "rdv", "jours"].every(k => Number.isFinite(Number(brut[k])))) return brut;
+  } catch { /* stockage indisponible : on repart des objectifs */ }
+  return vaqDefaut();
+}
+/* Arrondi au supérieur sans se faire piéger par 10,0000000000002. */
+const plafond = x => Math.ceil(Math.round(x * 1e6) / 1e6);
+function calculVaq(v){
+  const clients  = v.prix > 0 ? plafond(v.ca / v.prix) : 0;
+  const rdv      = v.closing > 0 ? plafond(clients / (v.closing / 100)) : 0;
+  const contacts = v.rdv > 0 ? plafond(rdv / (v.rdv / 100)) : 0;
+  const vaq      = v.jours > 0 ? plafond(contacts / v.jours) : 0;
+  return { clients, rdv, contacts, vaq };
+}
+
+function viewVaq(){
+  /* Tout le monde voit « ce qu'il faut faire » ; seul l'administrateur voit
+     et règle les hypothèses qui le produisent. */
+  const admin = isAdmin();
+  const v = state.vaq || (state.vaq = admin ? vaqLire() : vaqDefaut());
+  const r = calculVaq(v);
+  const champ = (id, label, val, suffixe, aide) => `
+    <div class="field"><label for="${id}">${label}</label>
+      <div class="vaq-in"><input class="input" id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${val}"><span>${suffixe}</span></div>
+      <small class="dim">${aide}</small></div>`;
+  const sortie = (id, titre, val, unite, formule) => `
+    <div class="stat"><div class="k">${titre}</div><div class="v"><span id="${id}">${val}</span></div>
+      <div class="d">${unite}</div><div class="d vaq-f">${formule}</div></div>`;
+  return `
+  <div class="page-head"><h2>Calculateur VAQ</h2>
+    ${admin ? `<button class="ihb ihb-ghost" id="vaqReset"><span class="ihb-label">Revenir à mes objectifs</span><span class="ihb-fly"><span>Revenir à mes objectifs</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}
+  </div>
+  <p class="vaq-intro">${admin
+    ? `VAQ : <b>Volume d'Actions Quotidiennes</b>. Tu fixes le chiffre d'affaires du mois,
+       le calculateur remonte l'entonnoir jusqu'au nombre d'actions à faire chaque jour.
+       Les commerciaux voient le résultat, pas les hypothèses.`
+    : `VAQ : <b>Volume d'Actions Quotidiennes</b>. Voici ce qu'il faut faire pour atteindre l'objectif du mois.`}</p>
+
+  ${admin ? `
+  <div class="card">
+    <div class="card-head"><h3>Ce que tu vises</h3></div>
+    <div class="vaq-grid">
+      ${champ("vaqCa", "Objectif de CA mensuel", v.ca, "€", "2 clients × 2 500 €")}
+      ${champ("vaqPrix", "Prix de l'offre", v.prix, "€", "L'offre Norya")}
+      ${champ("vaqClosing", "Taux de closing", v.closing, "%", "RDV qui deviennent clients")}
+      ${champ("vaqRdv", "Taux de RDV", v.rdv, "%", "Contacts qui donnent un RDV")}
+      ${champ("vaqJours", "Jours travaillés par mois", v.jours, "jours", "Hors week-ends")}
+    </div>
+  </div>` : ""}
+
+  <div class="card">
+    <div class="card-head"><h3>Ce qu'il faut faire</h3></div>
+    <div class="stats">
+      ${sortie("vaqClients", "Clients nécessaires", r.clients, "clients à signer", "CA ÷ prix de l'offre")}
+      ${sortie("vaqRdvOut", "Rendez-vous à fixer", r.rdv, "RDV dans le mois", "clients ÷ taux de closing")}
+      ${sortie("vaqContacts", "Contacts à engager", r.contacts, "prospects à contacter", "RDV ÷ taux de RDV")}
+    </div>
+    <div class="vaq-res"><span>VAQ · CHAQUE JOUR</span><b>Contacte <span id="vaqVaq">${r.vaq}</span> prospect<span id="vaqS">${r.vaq > 1 ? "s" : ""}</span></b>
+      <small id="vaqRes">contacts à engager ÷ jours travaillés = ${r.contacts} ÷ ${v.jours} jours</small></div>
+  </div>`;
+}
+/* Les hypothèses de l'administrateur sont partagées avec l'équipe : on les
+   enregistre en base, un instant après la dernière frappe. */
+let vaqTimer = null;
+function sauverVaq(){
+  clearTimeout(vaqTimer);
+  vaqTimer = setTimeout(async () => {
+    try { await store.saveParametre("vaq", state.vaq); }
+    catch (err) { toast("Réglages du calculateur non partagés avec l'équipe : " + err.message, "err"); }
+  }, 700);
+}
+
+function wireVaq(){
+  if (!$("#vaqCa")) return;       // un commercial n'a que les résultats
+  const ids = { ca:"#vaqCa", prix:"#vaqPrix", closing:"#vaqClosing", rdv:"#vaqRdv", jours:"#vaqJours" };
+  const lire = () => Object.fromEntries(Object.entries(ids).map(([k, s]) => [k, Math.max(0, Number($(s).value) || 0)]));
+  const maj = () => {
+    state.vaq = lire();
+    try { localStorage.setItem(VAQ_CLE, JSON.stringify(state.vaq)); } catch { /* sans stockage : valable pour la session */ }
+    sauverVaq();
+    const r = calculVaq(state.vaq);
+    $("#vaqClients").textContent = r.clients;
+    $("#vaqRdvOut").textContent = r.rdv;
+    $("#vaqContacts").textContent = r.contacts;
+    $("#vaqVaq").textContent = r.vaq;
+    $("#vaqS").textContent = r.vaq > 1 ? "s" : "";
+    $("#vaqRes").textContent = `contacts à engager ÷ jours travaillés = ${r.contacts} ÷ ${state.vaq.jours} jours`;
+  };
+  Object.values(ids).forEach(s => $(s).oninput = maj);
+  $("#vaqReset").onclick = () => {
+    state.vaq = vaqDefaut();
+    try { localStorage.removeItem(VAQ_CLE); } catch { /* rien à retirer */ }
+    sauverVaq();
+    render();
+  };
 }
 
 /* Ventes et commissions de chaque membre de l'équipe — TOUJOURS calculées
@@ -9174,7 +10477,7 @@ function viewEquipe(){
     <div class="card-head"><h3>Équipe & commissions</h3></div>
     <div class="tbl-wrap"><table>
       <thead><tr>
-        <th>Membre</th><th class="opt-md">Rôle</th><th>Zone terrain</th><th class="opt-sm">Présence</th>
+        <th>Membre</th><th class="opt-md">Rôle</th><th class="opt-sm">Présence</th>
         <th>Ventes</th><th>Commission</th><th class="opt-lg">Compte</th><th></th>
       </tr></thead>
       <tbody>${rows.map(r => {
@@ -9192,10 +10495,6 @@ function viewEquipe(){
               t.invisible && (isAdmin() || t.id === viewer().id)
                 ? `<small>Mode invisible</small>` : ""}</div></div></td>
           <td class="opt-md">${t.role === "admin" ? `<span class="tag">Administrateur</span>` : `<span class="dim">Commercial</span>`}</td>
-          <td class="num">${t.current_city_public === false && !isAdmin() && t.id !== viewer().id
-            ? `<span class="dim">Masquée</span>`
-            : `${esc(t.current_city||"Non définie")}${moi && t.current_city_public === false
-                ? `<small class="row-note">Masquée pour l'équipe</small>` : ""}`}</td>
           <td class="opt-sm">${presenceHTML(t)}</td>
           <td class="num">${masque ? `<span class="dim">Masqué</span>` : r.n}</td>
           <td class="num">${masque ? `<span class="dim">—</span>` : `<b style="color:var(--accent)">${eur(r.com)}</b>${
@@ -9210,7 +10509,7 @@ function viewEquipe(){
     </table></div>
     <div class="tbl-foot">${isAdmin()
       ? "Un nouveau membre rejoint l'équipe en créant son compte depuis l'écran de connexion."
-      : "Seul l'administrateur peut modifier les rôles. Votre ville de terrain, votre nom, votre photo et le masquage de vos ventes se changent dans Réglages."}</div>
+      : "Seul l'administrateur peut modifier les rôles. Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages."}</div>
   </div>`;
 }
 
@@ -9253,14 +10552,6 @@ function viewReglages(){
         <div class="switch" aria-checked="${!!me.invisible}"></div>
       </div>
 
-      <div class="toggle ${state.viewAs?"off":""}" ${state.viewAs?"":'id="cityPublic" role="checkbox" tabindex="0"'} aria-checked="${me.current_city_public !== false}" style="margin-bottom:18px">
-        <div class="txt"><b>Afficher ma zone terrain à l'équipe</b>
-          <small>${me.current_city_public === false
-            ? "Désactivé : votre zone terrain est masquée pour les autres membres."
-            : "Les autres membres peuvent voir votre zone terrain."}</small></div>
-        <div class="switch" aria-checked="${me.current_city_public !== false}"></div>
-      </div>
-
       <div class="toggle ${state.viewAs?"off":""}" ${state.viewAs?"":'id="hideSales" role="checkbox" tabindex="0"'} aria-checked="${!!me.hide_sales}" style="margin-bottom:18px">
         <div class="txt"><b>Masquer mes ventes aux autres commerciaux</b>
           <small>${me.hide_sales
@@ -9275,10 +10566,7 @@ function viewReglages(){
         <div class="field"><label for="myEmail">Adresse e-mail</label>
           <input class="input" id="myEmail" type="email" value="${esc(me.email||"")}" ${state.viewAs?"disabled":""}></div>
       </div>
-      <div class="field" style="margin-top:14px"><label for="myCity">Ville actuelle / zone terrain</label>
-        <input class="input" id="myCity" value="${esc(me.current_city||"")}" placeholder="Rennes" ${state.viewAs?"disabled":""}>
-        <small style="color:var(--muted)">Vous ne pouvez voir et prendre que les prospects de cette ville.</small></div>
-      <p style="margin:0 0 14px;color:var(--muted);font-size:12px">
+      <p style="margin:14px 0;color:var(--muted);font-size:12px">
         Changer d'adresse envoie un lien de confirmation à la nouvelle. La connexion se fait avec l'ancienne jusqu'à validation.</p>
       ${state.viewAs ? "" : `<div class="save-row">
         <button class="ihb" id="saveMe"><span class="ihb-label">Enregistrer</span><span class="ihb-fly"><span>Enregistrer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -9305,20 +10593,8 @@ function viewReglages(){
     </div>
   </div>`;
 
+  /* L'import des prospects vit désormais dans le Pipeline (bouton « Importer »). */
   const donnees = !isAdmin() ? "" : `
-  <div class="card">
-    <div class="card-head"><h3>Importer des prospects</h3><span class="tag">Administrateur</span></div>
-    <div style="padding:18px">
-      <p style="margin:0 0 14px;color:var(--muted);font-size:13px">
-        Fichier CSV avec une ligne d'en-tête. Colonnes reconnues :
-        <code style="font-family:var(--mono);font-size:12px;color:var(--text-2)">nom, type, adresse, ville, telephone, email, note, site</code>.
-        Les colonnes inconnues sont ignorées.
-      </p>
-      <input type="file" id="csvFile" accept=".csv,text/csv" class="input" style="padding:8px">
-      <div id="csvPreview" style="margin-top:14px"></div>
-    </div>
-  </div>
-
   <div class="card">
     <div class="card-head"><h3>Exporter</h3><span class="tag">Administrateur</span></div>
     <div style="padding:18px;display:flex;gap:9px;flex-wrap:wrap">
@@ -9386,7 +10662,18 @@ function viewReglages(){
     </div>
   </div>`;
 
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${paiement}${stripeAdmin}${apparence}${donnees}`;
+  /* Le guide de démarrage, relisible à tout moment. Les comptes Stripe
+     (paiement des commerciaux, compte de Norya) sont retirés pour l'instant. */
+  const guide = `
+  <div class="card">
+    <div class="card-head"><h3>Guide de démarrage</h3></div>
+    <div style="padding:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <p style="margin:0;flex:1;min-width:200px;color:var(--muted);font-size:13px">Le message d'accueil de la première connexion.</p>
+      <button class="ihb ihb-ghost" id="showGuide"><span class="ihb-label">Revoir le guide</span><span class="ihb-fly"><span>Revoir le guide</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+    </div>
+  </div>`;
+
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${apparence}${guide}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -9403,8 +10690,7 @@ let reglagesBrouillon = null;
 
 const reglagesLu = () => ({
   full_name: $("#myName")?.value.trim() ?? "",
-  email: $("#myEmail")?.value.trim() ?? "",
-  current_city: $("#myCity")?.value.trim() ?? ""
+  email: $("#myEmail")?.value.trim() ?? ""
 });
 
 /* La référence est l'état réellement enregistré, pas ce qu'affichait le DOM
@@ -9414,8 +10700,7 @@ const reglagesEnregistre = () => {
   const me = viewer() || {};
   return {
     full_name: me.full_name || "",
-    email: me.email || "",
-    current_city: me.current_city || ""
+    email: me.email || ""
   };
 };
 
@@ -9895,26 +11180,6 @@ function wire(){
     } catch (err) { toast("Le thème est appliqué mais n'a pas pu être enregistré : " + err.message, "err"); }
   });
 
-  /* Cet interrupteur s'enregistre désormais au clic, comme les trois autres :
-     il avait l'apparence des autres mais attendait le bouton, si bien qu'on
-     le basculait et que rien ne se passait. */
-  const cp = $("#cityPublic");
-  if (cp) {
-    const flipCityPublic = async () => {
-      const on = cp.getAttribute("aria-checked") !== "true";
-      try {
-        await store.updateProfile(state.me.id, { current_city_public: on });
-        state.me.current_city_public = on;
-        const mine = state.team.find(t => t.id === state.me.id);
-        if (mine) mine.current_city_public = on;
-        render();
-        toast(on ? "Votre zone terrain est visible par l'équipe" : "Votre zone terrain est masquée pour l'équipe");
-      } catch (err) { toast("Échec : " + err.message, "err"); }
-    };
-    cp.onclick = flipCityPublic;
-    cp.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipCityPublic(); } };
-  }
-
   if ($("#saveMe")) {
     // Reprise du brouillon après une reconstruction due à un interrupteur.
     if (reglagesBrouillon) {
@@ -9922,12 +11187,11 @@ function wire(){
         const el = $(sel); if (el && val !== null) el.value = val;
       }
     }
-    ["#myName", "#myEmail", "#myCity"].forEach(sel => {
+    ["#myName", "#myEmail"].forEach(sel => {
       const el = $(sel);
       if (el) el.oninput = () => {
         reglagesBrouillon = { "#myName": $("#myName")?.value ?? null,
-                              "#myEmail": $("#myEmail")?.value ?? null,
-                              "#myCity": $("#myCity")?.value ?? null };
+                              "#myEmail": $("#myEmail")?.value ?? null };
         majEtatReglages();
       };
     });
@@ -9937,18 +11201,13 @@ function wire(){
   const sm = $("#saveMe"); if (sm) sm.onclick = async () => {
     const name  = $("#myName").value.trim();
     const email = $("#myEmail").value.trim();
-    const current_city = $("#myCity").value.trim() || null;
-    const cityPublicEl = $("#cityPublic");
-    const current_city_public = cityPublicEl ? cityPublicEl.getAttribute("aria-checked") === "true" : state.me.current_city_public !== false;
     if (!name) { toast("Le nom ne peut pas être vide.", "err"); return; }
     sm.disabled = true;
     try {
-      await store.updateProfile(state.me.id, { full_name: name, current_city, current_city_public });
+      await store.updateProfile(state.me.id, { full_name: name });
       state.me.full_name = name;
-      state.me.current_city = current_city;
-      state.me.current_city_public = current_city_public;
       const mine = state.team.find(t => t.id === state.me.id);
-      if (mine) { mine.full_name = name; mine.current_city = current_city; mine.current_city_public = current_city_public; }
+      if (mine) mine.full_name = name;
       $("#meName").textContent = name;
       paintMeAvatar();
 
@@ -9978,7 +11237,8 @@ function wire(){
     download("norya-sauvegarde.json", JSON.stringify(
       { exported_at:new Date().toISOString(), team:state.team, prospects:state.prospects }, null, 2), "application/json");
 
-  const cf2 = $("#csvFile"); if (cf2) cf2.onchange = handleCSV;
+  const sg = $("#showGuide");
+  if (sg) sg.onclick = () => { onbStep = 0; onboardingModal(); };
 
   /* ----- Dossiers d'inscription ----- */
   const fc = $("#fCand");
@@ -10232,88 +11492,86 @@ function paintChatBadge(){
    le profil, donc l'accueil ne revient pas sur un autre appareil.
    ========================================================= */
 
-const ONBOARDING = [
-  {
-    icone: `<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></svg>`,
-    titre: "Votre compte est ouvert",
-    corps: `<p>Votre dossier a été accepté : vous êtes commercial chez Norya. Vous avez
-      maintenant un espace à vous, avec vos prospects, vos ventes, vos objectifs et la
-      messagerie de l'équipe.</p>
-      <p>Personne ne travaille à votre place dessus : ce que vous y inscrivez vous suit.</p>`
-  },
-  {
-    icone: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H2a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3.6 8a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H8a1.7 1.7 0 0 0 1-1.5V2a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V8a1.7 1.7 0 0 0 1.5 1H22a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
-    titre: "Passez d'abord par les Réglages",
-    corps: `<p>Votre photo, votre nom affiché et votre ville de terrain s'y renseignent. La
-      ville compte : c'est elle qui décide des prospects encore libres que vous voyez.</p>
-      <p>C'est aussi là que se connecte votre compte de paiement, celui par lequel vos
-      commissions vous seront versées. Vous pouvez vendre sans l'avoir fait, elles vous
-      attendront.</p>`
-  },
-  {
-    icone: `<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
-    titre: "Ce que vous voyez est à vous",
-    corps: `<p>Vos clients, vos commissions, vos objectifs : les chiffres de ces pages ne
-      comptent que vos ventes, jamais celles des autres commerciaux.</p>
-      <p>Côté prospects, vous voyez les fiches de votre ville : les vôtres, et celles que
-      personne n'a encore prises. Dès qu'un collègue en prend une, elle sort de votre liste.</p>`
-  }
+/* Les mindsets de Norya. Pour en ajouter : une entrée de plus dans la liste.
+   Chacun est une suite de blocs de deux lignes : la première pose l'idée,
+   la seconde la retourne.
+   - Première connexion : tous défilent, un écran chacun (le guide).
+   - Ensuite : un seul, tiré au hasard, au plus une fois toutes les 24 h, et
+     jamais le même que la fois précédente. */
+const MINDSET = [
+  [
+    ["Tu ne proposes pas un service.", "Tu corriges un manque à gagner."],
+    ["Tu ne vends pas une action.", "Tu vends un impact financier."]
+  ],
+  [
+    ["Si ton offre est indispensable…", "elle sera payée."],
+    ["Ne cherche pas à être “meilleur”.", "Cherche à être impossible à ignorer et difficile à remplacer."]
+  ],
+  [
+    ["Plus ton offre est simple à comprendre,", "plus elle est facile à acheter."],
+    ["La complexité crée de la méfiance.", "La clarté crée la confiance."]
+  ]
 ];
+const MINDSET_DELAI = 24 * 60 * 60 * 1000;
 
 let onbStep = 0;
 
-/* À afficher ? Uniquement un commercial, dans son propre espace, qui n'a
-   encore jamais ouvert Norya. */
-function maybeOnboarding(){
-  const me = state.me;
-  if (!me || state.viewAs || me.role === "admin" || me.onboarded_at) return;
-  if (document.querySelector("#modalRoot .modal")) return;
-  onbStep = 0;
-  onboardingModal();
+const mindsetHTML = i => `<div class="mindset">${MINDSET[i].map(([a, b]) =>
+  `<p class="g"><span>${esc(a)}</span><b>${esc(b)}</b></p>`).join("")}</div>`;
+
+/* Mémorise sur le profil quel mindset vient d'être vu et quand. */
+async function noterMindset(index, extra = {}){
+  const patch = { mindset_index:index, mindset_at:new Date().toISOString(), ...extra };
+  try {
+    await store.updateProfile(state.me.id, patch);
+    Object.assign(state.me, patch);
+    const equipier = state.team.find(t => t.id === state.me.id);
+    if (equipier) Object.assign(equipier, patch);
+    /* En démonstration le profil vit dans la session. */
+    const garde = sessionStorage.getItem("novaDemoProfile");
+    if (garde) sessionStorage.setItem("novaDemoProfile", JSON.stringify({ ...JSON.parse(garde), ...patch }));
+  } catch { /* au pire il se réaffichera à la prochaine connexion */ }
 }
 
+/* À la connexion : le guide complet la toute première fois, puis un mindset
+   par jour au plus. */
+function maybeOnboarding(){
+  const me = state.me;
+  if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
+  if (!me.onboarded_at){ onbStep = 0; onboardingModal(); return; }
+
+  const dernier = me.mindset_at ? new Date(me.mindset_at).getTime() : 0;
+  if (Date.now() - dernier < MINDSET_DELAI) return;
+  const autres = MINDSET.map((_, i) => i).filter(i => i !== me.mindset_index);
+  if (!autres.length) return;
+  const i = autres[Math.floor(Math.random() * autres.length)];
+  mindsetDuJour(i);
+}
+
+function mindsetDuJour(i){
+  noterMindset(i);                  // noté dès l'affichage : fermer la fenêtre suffit
+  const m = modal({ title:"Mindset du jour", body:mindsetHTML(i), footer:btnIhb("mdGo", "C'est parti") });
+  m.querySelector("#mdGo").onclick = closeModal;
+}
+
+/* Le guide de la première connexion : un écran par mindset. */
 function onboardingModal(){
-  const etape = ONBOARDING[onbStep];
-  const dernier = onbStep === ONBOARDING.length - 1;
-  const dots = ONBOARDING.map((_, i) =>
+  const dernier = onbStep === MINDSET.length - 1;
+  const dots = MINDSET.map((_, i) =>
     `<span class="signup-dot ${i === onbStep ? "on" : ""} ${i < onbStep ? "done" : ""}"></span>`).join("");
 
   const m = modal({
-    title: "Premiers pas dans Norya",
-    body: `<div class="onb">
-      <div class="onb-icon">${etape.icone}</div>
-      <h4>${esc(etape.titre)}</h4>
-      ${etape.corps}
-    </div>`,
-    footer: `<div class="onb-dots">${dots}</div>
-      ${dernier ? `<button class="ihb ihb-ghost" id="onbLater"><span class="ihb-label">Plus tard</span><span class="ihb-fly"><span>Plus tard</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : `<button class="ihb ihb-ghost" id="onbSkip"><span class="ihb-label">Passer</span><span class="ihb-fly"><span>Passer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`}
-      ${dernier ? `<button class="ihb" id="onbSettings"><span class="ihb-label">Ouvrir mes réglages</span><span class="ihb-fly"><span>Ouvrir mes réglages</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : `<button class="ihb" id="onbNext"><span class="ihb-label">Suivant</span><span class="ihb-fly"><span>Suivant</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`}`
+    title: `Mindset · étape ${onbStep + 1}`,
+    body: mindsetHTML(onbStep),
+    footer: `<div class="onb-dots">${dots}</div>` +
+      (dernier ? btnIhb("onbGo", "C'est parti") : btnIhb("onbNext", "Suivant"))
   });
 
-  const finir = async (versReglages) => {
-    closeModal();
-    try {
-      const date = new Date().toISOString();
-      await store.updateProfile(state.me.id, { onboarded_at: date });
-      state.me.onboarded_at = date;
-      const equipier = state.team.find(t => t.id === state.me.id);
-      if (equipier) equipier.onboarded_at = date;
-      /* En démonstration le profil vit dans la session : sans cela,
-         l'accueil reviendrait à chaque rechargement. */
-      const garde = sessionStorage.getItem("novaDemoProfile");
-      if (garde){
-        const profil = JSON.parse(garde);
-        profil.onboarded_at = date;
-        sessionStorage.setItem("novaDemoProfile", JSON.stringify(profil));
-      }
-    } catch { /* l'accueil reviendra à la prochaine connexion, sans gravité */ }
-    if (versReglages){ state.view = "reglages"; paintNav(); render(); }
-  };
-
-  m.querySelector("#onbSkip")?.addEventListener("click", () => finir(false));
   m.querySelector("#onbNext")?.addEventListener("click", () => { onbStep++; onboardingModal(); });
-  m.querySelector("#onbLater")?.addEventListener("click", () => finir(false));
-  m.querySelector("#onbSettings")?.addEventListener("click", () => finir(true));
+  m.querySelector("#onbGo")?.addEventListener("click", async () => {
+    closeModal();
+    await noterMindset(null, { onboarded_at:new Date().toISOString() });
+  });
 }
 
 /* ---------- Aperçu de l'espace d'un commercial ---------- */
@@ -10344,7 +11602,7 @@ async function setViewAs(id){
     // La page Administrateur n'existe pas pour un commercial.
     if (b.dataset.view === "admin") b.classList.toggle("hidden", !isAdmin());
   });
-  state.view = id ? "dashboard" : "admin";
+  state.view = id ? "pipeline" : "admin";
   document.querySelectorAll("#nav button").forEach(x =>
     x.classList.toggle("on", x.dataset.view === state.view));
   render();
@@ -10897,8 +12155,6 @@ function userForm(id){
   const m = modal({
     title: u.full_name || u.email,
     body: `
-      <div class="field"><label for="u_city">Ville actuelle / zone terrain</label>
-        <input class="input" id="u_city" value="${esc(u.current_city||"")}" placeholder="Rennes"></div>
       <div class="grid2">
         <div class="field"><label for="u_role">Rôle</label>
           <select class="select" id="u_role">
@@ -10928,7 +12184,6 @@ function userForm(id){
   m.querySelector("#save").onclick = async () => {
     try {
       await store.updateProfile(id, {
-        current_city: m.querySelector("#u_city").value.trim() || null,
         role: m.querySelector("#u_role").value,
         is_active: m.querySelector("#u_active").value === "true"
       });
@@ -10959,63 +12214,7 @@ function parseCSV(text){
   return rows.filter(r => r.some(c => c.trim()));
 }
 
-const CSV_MAP = {
-  nom:"company_name", entreprise:"company_name", restaurant:"company_name", name:"company_name",
-  type:"category", categorie:"category", "catégorie":"category",
-  adresse:"address", address:"address",
-  ville:"city", city:"city",
-  telephone:"phone", "téléphone":"phone", tel:"phone", phone:"phone",
-  email:"email", mail:"email",
-  note:"google_rating", "note google":"google_rating", rating:"google_rating",
-  site:"website_quality", "site web":"website_quality", website:"website_quality"
-};
 
-function handleCSV(e){
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const rows = parseCSV(reader.result);
-    if (rows.length < 2){ toast("Fichier vide ou illisible.", "err"); return; }
-    const heads = rows[0].map(h => h.trim().toLowerCase());
-    const cols  = heads.map(h => CSV_MAP[h] || null);
-    if (!cols.includes("company_name")){
-      $("#csvPreview").innerHTML = `<div class="alert">Aucune colonne de nom trouvée. Ajoutez un en-tête <b>nom</b> ou <b>entreprise</b>.</div>`;
-      return;
-    }
-    const parsed = rows.slice(1).map(r => {
-      const o = { status:"a_contacter", created_by:state.me.id };
-      cols.forEach((c,i) => {
-        if (!c) return;
-        const v = (r[i]||"").trim(); if (!v) return;
-        if (c === "google_rating"){ const n = parseFloat(v.replace(",", ".")); if (!isNaN(n) && n<=5) o[c] = n; }
-        else if (c === "website_quality"){ const k = v.toLowerCase();
-          o[c] = k.startsWith("auc") ? "aucun" : k.startsWith("mau") ? "mauvais" : k.startsWith("cor") ? "correct" : null; }
-        else o[c] = v;
-      });
-      return o;
-    }).filter(o => o.company_name);
-
-    $("#csvPreview").innerHTML = `
-      <div class="alert ok">${parsed.length} prospect${parsed.length>1?"s":""} prêt${parsed.length>1?"s":""} à importer.</div>
-      <button class="ihb" id="doImport"><span class="ihb-label">Importer ${parsed.length} prospect${parsed.length>1?"s":""}</span><span class="ihb-fly"><span>Importer ${parsed.length} prospect${parsed.length>1?"s":""}</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`;
-    $("#doImport").onclick = async () => {
-      const b = $("#doImport"); b.disabled = true; btnLabel(b, "Import en cours…");
-      try {
-        await store.createMany(parsed);
-        await refresh();
-        toast(`${parsed.length} prospects importés`);
-        state.view = "prospects";
-        document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.view === "prospects"));
-        render();
-      } catch (err) {
-        toast("Échec de l'import : " + err.message, "err");
-        b.disabled = false; btnLabel(b, "Réessayer");
-      }
-    };
-  };
-  reader.readAsText(file, "utf-8");
-}
 
 function toCSV(headers, rows){
   const q = v => { const s = String(v ?? ""); return /[",;\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
