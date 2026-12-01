@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#060806">
-<title>Norya — Sites internet pour les commerces et les indépendants</title>
+<title>Norya</title>
 <!-- Marque « N » dessinée en SVG : l'onglet a une identité, et le site
      public ne demande plus un favicon.ico qui n'existe pas. -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%230c110e'/%3E%3Cpolygon%20points='14,48%2014,16%2022,16%2042,40%2042,16%2050,16%2050,48%2042,48%2022,24%2022,48'%20fill='%2324d97a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%230d1013'/%3E%3Cpolygon%20points='14,48%2014,16%2022,16%2042,40%2042,16%2050,16%2050,48%2042,48%2022,24%2022,48'%20fill='%234d8dfd'/%3E%3C/svg%3E">
 <meta name="description" content="Norya fabrique et entretient les sites internet des commerces et des indépendants. Quelqu'un vient vous voir, et reste joignable une fois le site en ligne.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -24,18 +24,18 @@
    Norya — Tokens
    ========================================================= */
 :root{
-  --bg:#060806;
-  --surface:#0d100e;
-  --surface-2:#121613;
-  --surface-3:#181d1a;
-  --line:#1e2521;
-  --line-soft:#171d19;
+  --bg:#060809;
+  --surface:#0d1013;
+  --surface-2:#121619;
+  --surface-3:#181d21;
+  --line:#1e2530;
+  --line-soft:#171d24;
   --text:#eef1ef;
-  --text-2:#b9c2bd;
-  --muted:#7e8b85;
-  --accent:#24d97a;
-  --accent-dim:#1aa85e;
-  --accent-soft:rgba(36,217,122,.12);
+  --text-2:#b9c2cc;
+  --muted:#7e8b95;
+  --accent:#4d8dfd;
+  --accent-dim:#2f6fe0;
+  --accent-soft:rgba(77,141,253,.14);
   --amber:#e0a33a;
   --amber-soft:rgba(224,163,58,.13);
   --blue:#5a9bf5;
@@ -50,8 +50,8 @@
   --sans:"Inter","SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
   /* Nuée de particules du fond : recolorée automatiquement selon le thème choisi. */
-  --glow:rgba(36,217,122,.35); --glow-2:rgba(36,217,122,.22);
-  --glow-3:rgba(36,217,122,.25); --glow-soft:rgba(36,217,122,.045);
+  --glow:rgba(77,141,253,.35); --glow-2:rgba(77,141,253,.22);
+  --glow-3:rgba(77,141,253,.25); --glow-soft:rgba(77,141,253,.05);
   --spark:rgba(255,255,255,.14); --spark-2:rgba(255,255,255,.10);
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -2780,7 +2780,7 @@ const WEBSITE = { aucun:"Aucun", mauvais:"Mauvais", correct:"Correct" };
    l'accent, sauf « Blanc » et « Noir » qui basculent aussi le fond et le texte.
    ========================================================= */
 const THEMES = {
-  sombre: { label:"Par défaut", vars:{
+  sombre: { label:"Vert", vars:{
     "--bg":"#060806","--surface":"#0d100e","--surface-2":"#121613","--surface-3":"#181d1a",
     "--line":"#1e2521","--line-soft":"#171d19","--text":"#eef1ef","--text-2":"#b9c2bd","--muted":"#7e8b85",
     "--accent":"#24d97a","--accent-dim":"#1aa85e","--accent-soft":"rgba(36,217,122,.12)",
@@ -2796,7 +2796,7 @@ const THEMES = {
     "--spark":"rgba(255,255,255,.12)","--spark-2":"rgba(255,255,255,.08)",
     "--sh":"0 18px 46px -20px rgba(0,0,0,.95)"
   }},
-  bleu: { label:"Bleu", vars:{
+  bleu: { label:"Bleu (par défaut)", vars:{
     "--bg":"#060809","--surface":"#0d1013","--surface-2":"#121619","--surface-3":"#181d21",
     "--line":"#1e2530","--line-soft":"#171d24","--text":"#eef1ef","--text-2":"#b9c2cc","--muted":"#7e8b95",
     "--accent":"#4d8dfd","--accent-dim":"#2f6fe0","--accent-soft":"rgba(77,141,253,.14)",
@@ -3703,7 +3703,7 @@ const preferredTheme = profileTheme => DEMO
 
 /* Applique un thème à toute l'application (aperçu immédiat + mémorisation). */
 function applyTheme(key){
-  const theme = THEMES[key] ? key : "sombre";
+  const theme = THEMES[key] ? key : "bleu";
   const vars = THEMES[theme].vars;
   Object.entries(vars).forEach(([k,v]) => document.documentElement.style.setProperty(k, v));
   document.documentElement.dataset.theme = theme;
@@ -4802,7 +4802,7 @@ const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
   selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
   fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"" }, pFerme:new Set(),
-  q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"sombre"
+  q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"bleu"
 };
 
 /* =========================================================
