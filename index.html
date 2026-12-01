@@ -1786,32 +1786,50 @@ img,svg,video{max-width:100%}
    Site public
    Page d'accueil affichée avant toute connexion : présentation
    de Norya, des services et de la méthode. Mêmes jetons que
-   l'application ; seule la police de titrage change, pour que la
-   vitrine ne se confonde pas avec l'outil.
+   l'application, mais une palette volontairement neutre : la
+   couleur d'accent n'y apparaît qu'en touches (point du logo,
+   pastille d'accroche). La pièce maîtresse est le « N » en verre
+   du bandeau d'accueil, rendu en WebGL2 (voir GlassScene).
    ========================================================= */
 .landing{
   position:fixed;inset:0;z-index:4;overflow:hidden auto;
-  background:var(--bg);color:var(--text);scroll-behavior:smooth;
+  background:
+    radial-gradient(70% 55% at 72% 8%,color-mix(in srgb,var(--text) 5%,transparent),transparent 70%),
+    var(--bg);
+  color:var(--text);scroll-behavior:smooth;
 }
 .landing button{font-family:inherit}
 
-/* Fond animé WebGL du haut de page (nuée de nébuleuses, teintée par
-   le thème actif). Il couvre la barre de navigation et le bandeau
-   d'accueil, puis s'efface en dégradé vers le fond de la page. */
-.lp-shader{
-  position:absolute;top:0;left:0;width:100%;height:100svh;
-  display:block;z-index:0;opacity:0;transition:opacity 1.4s ease;
-  -webkit-mask-image:linear-gradient(to bottom,#000 38%,transparent 92%);
-          mask-image:linear-gradient(to bottom,#000 38%,transparent 92%);
+/* Boutons de la vitrine : blanc sur noir (ou l'inverse en thème clair)
+   plutôt que l'accent, pour que le verre reste la seule chose qui brille. */
+.landing .ihb-dot{background:color-mix(in srgb,var(--text) 86%,var(--bg))}
+.landing .ihb-fly{color:var(--bg)}
+.landing .ihb.lp-solid{background:var(--text);border-color:var(--text);color:var(--bg)}
+.landing .ihb.lp-solid .ihb-dot{background:color-mix(in srgb,var(--text) 80%,var(--bg))}
+
+/* ---------- Logo animé (vectoriel) ----------
+   Le cadre se trace, puis le N, puis le point se pose. pathLength="1"
+   sur les tracés : les tirets se règlent sans connaître leur longueur. */
+.lp-logo{width:32px;height:32px;flex:none;overflow:visible}
+.lp-logo .lg-frame{
+  fill:color-mix(in srgb,var(--surface) 70%,transparent);stroke:var(--line);stroke-width:1.3;
+  stroke-dasharray:1;stroke-dashoffset:1;animation:lgDraw .9s .1s cubic-bezier(.65,0,.35,1) forwards;
 }
-.lp-shader.on{opacity:1}
-/* Secours quand WebGL2 manque : un halo statique aux couleurs du thème. */
-.lp-veil{
-  position:absolute;top:0;left:0;width:100%;height:100svh;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(60% 46% at 50% 26%,var(--glow-3),transparent 72%),
-    radial-gradient(42% 34% at 78% 62%,var(--glow-soft),transparent 76%);
+.lp-logo .lg-n{
+  fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1;stroke-dashoffset:1;animation:lgDraw 1.05s .45s cubic-bezier(.65,0,.35,1) forwards;
 }
+.lp-logo .lg-dot{
+  fill:var(--accent);transform-box:fill-box;transform-origin:center;transform:scale(0);
+  animation:lgPop .55s 1.4s cubic-bezier(.3,1.7,.5,1) forwards,lgPulse 5s 2.4s ease-in-out infinite;
+}
+@media (hover:hover){
+  .lp-brand:hover .lg-n{animation:lgRedraw .9s cubic-bezier(.65,0,.35,1)}
+}
+@keyframes lgDraw{to{stroke-dashoffset:0}}
+@keyframes lgRedraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes lgPop{to{transform:scale(1)}}
+@keyframes lgPulse{0%,100%{transform:scale(1)}50%{transform:scale(.72)}}
 
 /* ---------- Barre de navigation ---------- */
 .lp-nav{
@@ -1824,76 +1842,75 @@ img,svg,video{max-width:100%}
   backdrop-filter:blur(14px);border-bottom-color:var(--line);
 }
 .lp-brand{
-  flex:1;display:flex;align-items:center;gap:10px;
+  flex:1;display:flex;align-items:center;gap:11px;
   font-weight:700;font-size:16.5px;letter-spacing:-.02em;color:var(--text);
 }
 .lp-links{flex:none;display:flex;align-items:center;gap:2px}
 .lp-links button{
-  padding:8px 14px;border-radius:999px;color:var(--text-2);
+  padding:8px 15px;border-radius:999px;color:var(--text-2);
   font-size:13.5px;font-weight:500;transition:color .2s ease,background .2s ease;
 }
-.lp-links button:hover{color:var(--text);background:var(--surface-2)}
+.lp-links button:hover,.lp-links button.on{color:var(--text);background:var(--surface-2)}
 .lp-actions{flex:1;display:flex;justify-content:flex-end}
-.lp-nav .ihb{padding:9px 20px;font-size:13px}
+.lp-login{
+  padding:8px 16px;border-radius:999px;border:1px solid var(--line);
+  color:var(--text-2);font-size:13px;font-weight:500;
+  transition:color .2s ease,border-color .2s ease,background .2s ease;
+}
+.lp-login:hover{color:var(--text);border-color:color-mix(in srgb,var(--text) 30%,var(--line));background:var(--surface)}
 
-/* ---------- Bandeau d'accueil ---------- */
+/* ---------- Bandeau d'accueil : texte à gauche, verre à droite ---------- */
 .lp-hero{
-  position:relative;z-index:1;min-height:calc(100svh - 64px);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:40px 24px 70px;
+  position:relative;z-index:1;max-width:1180px;margin:0 auto;
+  min-height:calc(100svh - 64px);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;
+  padding:20px 30px 60px;
 }
-/* Voile de lisibilité : le fond animé change à chaque image, le texte
-   ne peut pas dépendre de la clarté du moment. */
-.lp-hero::before{
-  content:"";position:absolute;z-index:-1;left:50%;top:44%;transform:translate(-50%,-50%);
-  width:min(1100px,116%);height:min(760px,92%);pointer-events:none;
-  background:radial-gradient(closest-side,var(--bg) 0%,color-mix(in srgb,var(--bg) 72%,transparent) 46%,transparent 100%);
-}
-.lp-badge{
-  display:inline-flex;align-items:center;gap:9px;
-  padding:5px 14px 5px 5px;border-radius:999px;
-  background:color-mix(in srgb,var(--surface) 55%,transparent);
-  border:1px solid var(--line);backdrop-filter:blur(8px);
+.lp-kicker{
+  display:inline-flex;align-items:center;gap:9px;padding:6px 14px;border-radius:999px;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 60%,transparent);
   font-size:12.5px;color:var(--text-2);
 }
-.lp-badge b{
-  padding:3px 9px;border-radius:999px;background:var(--accent);
-  color:var(--bg);font-size:11px;font-weight:700;letter-spacing:.02em;
-}
+.lp-kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .lp-title{
   font-family:"Instrument Serif",Georgia,"Times New Roman",serif;
-  font-weight:400;font-size:clamp(38px,7.2vw,80px);line-height:1.04;
-  letter-spacing:-.015em;margin:24px 0 0;max-width:15ch;
+  font-weight:400;font-size:clamp(40px,6.4vw,82px);line-height:1.02;
+  letter-spacing:-.02em;margin:24px 0 0;max-width:11ch;
 }
-.lp-title em{font-style:italic;color:var(--accent)}
+.lp-title em{font-style:italic;color:var(--muted)}
 .lp-sub{
-  max-width:610px;margin:22px auto 0;color:var(--text-2);
-  font-size:clamp(14.5px,1.5vw,16.5px);line-height:1.65;
+  max-width:470px;margin:22px 0 0;color:var(--text-2);
+  font-size:clamp(14.5px,1.45vw,16.5px);line-height:1.65;
 }
-.lp-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:32px}
-.lp-scroll{
-  margin-top:64px;display:flex;flex-direction:column;
-  align-items:center;gap:7px;color:var(--muted);font-size:11.5px;letter-spacing:.1em;
-  text-transform:uppercase;
-}
-.lp-scroll svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;
-  stroke-linecap:round;stroke-linejoin:round;animation:lpBob 2.4s ease-in-out infinite}
-@keyframes lpBob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(5px);opacity:1}}
+.lp-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 
-/* ---------- Secteurs accompagnés ---------- */
-.lp-trust{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 30px 20px;text-align:center}
-.lp-trust p{margin:0 0 16px;color:var(--muted);font-size:12.5px}
-.lp-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.lp-tags span{
-  padding:8px 15px;border-radius:999px;border:1px solid var(--line);
-  background:var(--surface);color:var(--text-2);font-size:13px;
+/* Scène 3D : le canevas n'occupe que le carré de droite, pas tout
+   l'écran. Moins de pixels à calculer, et le texte n'est jamais dessous. */
+.lp-visual{position:relative;width:100%;max-width:580px;aspect-ratio:1/1;justify-self:center}
+.lp-visual::before{
+  content:"";position:absolute;inset:8%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--text) 7%,transparent),transparent 72%);
 }
+.lp-glass{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
+.lp-glass.on{opacity:1}
+/* Secours sans WebGL2 : le logo en grand, sur une plaque dépolie. */
+.lp-glass-alt{
+  position:absolute;inset:22%;display:none;place-items:center;border-radius:28%;
+  border:1px solid var(--line);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--text) 9%,transparent),transparent 60%),
+             color-mix(in srgb,var(--surface) 60%,transparent);
+  backdrop-filter:blur(10px);box-shadow:var(--sh);
+}
+.lp-glass-alt svg{width:46%;height:46%;fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.lp-glass-alt circle{fill:var(--accent);stroke:none}
+.lp-visual.nogl .lp-glass{display:none}
+.lp-visual.nogl .lp-glass-alt{display:grid}
 
 /* ---------- Sections ---------- */
 .lp-section{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:96px 30px;scroll-margin-top:72px}
 .lp-eyebrow{
   display:block;font-size:11.5px;font-weight:600;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--accent);
+  text-transform:uppercase;color:var(--muted);
 }
 /* Les titres de section restent dans la sans de l'application : courts,
    serrés, sans effet de plume. Seul le bandeau d'accueil garde la serif. */
@@ -1902,34 +1919,53 @@ img,svg,video{max-width:100%}
   letter-spacing:-.035em;margin:13px 0 0;max-width:24ch;
 }
 .lp-lead{margin:16px 0 0;max-width:640px;color:var(--text-2);font-size:15px;line-height:1.7}
-.lp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:40px}
+.lp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:40px}
 .lp-card{
+  position:relative;overflow:hidden;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:26px 24px;transition:border-color .25s ease,transform .25s ease,background .25s ease;
+  padding:26px 24px;transition:border-color .25s ease,transform .25s ease;
 }
-.lp-card:hover{border-color:var(--accent-dim);background:var(--surface-2);transform:translateY(-3px)}
-.lp-card svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.6;
+/* Reflet qui suit la souris : même idée de verre que le bandeau,
+   en deux lignes de CSS (--mx/--my posés par wireLanding). */
+.lp-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--text) 7%,transparent),transparent 70%);
+}
+.lp-card:hover{border-color:color-mix(in srgb,var(--text) 22%,var(--line));transform:translateY(-3px)}
+.lp-card:hover::before{opacity:1}
+.lp-card svg{width:22px;height:22px;stroke:var(--text-2);fill:none;stroke-width:1.6;
   stroke-linecap:round;stroke-linejoin:round}
 .lp-card h3{margin:17px 0 9px;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .lp-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.lp-more{
+  display:inline-flex;align-items:center;gap:8px;margin-top:26px;padding:4px 0;
+  color:var(--text-2);font-size:14px;font-weight:500;
+  text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px;
+  transition:color .2s ease,text-decoration-color .2s ease;
+}
+.lp-more:hover{color:var(--text);text-decoration-color:currentColor}
+.lp-more svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.lp-more:hover svg{transform:translateX(3px)}
 
-/* ---------- Bandeau de rappel ---------- */
+/* ---------- Bandeaux (recrutement, contact) ---------- */
 .lp-band{
   position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 30px 96px;
 }
+.lp-band + .lp-band{margin-top:-80px}
 .lp-band-in{
   display:flex;flex-wrap:wrap;align-items:center;gap:26px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
   padding:38px 34px;box-shadow:var(--sh);
 }
+.lp-band-in.discret{box-shadow:none;background:transparent;padding:26px 34px}
 .lp-band-in > div{flex:1;min-width:260px}
 .lp-band-in h3{
   margin:0 0 10px;font-weight:700;letter-spacing:-.035em;
   font-size:clamp(22px,2.6vw,29px);line-height:1.2;
 }
-.lp-band-in p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65;max-width:52ch}
+.lp-band-in.discret h3{font-size:17px;letter-spacing:-.02em;margin-bottom:6px}
+.lp-band-in p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65;max-width:56ch}
 .lp-band-in .lp-cta{margin-top:0;justify-content:flex-start}
-#lpEquipe .lp-cta{justify-content:flex-start;margin-top:28px}
 
 /* Pied de page repris de l'application, recadré pour la pleine largeur. */
 .landing .site-footer{margin:0;width:100%;padding:46px 30px 34px}
@@ -1943,8 +1979,8 @@ img,svg,video{max-width:100%}
 .landing [data-reveal].in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){
   .landing [data-reveal]{opacity:1;transform:none;transition:none}
-  .lp-scroll svg{animation:none}
-  .lp-shader{display:none}
+  .lp-logo .lg-frame,.lp-logo .lg-n{animation:none;stroke-dashoffset:0}
+  .lp-logo .lg-dot{animation:none;transform:none}
 }
 
 /* ---------- Retour au site depuis la connexion ---------- */
@@ -1960,16 +1996,21 @@ img,svg,video{max-width:100%}
 /* ---------- Site public : petits écrans ---------- */
 @media (max-width:860px){
   .lp-nav{padding:11px 16px}
-  .lp-links{display:none}
+  /* Le verre passe au-dessus du texte, plus petit, et le texte se centre. */
+  .lp-hero{grid-template-columns:1fr;min-height:0;gap:0;padding:8px 20px 56px;text-align:center}
+  .lp-visual{order:-1;width:min(76vw,340px);margin:0 auto -6px}
+  .lp-title{margin:20px auto 0}
+  .lp-sub{margin:20px auto 0}
+  .lp-cta{justify-content:center}
   .lp-section{padding:70px 20px}
   .lp-grid{grid-template-columns:1fr}
   .lp-band{padding:0 20px 70px}
+  .lp-band + .lp-band{margin-top:-56px}
   .lp-band-in{padding:28px 22px}
-  .lp-trust{padding:0 20px 16px}
+  .lp-band-in.discret{padding:22px}
   .landing .site-footer{padding:38px 20px 28px}
 }
 @media (max-width:560px){
-  .lp-hero{padding:24px 18px 54px}
   .lp-cta .ihb{width:100%}
   .lp-band-in .lp-cta .ihb{width:auto}
 }
@@ -1997,7 +2038,6 @@ img,svg,video{max-width:100%}
 .dm-msg{white-space:pre-wrap;line-height:1.65;font-size:13.5px;margin:0}
 
 /* ---------- Site public : pages ---------- */
-.lp-links button.on{color:var(--text);background:var(--surface-2)}
 
 /* En-tête d'une page secondaire : plus sobre que le bandeau d'accueil. */
 .lp-head{
@@ -2005,7 +2045,7 @@ img,svg,video{max-width:100%}
   padding:90px 30px 10px;text-align:center;
 }
 .lp-head .lp-title{margin:20px auto 0;max-width:18ch}
-.lp-head .lp-sub{margin-top:20px}
+.lp-head .lp-sub{margin:20px auto 0}
 /* Même voile que le bandeau d'accueil : la nuée passe derrière le titre
    sans jamais décider de sa lisibilité. */
 .lp-head::before{
@@ -2042,12 +2082,12 @@ img,svg,video{max-width:100%}
 .lp-orb.tirets{border:3px dashed var(--line)}
 .lp-orb::before{
   content:"";position:absolute;inset:-8px;border-radius:50%;
-  background:radial-gradient(circle,var(--glow-3),var(--glow-soft) 45%,transparent 72%);
+  background:radial-gradient(circle,color-mix(in srgb,var(--text) 10%,transparent),transparent 70%);
   filter:blur(12px);
 }
 .lp-orb svg{
   position:relative;z-index:1;width:46px;height:46px;
-  stroke:var(--accent);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;
+  stroke:var(--text-2);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;
 }
 .lp-orb-card h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.02em}
 .lp-orb-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
@@ -2062,7 +2102,7 @@ img,svg,video{max-width:100%}
 .lp-etape:last-child::before{display:none}
 .lp-etape-num{
   width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
-  border:1px solid var(--line);background:var(--surface);color:var(--accent);
+  border:1px solid var(--line);background:var(--surface);color:var(--text-2);
   font-family:var(--mono);font-size:13px;
 }
 .lp-etape h3{margin:9px 0 10px;font-size:18px;font-weight:600;letter-spacing:-.025em}
@@ -2436,62 +2476,52 @@ tr.inactif{opacity:.65}
 
 <!-- ============================ SITE PUBLIC ============================ -->
 <div id="landing" class="landing hidden">
-  <div class="lp-veil" aria-hidden="true"></div>
-  <canvas id="heroShader" class="lp-shader" aria-hidden="true"></canvas>
-
   <header class="lp-nav" id="lpNav">
-    <button class="lp-brand" data-lp-top aria-label="Haut de page">
-      <span class="mark">N</span><span>Norya</span>
+    <button class="lp-brand" data-lp-top aria-label="Norya, haut de page">
+      <svg class="lp-logo" viewBox="0 0 40 40" aria-hidden="true">
+        <rect class="lg-frame" x="1.5" y="1.5" width="37" height="37" rx="11" pathLength="1"/>
+        <path class="lg-n" d="M13.5 27.5v-15l13 15v-15" pathLength="1"/>
+        <circle class="lg-dot" cx="30.5" cy="9.5" r="2.4"/>
+      </svg>
+      <span>Norya</span>
     </button>
     <nav class="lp-links">
       <button data-lp-goto="lpServices">Nos services</button>
-      <button data-lp-page="methode">Notre méthode</button>
-      <button data-lp-goto="lpEquipe">Rejoindre l'équipe</button>
+      <button data-lp-mail>Nous écrire</button>
     </nav>
-    <div class="lp-actions"><button class="ihb" id="lpLogin"><span class="ihb-label">Connexion</span><span class="ihb-fly"><span>Connexion</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
+    <div class="lp-actions"><button class="lp-login" id="lpLogin">Connexion</button></div>
   </header>
 
   <div id="lpHome" class="lp-page">
   <section class="lp-hero">
-    <div class="lp-badge" data-reveal><b>Norya</b>Sites internet pour les commerces</div>
-    <h1 class="lp-title" data-reveal style="--d:120">Vos clients vous cherchent. <em>Soyez là.</em></h1>
-    <p class="lp-sub" data-reveal style="--d:240">On crée votre site et on le suit dans le temps.
-      Vous n'avez rien à gérer.</p>
-    <div class="lp-cta" data-reveal style="--d:360">
-      <button class="ihb" data-lp-goto="lpServices"><span class="ihb-label">Voir ce qu'on fait</span><span class="ihb-fly"><span>Voir ce qu'on fait</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-      <button class="ihb ihb-ghost" id="lpMail"><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+    <div>
+      <span class="lp-kicker" data-reveal>Sites internet pour les commerces et artisans</span>
+      <h1 class="lp-title" data-reveal style="--d:120">Vos clients vous cherchent. <em>Soyez là.</em></h1>
+      <p class="lp-sub" data-reveal style="--d:240">On crée votre site et on le suit dans le temps.
+        Vous n'avez rien à gérer.</p>
+      <div class="lp-cta" data-reveal style="--d:360">
+        <button class="ihb lp-solid" data-lp-goto="lpServices"><span class="ihb-label">Nos services</span><span class="ihb-fly"><span>Nos services</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+        <button class="ihb ihb-ghost" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+      </div>
     </div>
-    <div class="lp-scroll" data-reveal style="--d:520">
-      <span>Découvrir</span>
-      <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg>
+    <div class="lp-visual" id="lpVisual" aria-hidden="true">
+      <canvas id="heroGlass" class="lp-glass"></canvas>
+      <div class="lp-glass-alt"><svg viewBox="0 0 40 40"><path d="M13.5 27.5v-15l13 15v-15"/><circle cx="30.5" cy="9.5" r="2.4"/></svg></div>
     </div>
   </section>
-
-  <div class="lp-trust" data-reveal>
-    <p>On travaille surtout avec</p>
-    <div class="lp-tags">
-      <span>Restauration</span><span>Artisanat et bâtiment</span><span>Beauté</span>
-      <span>Commerce de quartier</span><span>Santé</span><span>Auto et moto</span>
-    </div>
-  </div>
 
   <section class="lp-section" id="lpServices">
     <span class="lp-eyebrow" data-reveal>Nos services</span>
     <h2 class="lp-h2" data-reveal style="--d:80">Ce qu'on fait pour vous.</h2>
+    <p class="lp-lead" data-reveal style="--d:160">Restauration, artisanat et bâtiment, beauté, santé,
+      commerce de quartier : un site qui vous ressemble, et quelqu'un pour s'en occuper.</p>
     <div class="lp-grid">
       <article class="lp-card" data-reveal style="--d:0"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="14" rx="2"/><path d="M2.5 8.5h19M8 21h8"/></svg><h3>Un site à votre image</h3><p>On part de votre métier, pas d'un modèle tout prêt. Vos photos, vos mots.</p></article>
       <article class="lp-card" data-reveal style="--d:70"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><h3>Pensé pour le téléphone</h3><p>Vos clients vous regardent depuis leur mobile, souvent debout dans la rue. C'est cet écran qu'on soigne en premier.</p></article>
       <article class="lp-card" data-reveal style="--d:140"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><h3>Trouvable dans votre ville</h3><p>On s'occupe de votre fiche Google et des pages qui vont avec, pour que la recherche du quartier tombe sur vous.</p></article>
       <article class="lp-card" data-reveal style="--d:210"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5V9h-5.5"/></svg><h3>On s'occupe du reste</h3><p>Nom de domaine, hébergement, sauvegardes. Un horaire qui change ? Vous nous écrivez, on corrige.</p></article>
     </div>
-  </section>
-
-  <section class="lp-section" id="lpEquipe">
-    <span class="lp-eyebrow" data-reveal>Rejoindre Norya</span>
-    <h2 class="lp-h2" data-reveal style="--d:80">Vous connaissez votre ville ? Rejoignez l'équipe.</h2>
-    <p class="lp-lead" data-reveal style="--d:160">Norya travaille avec des commerciaux indépendants qui vont voir les entreprises de leur
-      secteur. Vous présentez le service, on fabrique les sites et on reste joignable ensuite.</p>
-    <div class="lp-cta" data-reveal style="--d:240"><button class="ihb" id="lpSignup"><span class="ihb-label">Devenir commercial</span><span class="ihb-fly"><span>Devenir commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
+    <button class="lp-more" data-lp-page="methode" data-reveal>Notre méthode, étape par étape<svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
   </section>
 
   <div class="lp-band">
@@ -2500,7 +2530,18 @@ tr.inactif{opacity:.65}
         <h3>Parlons de votre projet.</h3>
         <p>Votre activité et votre ville suffisent. On vous rappelle, sans engagement.</p>
       </div>
-      <div class="lp-cta"><button class="ihb" id="lpMail2"><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
+      <div class="lp-cta"><button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
+    </div>
+  </div>
+
+  <div class="lp-band" id="lpEquipe">
+    <div class="lp-band-in discret" data-reveal>
+      <div>
+        <h3>Vous connaissez votre ville ?</h3>
+        <p>Norya travaille avec des commerciaux indépendants qui vont voir les entreprises de leur
+          secteur. Vous présentez le service, on fabrique les sites.</p>
+      </div>
+      <div class="lp-cta"><button class="ihb ihb-ghost" id="lpSignup"><span class="ihb-label">Devenir commercial</span><span class="ihb-fly"><span>Devenir commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
     </div>
   </div>
 
@@ -2567,7 +2608,7 @@ tr.inactif{opacity:.65}
             sur la maquette. Le reste, c'est notre travail.</p>
         </div>
         <div class="lp-cta">
-          <button class="ihb" id="lpMail3"><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
           <button class="ihb ihb-ghost" data-lp-goto="lpServices"><span class="ihb-label">Voir nos services</span><span class="ihb-fly"><span>Voir nos services</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         </div>
       </div>
@@ -3352,86 +3393,147 @@ void main() {
 })();
 
 /* =========================================================
-   Fond animé WebGL2 du site public (nuée de nébuleuses).
-   Porté du composant React « animated shader hero » de Matthias
-   Hurrle (@atzedent) : même bruit fractal, même accumulation de
-   couches, mais la palette est ramenée sur l'accent du thème
-   actif pour rester dans les couleurs de Norya.
+   Scène 3D du site public : le « N » de Norya en verre.
+   WebGL2 seul, sans bibliothèque : un lancer de rayons sur une
+   fonction de distance (le N extrudé et le point du logo), avec
+   réfraction à l'entrée ET à la sortie du verre, dispersion
+   (rouge, vert et bleu ne plient pas pareil), reflet de Fresnel
+   et une absorption à peine teintée de l'accent du thème.
+
+   Sobriété, parce que c'est une vitrine et pas une démo :
+   - le canevas ne couvre que le carré de droite, pas l'écran ;
+   - les rayons qui ratent la sphère englobante sortent tout de suite ;
+   - 30 images/s au plus (IMAGE_MIN), arrêt hors écran, onglet caché
+     ou vitrine masquée ;
+   - si la machine peine, la définition baisse d'elle-même ;
+   - « réduire les animations » : une seule image fixe.
+   Le nom HeroShader est gardé : applyTheme() et showLanding()
+   appellent HeroShader.refresh().
    ========================================================= */
 const HeroShader = (() => {
   const muet = { refresh(){} };
-  const canvas = document.getElementById("heroShader");
-  if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return muet;
-  const gl = canvas.getContext("webgl2", { alpha:false, antialias:false, powerPreference:"low-power" });
-  if (!gl) return muet;   /* pas de WebGL2 : le halo CSS (.lp-veil) prend le relais */
+  const canvas = document.getElementById("heroGlass");
+  const boite = document.getElementById("lpVisual");
+  if (!canvas || !boite) return muet;
+  const gl = canvas.getContext("webgl2", { alpha:true, premultipliedAlpha:true, antialias:false, powerPreference:"low-power" });
+  if (!gl){ boite.classList.add("nogl"); return muet; }
+  const fixe = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const VERT = `#version 300 es
-precision highp float;
-in vec4 position;
-void main(){ gl_Position = position; }`;
+in vec2 position;
+void main(){ gl_Position = vec4(position, 0., 1.); }`;
 
   const FRAG = `#version 300 es
 precision highp float;
 out vec4 O;
-uniform vec2 resolution;
-uniform float time;
-uniform vec2 pointer;
+uniform vec2 R;
+uniform float T;
+uniform vec2 P;
 uniform vec3 tint;
 uniform vec3 bgc;
+uniform vec3 ink;
 uniform float dark;
-#define FC gl_FragCoord.xy
-#define T time
-#define R resolution
-#define MN min(R.x,R.y)
-float rnd(vec2 p){ p=fract(p*vec2(12.9898,78.233)); p+=dot(p,p+34.56); return fract(p.x*p.y); }
-float noise(in vec2 p){
-  vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f);
-  float a=rnd(i), b=rnd(i+vec2(1,0)), c=rnd(i+vec2(0,1)), d=rnd(i+1.);
-  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
+
+mat3 M;      /* orientation de l'objet, calculée une fois par pixel */
+vec3 lum;    /* couleur des lumières du studio */
+
+mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+float box2(vec2 p, vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.)); }
+
+/* Le N du logo : deux jambages et une diagonale, puis extrudé et arrondi. */
+float lettre(vec2 p){
+  float w=.13;
+  float j=min(box2(p-vec2(-.52,0.),vec2(w,.74)), box2(p-vec2(.52,0.),vec2(w,.74)));
+  return min(j, seg(p,vec2(-.52,.6),vec2(.52,-.6))-w);
 }
-float fbm(vec2 p){
-  float t=.0, a=1.; mat2 m=mat2(1.,-.5,.2,1.2);
-  for (int i=0;i<5;i++){ t+=a*noise(p); p*=2.*m; a*=.5; }
-  return t;
+float map(vec3 p){
+  p=M*p;
+  vec2 w=vec2(lettre(p.xy), abs(p.z)-.11);
+  float n=min(max(w.x,w.y),0.)+length(max(w,0.))-.075;
+  float pt=length(p-vec3(.86,1.06,0.))-.17;
+  return min(n,pt);
 }
-float clouds(vec2 p){
-  float d=1., t=.0;
-  for (float i=.0;i<3.;i++){
-    float a=d*fbm(i*10.+p.x*.2+.2*(1.+i)*p.y+d+i*i+p);
-    t=mix(t,d,a); d=a; p*=2./(i+1.);
+vec3 normale(vec3 p){
+  const vec2 k=vec2(1,-1)*.0015;
+  return normalize(k.xyy*map(p+k.xyy)+k.yyx*map(p+k.yyx)+k.yxy*map(p+k.yxy)+k.xxx*map(p+k.xxx));
+}
+
+/* Le studio que le verre reflète et déforme : un fond aux couleurs de la
+   page, deux bandes lumineuses, une lampe haute et un liseré d'accent
+   très discret par en dessous. En thème clair, les « lumières » sont
+   sombres : c'est ainsi qu'un verre se lit sur du papier blanc. */
+vec3 env(vec3 d){
+  vec3 c=mix(bgc, mix(bgc,ink,.3), smoothstep(-.6,.95,d.y));
+  c+=lum*.55*smoothstep(.5,.9,d.y);
+  c+=lum*1.4*pow(max(dot(d,normalize(vec3(-.45,.8,.4))),0.),10.);
+  c+=lum*1.2*smoothstep(.1,0.,abs(d.x+.55))*smoothstep(-.4,.6,d.y);
+  c+=lum*.8*smoothstep(.12,0.,abs(d.x-.62))*smoothstep(.8,-.3,d.y);
+  c+=lum*.35*smoothstep(.04,0.,abs(d.y-.04));
+  c+=tint*.22*smoothstep(-.1,-.8,d.y);
+  return c;
+}
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+  float a=sin(T*.32)*.62+P.x*.38, b=sin(T*.23)*.14-P.y*.22;
+  mat2 ry=rot(a), rx=rot(b);
+  M=mat3(1.);
+  M=mat3(ry[0][0],0.,ry[0][1], 0.,1.,0., ry[1][0],0.,ry[1][1])*mat3(1.,0.,0., 0.,rx[0][0],rx[0][1], 0.,rx[1][0],rx[1][1]);
+  lum=mix(ink*.85, vec3(1.), dark);
+
+  vec3 ro=vec3(0.,.12+sin(T*.8)*.035,4.3);
+  vec3 rd=normalize(vec3(uv,-1.38));
+
+  /* Sphère englobante : la plupart des pixels s'arrêtent ici. */
+  float bb=dot(ro,rd), cc=dot(ro,ro)-1.62*1.62, h=bb*bb-cc;
+  if (h<0.){ O=vec4(0); return; }
+  h=sqrt(h);
+  float t=-bb-h, tmax=-bb+h, dmin=1e3;
+  bool touche=false;
+  for (int i=0;i<72;i++){
+    float d=map(ro+rd*t);
+    dmin=min(dmin,d);
+    if (d<.0012){ touche=true; break; }
+    t+=d;
+    if (t>tmax) break;
   }
-  return t;
-}
-void main(void){
-  vec2 uv=(FC-.5*R)/MN, st=uv*vec2(2,1);
-  vec3 col=vec3(0);
-  float bg=clouds(vec2(st.x+T*.5,-st.y));
-  uv*=1.-.3*(sin(T*.2)*.5+.5);
-  uv+=pointer*.05;
-  for (float i=1.;i<12.;i++){
-    uv+=.1*cos(i*vec2(.1+.01*i,.8)+i*i+T*.5+.1*uv.x);
-    vec2 p=uv;
-    float d=length(p);
-    col+=.0009/d*(cos(sin(i)*vec3(1,2,3))+1.);
-    float b=noise(i+p+bg*1.731);
-    col+=.0011*b/length(max(p,vec2(b*p.x*.02,p.y)));
-    col=mix(col,vec3(bg*.25,bg*.137,bg*.05),d);
+  if (!touche){
+    /* Halo doux autour de l'objet : il adoucit aussi le contour. */
+    /* Nul au bord de la sphère englobante : sinon son contour se verrait. */
+    float g=exp(-dmin*9.)*.14*smoothstep(0.,.45,h);
+    vec3 gc=mix(ink*.5, mix(ink,tint,.1), dark);
+    O=vec4(gc*g,g);
+    return;
   }
-  /* Recoloration : on garde le relief (luminance) et on le repeint
-     avec l'accent du thème, sur le fond de l'application. */
-  float l=dot(col,vec3(.299,.587,.114));
-  vec3 teinte=tint*l*1.05+vec3(pow(l,2.2))*.22;
-  vec3 res=mix(col*.09,teinte,.94);
-  /* Le centre porte le texte : on y éteint la nuée et on garde la
-     lumière sur les bords, pour que le titre reste lisible quelle que
-     soit l'image du moment. */
-  vec2 q=(FC-.5*R)/MN;
-  res*=mix(.16,1.,smoothstep(.10,.92,length(q*vec2(.8,1.45))));
-  /* Sur un thème clair, une nuée additive laverait la page : on assombrit
-     le papier vers l'accent (retirer du vert donnerait du rose). */
-  float m=clamp(dot(res,vec3(.34)),0.,1.);
-  vec3 clair=bgc*(1.-m*1.4*(1.-tint));
-  O=vec4(mix(clair,bgc+res*1.05,dark),1);
+
+  vec3 p=ro+rd*t, n=normale(p);
+  float fres=.04+.96*pow(1.-max(dot(-rd,n),0.),5.);
+  vec3 refl=env(reflect(rd,n));
+
+  /* Traversée du verre jusqu'à la face de sortie. */
+  vec3 ri=refract(rd,n,1./1.5);
+  float s=.03;
+  for (int i=0;i<36;i++){
+    float d=-map(p+ri*s);
+    if (d<.0015) break;
+    s+=max(d,.006);
+  }
+  vec3 q=p+ri*s, m=-normale(q);
+  vec3 dirs[3];
+  float etas[3]=float[3](1.47,1.5,1.53);
+  for (int k=0;k<3;k++){
+    vec3 o=refract(ri,m,etas[k]);
+    dirs[k]=dot(o,o)<.001 ? reflect(ri,m) : o;
+  }
+  vec3 refr=vec3(env(dirs[0]).r, env(dirs[1]).g, env(dirs[2]).b);
+
+  /* Absorption : le verre s'assombrit avec l'épaisseur, à peine teinté. */
+  vec3 absorbe=exp(-s*(1.-mix(vec3(.93),tint,.22))*1.1);
+  vec3 col=mix(refr*absorbe, refl, fres);
+  /* Arête lumineuse côté lampe. */
+  col+=lum*.5*pow(clamp(1.-abs(dot(n,rd)),0.,1.),4.)*smoothstep(-.3,.6,n.y);
+  O=vec4(col,1.);
 }`;
 
   function compile(type, src){
@@ -3441,35 +3543,29 @@ void main(void){
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
     return s;
   }
-
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)){
     console.error(gl.getProgramInfoLog(program));
+    boite.classList.add("nogl");
     return muet;
   }
   gl.useProgram(program);
 
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,1,-1,-1,1,1,1,-1]), gl.STATIC_DRAW);
   const pos = gl.getAttribLocation(program, "position");
   gl.enableVertexAttribArray(pos);
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  gl.clearColor(0, 0, 0, 0);
 
-  const u = {
-    res:     gl.getUniformLocation(program, "resolution"),
-    time:    gl.getUniformLocation(program, "time"),
-    pointer: gl.getUniformLocation(program, "pointer"),
-    tint:    gl.getUniformLocation(program, "tint"),
-    bgc:     gl.getUniformLocation(program, "bgc"),
-    dark:    gl.getUniformLocation(program, "dark"),
-  };
+  const u = {};
+  ["R","T","P","tint","bgc","ink","dark"].forEach(n => u[n] = gl.getUniformLocation(program, n));
 
-  let tint = [.14, .85, .48], bgc = [.02, .03, .02], dark = 1;
-  let w = 0, h = 0, raf = 0, playing = false;
+  let tint = [.14,.85,.48], bgc = [.02,.03,.02], ink = [.93,.95,.94], dark = 1;
+  let raf = 0, playing = false, visible = false, taille = false;
   const cible = [0, 0], suivi = [0, 0];
 
   const toRgb01 = raw => {
@@ -3484,55 +3580,78 @@ void main(void){
   function refresh(){
     tint = toRgb01(lire("--accent"));
     bgc = toRgb01(lire("--bg"));
+    ink = toRgb01(lire("--text"));
     dark = (bgc[0] * .299 + bgc[1] * .587 + bgc[2] * .114) < .35 ? 1 : 0;
+    if (fixe && taille) dessiner(9000);
   }
 
-  function play(){ if (!playing){ playing = true; raf = requestAnimationFrame(frame); } }
-  function pause(){ playing = false; cancelAnimationFrame(raf); raf = 0; }
-
-  function resize(){
-    /* Plein écran : on plafonne la densité de pixels, le bruit fractal
-       coûte plus cher que le dégradé de l'écran de connexion. */
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    w = canvas.clientWidth; h = canvas.clientHeight;
-    if (!w || !h){ pause(); return; }
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+  /* Définition adaptative : on part de 1,5 (plafonné par l'écran) et on
+     descend par paliers si l'image met trop de temps à venir. */
+  const PALIERS = [1.5, 1.15, .85, .65];
+  let palier = 0, echelle = 1;
+  function dimensionner(){
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    taille = !!(w && h);
+    if (!taille) return;
+    echelle = Math.min(window.devicePixelRatio || 1, PALIERS[palier]);
+    canvas.width = Math.round(w * echelle);
+    canvas.height = Math.round(h * echelle);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    canvas.classList.add("on");
-    play();
   }
 
-  let dernier = 0;
-  function frame(t){
-    /* Sobriété : un fond animé n'a pas besoin de plus de 30 images/s. */
-    if (t - dernier < IMAGE_MIN){ raf = requestAnimationFrame(frame); return; }
-    dernier = t;
-    suivi[0] += (cible[0] - suivi[0]) * .045;
-    suivi[1] += (cible[1] - suivi[1]) * .045;
-    gl.uniform2f(u.res, canvas.width, canvas.height);
-    gl.uniform1f(u.time, t * 1e-3);
-    gl.uniform2f(u.pointer, suivi[0], suivi[1]);
-    gl.uniform3f(u.tint, tint[0], tint[1], tint[2]);
-    gl.uniform3f(u.bgc, bgc[0], bgc[1], bgc[2]);
+  function dessiner(t){
+    suivi[0] += (cible[0] - suivi[0]) * .05;
+    suivi[1] += (cible[1] - suivi[1]) * .05;
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(u.R, canvas.width, canvas.height);
+    gl.uniform1f(u.T, t * 1e-3);
+    gl.uniform2f(u.P, suivi[0], suivi[1]);
+    gl.uniform3f(u.tint, ...tint);
+    gl.uniform3f(u.bgc, ...bgc);
+    gl.uniform3f(u.ink, ...ink);
     gl.uniform1f(u.dark, dark);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    raf = requestAnimationFrame(frame);
+    canvas.classList.add("on");
   }
 
-  /* Le curseur décale doucement la nébuleuse : l'image respire sous la
-     souris sans réagir au point de distraire de la lecture. */
+  let dernier = 0, lents = 0, mesures = 0;
+  function frame(t){
+    raf = requestAnimationFrame(frame);
+    const ecart = t - dernier;
+    if (ecart < IMAGE_MIN) return;
+    dernier = t;
+    /* Plus de 55 ms entre deux images, c'est moins de 18 images/s :
+       au bout de 12 images lentes sur 40, on baisse d'un palier. */
+    if (ecart < 500){
+      mesures++;
+      if (ecart > 55) lents++;
+      if (mesures >= 40){
+        if (lents >= 12 && palier < PALIERS.length - 1){ palier++; dimensionner(); }
+        mesures = lents = 0;
+      }
+    }
+    dessiner(t);
+  }
+
+  function maj(){
+    const doit = visible && taille && !document.hidden;
+    if (fixe){ if (doit) dessiner(9000); return; }
+    if (doit && !playing){ playing = true; dernier = 0; raf = requestAnimationFrame(frame); }
+    else if (!doit && playing){ playing = false; cancelAnimationFrame(raf); }
+  }
+
+  /* La souris incline doucement la lettre. */
   addEventListener("pointermove", e => {
     cible[0] = (e.clientX / innerWidth - .5) * 2;
     cible[1] = (.5 - e.clientY / innerHeight) * 2;
   }, { passive:true });
 
-  /* Masqué (display:none) tant que le site public n'est pas affiché :
-     on observe la taille pour ne démarrer qu'une fois visible. */
-  new ResizeObserver(resize).observe(canvas);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pause(); else if (w && h) play();
-  });
+  /* Masqué (display:none) tant que le site public n'est pas affiché : la
+     taille passe à zéro, l'observateur le voit et l'animation s'arrête. */
+  new ResizeObserver(() => { dimensionner(); maj(); }).observe(canvas);
+  new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; maj(); }).observe(canvas);
+  document.addEventListener("visibilitychange", maj);
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); playing = false; cancelAnimationFrame(raf); boite.classList.add("nogl"); });
 
   refresh();
   return { refresh };
@@ -6109,7 +6228,14 @@ function wireLanding(lp){
   };
 
   $("#lpLogin").onclick = () => { location.hash = "#connexion"; showLoginScreen(); };
-  $("#lpMail").onclick = $("#lpMail2").onclick = $("#lpMail3").onclick = contactModal;
+  lp.querySelectorAll("[data-lp-mail]").forEach(el => el.onclick = () => contactModal());
+
+  /* Reflet des cartes : la position de la souris, en pourcentage de la carte. */
+  lp.querySelectorAll(".lp-card").forEach(c => c.addEventListener("pointermove", e => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+    c.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+  }, { passive:true }));
   $("#lpSignup").onclick = () => openSignupFlow("landing");
   wireSignupFlow();
 
