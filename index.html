@@ -1808,7 +1808,7 @@ img,svg,video{max-width:100%}
 .landing .ihb.lp-solid .ihb-dot{background:color-mix(in srgb,var(--text) 80%,var(--bg))}
 
 /* ---------- Logo animé (vectoriel) ----------
-   Le cadre se trace, puis le N, puis le point se pose. pathLength="1"
+   Le cadre se trace, puis le N. pathLength="1"
    sur les tracés : les tirets se règlent sans connaître leur longueur. */
 .lp-logo{width:32px;height:32px;flex:none;overflow:visible}
 .lp-logo .lg-frame{
@@ -1819,17 +1819,11 @@ img,svg,video{max-width:100%}
   fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;
   stroke-dasharray:1;stroke-dashoffset:1;animation:lgDraw 1.05s .45s cubic-bezier(.65,0,.35,1) forwards;
 }
-.lp-logo .lg-dot{
-  fill:var(--accent);transform-box:fill-box;transform-origin:center;transform:scale(0);
-  animation:lgPop .55s 1.4s cubic-bezier(.3,1.7,.5,1) forwards,lgPulse 5s 2.4s ease-in-out infinite;
-}
 @media (hover:hover){
   .lp-brand:hover .lg-n{animation:lgRedraw .9s cubic-bezier(.65,0,.35,1)}
 }
 @keyframes lgDraw{to{stroke-dashoffset:0}}
 @keyframes lgRedraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes lgPop{to{transform:scale(1)}}
-@keyframes lgPulse{0%,100%{transform:scale(1)}50%{transform:scale(.72)}}
 
 /* ---------- Barre de navigation ---------- */
 .lp-nav{
@@ -1896,7 +1890,6 @@ img,svg,video{max-width:100%}
   backdrop-filter:blur(10px);box-shadow:var(--sh);
 }
 .lp-glass-alt svg{width:46%;height:46%;fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.lp-glass-alt circle{fill:var(--accent);stroke:none}
 .lp-visual.nogl .lp-glass{display:none}
 .lp-visual.nogl .lp-glass-alt{display:grid}
 
@@ -1960,7 +1953,6 @@ img,svg,video{max-width:100%}
 @media (prefers-reduced-motion:reduce){
   .landing [data-reveal]{opacity:1;transform:none;transition:none}
   .lp-logo .lg-frame,.lp-logo .lg-n{animation:none;stroke-dashoffset:0}
-  .lp-logo .lg-dot{animation:none;transform:none}
 }
 
 /* ---------- Retour au site depuis la connexion ---------- */
@@ -2388,7 +2380,6 @@ tr.inactif{opacity:.65}
       <svg class="lp-logo" viewBox="0 0 40 40" aria-hidden="true">
         <rect class="lg-frame" x="1.5" y="1.5" width="37" height="37" rx="11" pathLength="1"/>
         <path class="lg-n" d="M13.5 27.5v-15l13 15v-15" pathLength="1"/>
-        <circle class="lg-dot" cx="30.5" cy="9.5" r="2.4"/>
       </svg>
       <span>Norya</span>
     </button>
@@ -2412,14 +2403,12 @@ tr.inactif{opacity:.65}
     </div>
     <div class="lp-visual" id="lpVisual" aria-hidden="true">
       <canvas id="heroGlass" class="lp-glass"></canvas>
-      <div class="lp-glass-alt"><svg viewBox="0 0 40 40"><path d="M13.5 27.5v-15l13 15v-15"/><circle cx="30.5" cy="9.5" r="2.4"/></svg></div>
+      <div class="lp-glass-alt"><svg viewBox="0 0 40 40"><path d="M13.5 27.5v-15l13 15v-15"/></svg></div>
     </div>
   </section>
 
   <section class="lp-section" id="lpApproche">
-    <span class="lp-eyebrow" data-reveal>Notre approche</span>
-    <h2 class="lp-h2" data-reveal style="--d:80">On ne vous vend pas un site. <span class="pale">On corrige un manque à gagner.</span></h2>
-    <p class="lp-lead" data-reveal style="--d:160">Notre intervention n'est pas une dépense, c'est un investissement.</p>
+    <h2 class="lp-h2" data-reveal>On ne vous vend pas un site. <span class="pale">On corrige un manque à gagner.</span></h2>
     <div class="lp-grid">
       <article class="lp-card" data-reveal style="--d:0"><span class="lp-num">01</span><h3>On localise le problème</h3><p>On regarde ce que voit votre client, et on vous montre où vous perdez des contacts.</p></article>
       <article class="lp-card" data-reveal style="--d:70"><span class="lp-num">02</span><h3>On le traite, simplement</h3><p>Une solution claire, sans jargon. Vous savez ce qu'on fait, et pourquoi.</p></article>
@@ -2429,8 +2418,7 @@ tr.inactif{opacity:.65}
   </section>
 
   <section class="lp-section" id="lpDiagnostic" style="padding-top:0">
-    <span class="lp-eyebrow" data-reveal>Ce qu'on repère</span>
-    <h2 class="lp-h2" data-reveal style="--d:80">Six fuites qui coûtent des clients <span class="pale">sans faire de bruit.</span></h2>
+    <h2 class="lp-h2" data-reveal>Notre intervention n'est pas une dépense, <span class="pale">c'est un investissement.</span></h2>
   </section>
 
   <div class="lp-band">
@@ -3224,7 +3212,7 @@ void main() {
 /* =========================================================
    Scène 3D du site public : le « N » de Norya en verre.
    WebGL2 seul, sans bibliothèque : un lancer de rayons sur une
-   fonction de distance (le N extrudé et le point du logo), avec
+   fonction de distance (le N extrudé du logo), avec
    réfraction à l'entrée ET à la sortie du verre, dispersion
    (rouge, vert et bleu ne plient pas pareil), reflet de Fresnel
    et une absorption à peine teintée de l'accent du thème.
@@ -3279,9 +3267,7 @@ float lettre(vec2 p){
 float map(vec3 p){
   p=M*p;
   vec2 w=vec2(lettre(p.xy), abs(p.z)-.11);
-  float n=min(max(w.x,w.y),0.)+length(max(w,0.))-.075;
-  float pt=length(p-vec3(.86,1.06,0.))-.17;
-  return min(n,pt);
+  return min(max(w.x,w.y),0.)+length(max(w,0.))-.075;
 }
 vec3 normale(vec3 p){
   const vec2 k=vec2(1,-1)*.0015;
@@ -3311,11 +3297,11 @@ void main(){
   M=mat3(ry[0][0],0.,ry[0][1], 0.,1.,0., ry[1][0],0.,ry[1][1])*mat3(1.,0.,0., 0.,rx[0][0],rx[0][1], 0.,rx[1][0],rx[1][1]);
   lum=mix(ink*.85, vec3(1.), dark);
 
-  vec3 ro=vec3(0.,.12+sin(T*.8)*.035,4.3);
+  vec3 ro=vec3(0.,sin(T*.8)*.035,3.7);
   vec3 rd=normalize(vec3(uv,-1.38));
 
   /* Sphère englobante : la plupart des pixels s'arrêtent ici. */
-  float bb=dot(ro,rd), cc=dot(ro,ro)-1.62*1.62, h=bb*bb-cc;
+  float bb=dot(ro,rd), cc=dot(ro,ro)-1.2*1.2, h=bb*bb-cc;
   if (h<0.){ O=vec4(0); return; }
   h=sqrt(h);
   float t=-bb-h, tmax=-bb+h, dmin=1e3;
