@@ -3686,8 +3686,15 @@ void main(){
 /* Thème retenu d'une visite à l'autre. En démo rien n'est sauvegardé côté
    serveur, et même connecté cela évite d'attendre le réseau pour retrouver
    ses couleurs. */
-const THEME_KEY = "noryaTheme";
+/* Seul un choix fait dans Réglages est mémorisé. L'ancienne clé « noryaTheme »
+   s'écrivait à chaque visite, même sans choix, et figeait le vert d'avant :
+   on l'efface au lieu de la relire. */
+const THEME_KEY = "noryaThemeChoisi";
+try { localStorage.removeItem("noryaTheme"); } catch { /* stockage refusé */ }
 const storedTheme = () => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } };
+/* La vitrine et l'écran de connexion portent les couleurs de la marque ;
+   le thème personnel ne s'applique qu'une fois dans l'espace. */
+const THEME_MARQUE = "bleu";
 
 /* Le choix local prime en démo, faute de profil persistant ; connecté, c'est
    le profil qui fait foi et le local ne sert que de secours. */
@@ -3695,14 +3702,14 @@ const preferredTheme = profileTheme => DEMO
   ? (storedTheme() || profileTheme)
   : (profileTheme || storedTheme());
 
-/* Applique un thème à toute l'application (aperçu immédiat + mémorisation). */
-function applyTheme(key){
-  const theme = THEMES[key] ? key : "bleu";
+/* Applique un thème à toute l'application ; mémorisé seulement s'il est choisi. */
+function applyTheme(key, memoriser = false){
+  const theme = THEMES[key] ? key : THEME_MARQUE;
   const vars = THEMES[theme].vars;
   Object.entries(vars).forEach(([k,v]) => document.documentElement.style.setProperty(k, v));
   document.documentElement.dataset.theme = theme;
   state.theme = theme;
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* stockage refusé : le thème reste valable pour la session */ }
+  if (memoriser) try { localStorage.setItem(THEME_KEY, theme); } catch { /* stockage refusé : le thème reste valable pour la session */ }
   Sparkles.refresh();
   NoryaFx.refresh();
   VelarisFx.refresh();
@@ -6202,6 +6209,7 @@ function showLanding(){
   $("#signedOut")?.remove();
   document.querySelector(".login-ok")?.remove();
 
+  applyTheme(THEME_MARQUE);
   const lp = $("#landing");
   lp.classList.remove("hidden");
   if (!lp.dataset.wired){ wireLanding(lp); lp.dataset.wired = "1"; }
@@ -6275,6 +6283,7 @@ addEventListener("hashchange", () => {
 /* Un seul écran d'accueil pour les deux modes : hors démonstration, le
    raccourci « Mode Commercial » n'aurait aucun sens, on le masque. */
 function showLoginScreen(){
+  applyTheme(THEME_MARQUE);
   $("#app").classList.add("hidden");
   $("#landing")?.classList.add("hidden");
   $("#signupFlow").classList.add("hidden");
@@ -6342,9 +6351,9 @@ function showSignedOut(){
 }
 
 async function boot(){
-  // Les couleurs mémorisées dès l'écran de connexion : sans cela, le thème
-  // choisi n'apparaîtrait qu'une fois le profil chargé, après un flash.
-  applyTheme(storedTheme());
+  // Vitrine et connexion aux couleurs de la marque ; le thème personnel
+  // s'applique à l'entrée dans l'espace (preferredTheme).
+  applyTheme(THEME_MARQUE);
 
   if (DEMO){
     const savedRaw = sessionStorage.getItem("novaDemoProfile");
@@ -11340,7 +11349,7 @@ function wire(){
   // s'y accrocher faisait remonter chaque clic de la page jusqu'ici.
   document.querySelectorAll(".theme-swatch[data-theme]").forEach(el => el.onclick = async () => {
     const key = el.dataset.theme;
-    applyTheme(key);                 // aperçu immédiat, sans attendre le réseau
+    applyTheme(key, true);           // aperçu immédiat, sans attendre le réseau
     render();
     try {
       await store.updateProfile(state.me.id, { theme: key });
