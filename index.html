@@ -6964,12 +6964,21 @@ function liensFiche(f){
   };
   if (a.site) ajoute(a.site, "Site");
   if (d.lien_perso) ajoute(d.lien_perso);
-  (Array.isArray(a.sources) ? a.sources : []).forEach(u => ajoute(u));
+  /* Deux formats d'import : une liste d'adresses (lot 1) ou un objet
+     { pagesjaunes, google_maps, site… } dont certaines valeurs sont des
+     notes (« non trouvé ») plutôt que des liens : lienSur() les écarte. */
+  const NOMS = { pagesjaunes:"PagesJaunes", google_maps:"Google Maps", site:"Site",
+                 linkedin:"LinkedIn", instagram:"Instagram", facebook:"Facebook" };
+  if (Array.isArray(a.sources)) a.sources.forEach(u => ajoute(u));
+  else if (a.sources && typeof a.sources === "object")
+    Object.entries(a.sources).forEach(([k, u]) => typeof u === "string" && ajoute(u, NOMS[k]));
   if (typeof a.linkedin === "string") ajoute(a.linkedin, "LinkedIn");
 
   const q = encodeURIComponent([f.entreprise, f.ville].filter(plein).join(" "));
   const sur = site => `https://www.google.com/search?q=${q}+site%3A${site}`;
+  const qui = encodeURIComponent(f.entreprise || ""), ou = encodeURIComponent(f.ville || "");
   const recherches = [
+    { label:"PagesJaunes", url:`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${qui}&ou=${ou}`, title:"Chercher sa fiche PagesJaunes" },
     { label:"Maps",      url:`https://www.google.com/maps/search/?api=1&query=${q}`, title:"Chercher sur Google Maps" },
     { label:"Facebook",  url:sur("facebook.com"),  title:"Chercher sa page Facebook" },
     { label:"Instagram", url:sur("instagram.com"), title:"Chercher son compte Instagram" },
