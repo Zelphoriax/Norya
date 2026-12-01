@@ -14,17 +14,9 @@ create extension if not exists pgcrypto;
 -- ---------------------------------------------------------------- rôle admin
 -- `security definer` et non une sous-requête directe : une politique sur
 -- profiles qui interrogerait profiles provoquerait une récursion infinie.
-create or replace function est_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from profiles where id = auth.uid() and role = 'admin'
-  );
-$$;
+-- (la fonction est_admin() est définie plus bas, après la création de
+-- profiles : une fonction SQL est validée à sa création, donc la table doit
+-- déjà exister sur une base vierge.)
 
 -- ----------------------------------------------------------------- profiles
 create table if not exists profiles (
@@ -67,6 +59,21 @@ do $$ begin
   alter table profiles add constraint profiles_role_valide
     check (role in ('admin','commercial'));
 exception when duplicate_object then null; end $$;
+
+-- Rôle admin. `security definer` et non une sous-requête directe : une
+-- politique sur profiles qui interrogerait profiles provoquerait une
+-- récursion infinie.
+create or replace function est_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from profiles where id = auth.uid() and role = 'admin'
+  );
+$$;
 
 -- Un compte créé dans auth.users obtient son profil sans intervention.
 create or replace function handle_new_user()
