@@ -1875,7 +1875,7 @@ img,svg,video{max-width:100%}
 .lp-title{
   font-family:"Instrument Serif",Georgia,"Times New Roman",serif;
   font-weight:400;font-size:clamp(40px,6.4vw,82px);line-height:1.02;
-  letter-spacing:-.02em;margin:24px 0 0;max-width:11ch;
+  letter-spacing:-.02em;margin:24px 0 0;max-width:13ch;
 }
 .lp-title em{font-style:italic;color:var(--muted)}
 .lp-sub{
@@ -1933,37 +1933,23 @@ img,svg,video{max-width:100%}
 }
 .lp-card:hover{border-color:color-mix(in srgb,var(--text) 22%,var(--line));transform:translateY(-3px)}
 .lp-card:hover::before{opacity:1}
-.lp-card svg{width:22px;height:22px;stroke:var(--text-2);fill:none;stroke-width:1.6;
-  stroke-linecap:round;stroke-linejoin:round}
-.lp-card h3{margin:17px 0 9px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.lp-card h3{margin:18px 0 9px;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .lp-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
-.lp-more{
-  display:inline-flex;align-items:center;gap:8px;margin-top:26px;padding:4px 0;
-  color:var(--text-2);font-size:14px;font-weight:500;
-  text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px;
-  transition:color .2s ease,text-decoration-color .2s ease;
-}
-.lp-more:hover{color:var(--text);text-decoration-color:currentColor}
-.lp-more svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
-.lp-more:hover svg{transform:translateX(3px)}
 
 /* ---------- Bandeaux (recrutement, contact) ---------- */
 .lp-band{
   position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 30px 96px;
 }
-.lp-band + .lp-band{margin-top:-80px}
 .lp-band-in{
   display:flex;flex-wrap:wrap;align-items:center;gap:26px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
   padding:38px 34px;box-shadow:var(--sh);
 }
-.lp-band-in.discret{box-shadow:none;background:transparent;padding:26px 34px}
 .lp-band-in > div{flex:1;min-width:260px}
 .lp-band-in h3{
   margin:0 0 10px;font-weight:700;letter-spacing:-.035em;
   font-size:clamp(22px,2.6vw,29px);line-height:1.2;
 }
-.lp-band-in.discret h3{font-size:17px;letter-spacing:-.02em;margin-bottom:6px}
 .lp-band-in p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65;max-width:56ch}
 .lp-band-in .lp-cta{margin-top:0;justify-content:flex-start}
 
@@ -2005,9 +1991,7 @@ img,svg,video{max-width:100%}
   .lp-section{padding:70px 20px}
   .lp-grid{grid-template-columns:1fr}
   .lp-band{padding:0 20px 70px}
-  .lp-band + .lp-band{margin-top:-56px}
   .lp-band-in{padding:28px 22px}
-  .lp-band-in.discret{padding:22px}
   .landing .site-footer{padding:38px 20px 28px}
 }
 @media (max-width:560px){
@@ -2037,88 +2021,34 @@ img,svg,video{max-width:100%}
 /* Message reçu, côté administrateur : les retours à la ligne comptent. */
 .dm-msg{white-space:pre-wrap;line-height:1.65;font-size:13.5px;margin:0}
 
-/* ---------- Site public : pages ---------- */
 
-/* En-tête d'une page secondaire : plus sobre que le bandeau d'accueil. */
-.lp-head{
-  position:relative;z-index:1;max-width:1100px;margin:0 auto;
-  padding:90px 30px 10px;text-align:center;
-}
-.lp-head .lp-title{margin:20px auto 0;max-width:18ch}
-.lp-head .lp-sub{margin:20px auto 0}
-/* Même voile que le bandeau d'accueil : la nuée passe derrière le titre
-   sans jamais décider de sa lisibilité. */
-.lp-head::before{
-  content:"";position:absolute;z-index:-1;left:50%;top:46%;transform:translate(-50%,-50%);
-  width:min(1000px,110%);height:min(560px,150%);pointer-events:none;
-  background:radial-gradient(closest-side,var(--bg) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 48%,transparent 100%);
-}
-
-/* Pastille de section, reprise du composant « feature-07 » : mono,
-   majuscules espacées, fond translucide. */
-.lp-tag{
-  display:inline-block;padding:6px 16px;border-radius:999px;
-  border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);
-  font-family:var(--mono);font-size:10px;letter-spacing:.15em;
-  text-transform:uppercase;color:var(--muted);
-}
-.lp-centre{text-align:center;max-width:720px;margin:0 auto}
-.lp-centre .lp-h2,.lp-centre .lp-lead{margin-left:auto;margin-right:auto;max-width:none}
+/* Seconde moitié d'un titre, en retrait : l'idée posée, puis retournée. */
 .lp-h2 .pale{color:var(--muted)}
 
-/* Trois constats, chacun derrière son orbe. */
-.lp-orbs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:48px}
-.lp-orb-card{
-  display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;
-  padding:42px 30px 34px;border:1px solid var(--line);border-radius:var(--r-lg);
-  background:var(--surface);overflow:hidden;
+/* Les quatre temps de l'approche : un numéro plutôt qu'une icône,
+   parce que c'est une démarche, pas un catalogue. */
+.lp-num{
+  display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  border:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--text-2);
 }
-.lp-orb{
-  position:relative;display:grid;place-items:center;
-  width:126px;height:126px;border-radius:50%;flex:none;
-  border:1px solid var(--line);background:var(--bg);
-  box-shadow:0 0 0 4px var(--surface),0 0 0 5px var(--line);
-}
-.lp-orb.tirets{border:3px dashed var(--line)}
-.lp-orb::before{
-  content:"";position:absolute;inset:-8px;border-radius:50%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--text) 10%,transparent),transparent 70%);
-  filter:blur(12px);
-}
-.lp-orb svg{
-  position:relative;z-index:1;width:46px;height:46px;
-  stroke:var(--text-2);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;
-}
-.lp-orb-card h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.02em}
-.lp-orb-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
 
-/* Les quatre temps, en file verticale : chaque étape a de la place. */
-.lp-etapes{margin-top:48px}
-.lp-etape{position:relative;display:grid;grid-template-columns:42px 1fr;gap:22px;padding-bottom:40px}
-.lp-etape:last-child{padding-bottom:0}
-.lp-etape::before{
-  content:"";position:absolute;left:20px;top:48px;bottom:0;width:1px;background:var(--line);
+/* Les six fuites : liste dense, séparée par des filets, sans cartes. */
+.lp-fuites{
+  display:grid;grid-template-columns:repeat(3,1fr);margin-top:40px;
+  border-top:1px solid var(--line);
 }
-.lp-etape:last-child::before{display:none}
-.lp-etape-num{
-  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
-  border:1px solid var(--line);background:var(--surface);color:var(--text-2);
-  font-family:var(--mono);font-size:13px;
-}
-.lp-etape h3{margin:9px 0 10px;font-size:18px;font-weight:600;letter-spacing:-.025em}
-.lp-etape p{margin:0;color:var(--text-2);font-size:14px;line-height:1.75;max-width:64ch}
+.lp-fuite{padding:26px 26px 28px 0;border-bottom:1px solid var(--line)}
+.lp-fuite:not(:nth-child(3n+1)){padding-left:26px;border-left:1px solid var(--line)}
+.lp-fuite h3{margin:0 0 8px;font-size:15.5px;font-weight:600;letter-spacing:-.015em}
+.lp-fuite p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
 
 @media (max-width:860px){
-  /* La barre passe sur deux lignes : les liens restent atteignables au doigt,
-     ce qui compte maintenant que « Notre méthode » est une page. */
+  /* La barre passe sur deux lignes : les liens restent atteignables au doigt. */
   .lp-nav{flex-wrap:wrap;row-gap:6px;padding:10px 16px}
   .lp-links{display:flex;order:3;width:100%;justify-content:center;gap:4px}
   .lp-links button{padding:7px 12px;font-size:13px}
-  .lp-head{padding:64px 20px 0}
-  .lp-orbs{grid-template-columns:1fr}
-  .lp-etape{grid-template-columns:34px 1fr;gap:16px}
-  .lp-etape::before{left:16px;top:40px}
-  .lp-etape-num{width:34px;height:34px;font-size:12px}
+  .lp-fuites{grid-template-columns:1fr}
+  .lp-fuite,.lp-fuite:not(:nth-child(3n+1)){padding:22px 0;border-left:0}
 }
 
 /* ---------- Premiers pas (première connexion d'un commercial) ---------- */
@@ -2486,7 +2416,7 @@ tr.inactif{opacity:.65}
       <span>Norya</span>
     </button>
     <nav class="lp-links">
-      <button data-lp-goto="lpServices">Nos services</button>
+      <button data-lp-goto="lpApproche">Notre approche</button>
       <button data-lp-mail>Nous écrire</button>
     </nav>
     <div class="lp-actions"><button class="lp-login" id="lpLogin">Connexion</button></div>
@@ -2495,12 +2425,13 @@ tr.inactif{opacity:.65}
   <div id="lpHome" class="lp-page">
   <section class="lp-hero">
     <div>
-      <span class="lp-kicker" data-reveal>Sites internet pour les commerces et artisans</span>
-      <h1 class="lp-title" data-reveal style="--d:120">Vos clients vous cherchent. <em>Soyez là.</em></h1>
-      <p class="lp-sub" data-reveal style="--d:240">On crée votre site et on le suit dans le temps.
-        Vous n'avez rien à gérer.</p>
+      <span class="lp-kicker" data-reveal>Pour les commerces et les artisans</span>
+      <h1 class="lp-title" data-reveal style="--d:120">Ce que vos clients ne voient pas, <em>vous le payez.</em></h1>
+      <p class="lp-sub" data-reveal style="--d:240">Une fiche incomplète, une image qui date, des informations
+        qui se contredisent : chaque détail envoie un client chez le concurrent. On repère ce qui vous freine,
+        on le corrige, et vous restez sur votre métier.</p>
       <div class="lp-cta" data-reveal style="--d:360">
-        <button class="ihb lp-solid" data-lp-goto="lpServices"><span class="ihb-label">Nos services</span><span class="ihb-fly"><span>Nos services</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+        <button class="ihb lp-solid" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         <button class="ihb ihb-ghost" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
       </div>
     </div>
@@ -2510,109 +2441,44 @@ tr.inactif{opacity:.65}
     </div>
   </section>
 
-  <section class="lp-section" id="lpServices">
-    <span class="lp-eyebrow" data-reveal>Nos services</span>
-    <h2 class="lp-h2" data-reveal style="--d:80">Ce qu'on fait pour vous.</h2>
-    <p class="lp-lead" data-reveal style="--d:160">Restauration, artisanat et bâtiment, beauté, santé,
-      commerce de quartier : un site qui vous ressemble, et quelqu'un pour s'en occuper.</p>
+  <section class="lp-section" id="lpApproche">
+    <span class="lp-eyebrow" data-reveal>Notre approche</span>
+    <h2 class="lp-h2" data-reveal style="--d:80">On ne vous vend pas un site. <span class="pale">On corrige un manque à gagner.</span></h2>
+    <p class="lp-lead" data-reveal style="--d:160">Notre intervention n'est pas une dépense, c'est un investissement.
+      On la traite comme tel : chaque décision part d'une seule question, ce qu'elle vous rapporte.</p>
     <div class="lp-grid">
-      <article class="lp-card" data-reveal style="--d:0"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="14" rx="2"/><path d="M2.5 8.5h19M8 21h8"/></svg><h3>Un site à votre image</h3><p>On part de votre métier, pas d'un modèle tout prêt. Vos photos, vos mots.</p></article>
-      <article class="lp-card" data-reveal style="--d:70"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><h3>Pensé pour le téléphone</h3><p>Vos clients vous regardent depuis leur mobile, souvent debout dans la rue. C'est cet écran qu'on soigne en premier.</p></article>
-      <article class="lp-card" data-reveal style="--d:140"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><h3>Trouvable dans votre ville</h3><p>On s'occupe de votre fiche Google et des pages qui vont avec, pour que la recherche du quartier tombe sur vous.</p></article>
-      <article class="lp-card" data-reveal style="--d:210"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5V9h-5.5"/></svg><h3>On s'occupe du reste</h3><p>Nom de domaine, hébergement, sauvegardes. Un horaire qui change ? Vous nous écrivez, on corrige.</p></article>
+      <article class="lp-card" data-reveal style="--d:0"><span class="lp-num">01</span><h3>On localise le problème</h3><p>Avant de proposer quoi que ce soit, on regarde ce que voit votre client : votre fiche Google, votre site, vos réseaux, et la cohérence entre les trois. Vous savez exactement où vous perdez des contacts.</p></article>
+      <article class="lp-card" data-reveal style="--d:70"><span class="lp-num">02</span><h3>On le traite, simplement</h3><p>Une solution claire, taillée pour ce qu'on a trouvé. Pas de jargon, pas d'options en trop : vous savez ce qu'on fait, pourquoi, et ce que ça change pour vous.</p></article>
+      <article class="lp-card" data-reveal style="--d:140"><span class="lp-num">03</span><h3>Vous en voyez l'effet</h3><p>Une image qui inspire confiance avant même le premier appel. C'est à ça qu'on mesure notre travail : des clients qui vous choisissent, pas une case cochée.</p></article>
+      <article class="lp-card" data-reveal style="--d:210"><span class="lp-num">04</span><h3>Vous gardez la tête à votre métier</h3><p>Un seul interlocuteur, qui connaît votre dossier et reste joignable. Une information change ? Vous nous écrivez, c'est réglé.</p></article>
     </div>
-    <button class="lp-more" data-lp-page="methode" data-reveal>Notre méthode, étape par étape<svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+  </section>
+
+  <section class="lp-section" id="lpDiagnostic" style="padding-top:0">
+    <span class="lp-eyebrow" data-reveal>Ce qu'on repère</span>
+    <h2 class="lp-h2" data-reveal style="--d:80">Six fuites qui coûtent des clients <span class="pale">sans faire de bruit.</span></h2>
+    <p class="lp-lead" data-reveal style="--d:160">Elles ne se voient pas de l'intérieur. Vos clients, eux,
+      les voient tout de suite, et ils ne vous le disent pas : ils vont ailleurs.</p>
+    <div class="lp-fuites">
+      <div class="lp-fuite" data-reveal style="--d:0"><h3>Une image qui fait amateur</h3><p>Logo flou, photos sombres, mise en page datée : le client doute de votre sérieux avant même de vous appeler.</p></div>
+      <div class="lp-fuite" data-reveal style="--d:60"><h3>Une fiche Google incomplète</h3><p>Pas d'horaires, pas de photos, un numéro qui ne répond plus. C'est souvent la première chose qu'on voit de vous.</p></div>
+      <div class="lp-fuite" data-reveal style="--d:120"><h3>Des informations qui se contredisent</h3><p>Deux adresses, deux numéros, des horaires différents selon l'endroit : la confiance s'arrête là.</p></div>
+      <div class="lp-fuite" data-reveal style="--d:0"><h3>Rien qui montre votre travail</h3><p>Pas de réalisations, pas d'avis mis en avant. Le client ne peut pas juger, alors il choisit celui qui montre.</p></div>
+      <div class="lp-fuite" data-reveal style="--d:60"><h3>Un site lent ou dépassé</h3><p>Il s'affiche mal sur téléphone ou met trop de temps à charger. Le client n'attend pas : il revient en arrière.</p></div>
+      <div class="lp-fuite" data-reveal style="--d:120"><h3>Une absence sur les réseaux</h3><p>Une page vide, ou abandonnée depuis des mois, laisse penser que l'entreprise n'existe plus.</p></div>
+    </div>
   </section>
 
   <div class="lp-band">
     <div class="lp-band-in" data-reveal>
       <div>
-        <h3>Parlons de votre projet.</h3>
-        <p>Votre activité et votre ville suffisent. On vous rappelle, sans engagement.</p>
+        <h3>Vous êtes entre de bonnes mains.</h3>
+        <p>Dites-nous votre activité et votre ville. On regarde ce que voient vos clients et on vous dit
+          franchement ce qui vous freine. Sans engagement, sans jargon.</p>
       </div>
       <div class="lp-cta"><button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
     </div>
   </div>
-
-  <div class="lp-band" id="lpEquipe">
-    <div class="lp-band-in discret" data-reveal>
-      <div>
-        <h3>Vous connaissez votre ville ?</h3>
-        <p>Norya travaille avec des commerciaux indépendants qui vont voir les entreprises de leur
-          secteur. Vous présentez le service, on fabrique les sites.</p>
-      </div>
-      <div class="lp-cta"><button class="ihb ihb-ghost" id="lpSignup"><span class="ihb-label">Devenir commercial</span><span class="ihb-fly"><span>Devenir commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
-    </div>
-  </div>
-
-  </div>
-
-  <div id="lpMethodePage" class="lp-page hidden">
-    <div class="lp-head">
-      <span class="lp-tag" data-reveal>Notre méthode</span>
-      <h1 class="lp-title" data-reveal style="--d:100">Comment on travaille.</h1>
-      <p class="lp-sub" data-reveal style="--d:200">Quatre temps, la même personne du début à la fin,
-        et rien qui parte en ligne sans votre accord.</p>
-    </div>
-
-    <section class="lp-section">
-      <div class="lp-centre">
-        <span class="lp-tag" data-reveal>Le point de départ</span>
-        <h2 class="lp-h2" data-reveal style="--d:80">Ce qu'on entend le plus souvent
-          <span class="pale">quand on pousse la porte</span></h2>
-      </div>
-      <div class="lp-orbs">
-      <article class="lp-orb-card" data-reveal style="--d:0">
-        <div class="lp-orb tirets"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/><path d="m4 4 16 16"/></svg></div>
-        <div><h3>On ne vous trouve pas</h3><p>Quelqu'un cherche votre métier dans votre ville. Il tombe sur une fiche incomplète, un numéro qui ne répond plus, ou rien du tout. Il appelle le voisin.</p></div>
-      </article>
-      <article class="lp-orb-card" data-reveal style="--d:100">
-        <div class="lp-orb "><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v4.5"/><path d="M12 16h.01"/></svg></div>
-        <div><h3>Le site a dix ans</h3><p>Il existe, mais il s'affiche de travers sur un téléphone, les horaires sont faux depuis deux étés et la moitié des photos ont disparu.</p></div>
-      </article>
-      <article class="lp-orb-card" data-reveal style="--d:200">
-        <div class="lp-orb "><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-13.4 6.9"/><path d="M3.5 12a8.5 8.5 0 0 1 13.4-6.9"/><path d="m4 4 16 16"/></svg></div>
-        <div><h3>Personne pour s'en occuper</h3><p>Celui qui l'avait fait n'a plus le temps. Vous ne savez pas où se modifie quoi, et vous n'avez pas envie d'apprendre.</p></div>
-      </article>
-      </div>
-    </section>
-
-    <section class="lp-section" style="padding-top:0">
-      <span class="lp-eyebrow" data-reveal>Les quatre temps</span>
-      <h2 class="lp-h2" data-reveal style="--d:80">De la première visite au site qui vit.</h2>
-      <div class="lp-etapes">
-      <article class="lp-etape" data-reveal style="--d:0">
-        <div class="lp-etape-num">01</div>
-        <div><h3>On vient vous voir</h3><p>Un commercial Norya passe vous voir, ou vous appelle si c'est plus pratique. Il regarde ce que vous faites, à qui vous vendez, ce que vos clients vous demandent au téléphone. C'est cette conversation qui décide des pages du site, pas un catalogue de modèles. Comptez une heure, pas davantage.</p></div>
-      </article>
-      <article class="lp-etape" data-reveal style="--d:60">
-        <div class="lp-etape-num">02</div>
-        <div><h3>On prépare une maquette</h3><p>On écrit les textes, on choisit les couleurs, on place vos photos. Si vous n'en avez pas de bonnes, on vous dit lesquelles prendre et comment les faire. Vous recevez le site à regarder avant qu'il n'existe publiquement, et vous demandez des changements autant de fois qu'il faut. Tant que ça ne vous ressemble pas, rien ne part en ligne.</p></div>
-      </article>
-      <article class="lp-etape" data-reveal style="--d:120">
-        <div class="lp-etape-num">03</div>
-        <div><h3>On met en ligne</h3><p>On réserve votre adresse, on installe le site, on branche le certificat de sécurité et les sauvegardes. On remplit aussi votre fiche Google, celle qui s'affiche sur le côté quand on cherche votre nom, avec vos horaires et votre téléphone. Le jour de la mise en ligne, tout est revérifié depuis un téléphone, pas seulement depuis un ordinateur.</p></div>
-      </article>
-      <article class="lp-etape" data-reveal style="--d:180">
-        <div class="lp-etape-num">04</div>
-        <div><h3>On reste joignable</h3><p>Vos horaires changent pour l'été, vous ajoutez une prestation, une photo ne vous plaît plus : vous écrivez, on corrige. C'est la même personne qu'au premier jour. Le site suit votre activité au lieu de vieillir dans son coin.</p></div>
-      </article>
-      </div>
-    </section>
-
-    <div class="lp-band">
-      <div class="lp-band-in" data-reveal>
-        <div>
-          <h3>Ce qu'on vous demande.</h3>
-          <p>Une heure pour le premier échange, vos photos si vous en avez, et un avis franc
-            sur la maquette. Le reste, c'est notre travail.</p>
-        </div>
-        <div class="lp-cta">
-          <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-          <button class="ihb ihb-ghost" data-lp-goto="lpServices"><span class="ihb-label">Voir nos services</span><span class="ihb-fly"><span>Voir nos services</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <div id="landingFooter"></div>
@@ -6054,8 +5920,8 @@ function contactModal(){
   const m = modal({
     title: "Nous écrire",
     body: `
-      <p class="cm-intro">Dites-nous qui vous êtes et ce que vous cherchez.
-        Le message arrive directement chez nous, et la réponse part sur votre e-mail.</p>
+      <p class="cm-intro">Votre activité et votre ville suffisent pour commencer. On regarde ce que
+        voient vos clients, et on vous répond par e-mail avec un avis clair.</p>
       <div class="alert err hidden" id="cmErr" role="alert" aria-live="polite"></div>
       <div class="grid2">
         <div class="field"><label for="cmNom">Votre nom</label>
@@ -6071,7 +5937,7 @@ function contactModal(){
       </div>
       <div class="field"><label for="cmMsg">Votre message</label>
         <textarea class="textarea" id="cmMsg" rows="5"
-          placeholder="Votre activité, ce que vous avez déjà en ligne, ce que vous aimeriez."></textarea></div>
+          placeholder="Votre activité, ce que vous avez déjà en ligne, ce qui vous semble freiner vos clients."></textarea></div>
       <input type="file" id="cmFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/heic,application/pdf">
       <div class="cm-joint">
         <button class="ihb ihb-ghost ihb-mini" type="button" id="cmAttach"><span class="ihb-label">Ajouter une pièce jointe</span><span class="ihb-fly"><span>Ajouter une pièce jointe</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -6183,23 +6049,8 @@ function showLanding(){
   const lp = $("#landing");
   lp.classList.remove("hidden");
   if (!lp.dataset.wired){ wireLanding(lp); lp.dataset.wired = "1"; }
-  showLandingPage(location.hash === "#methode" ? "methode" : "accueil");
   HeroShader.refresh();
   if (location.hash === "#connexion")
-    history.replaceState(null, "", location.pathname + location.search);
-}
-
-/* Deux pages sur la vitrine : l'accueil et la méthode. Pas de rechargement,
-   mais une adresse à part (#methode) pour que le lien se partage et que les
-   flèches du navigateur fonctionnent. */
-function showLandingPage(nom){
-  const methode = nom === "methode";
-  $("#lpHome").classList.toggle("hidden", methode);
-  $("#lpMethodePage").classList.toggle("hidden", !methode);
-  document.querySelectorAll(".lp-links [data-lp-page]").forEach(b =>
-    b.classList.toggle("on", b.dataset.lpPage === nom));
-  $("#landing").scrollTop = 0;
-  if (!methode && location.hash === "#methode")
     history.replaceState(null, "", location.pathname + location.search);
 }
 
@@ -6212,20 +6063,9 @@ function wireLanding(lp){
     el.onclick = () => legalPage(el.dataset.legal, true));
   mountFooter($("#landingFooter .site-footer"));
 
-  /* Une ancre ramène toujours à l'accueil d'abord : sinon le défilement
-     viserait une section masquée. */
-  lp.querySelectorAll("[data-lp-goto]").forEach(el => el.onclick = () => {
-    showLandingPage("accueil");
-    $("#" + el.dataset.lpGoto)?.scrollIntoView({ behavior:"smooth", block:"start" });
-  });
-  lp.querySelectorAll("[data-lp-page]").forEach(el => el.onclick = () => {
-    location.hash = "#" + el.dataset.lpPage;
-    showLandingPage(el.dataset.lpPage);
-  });
-  lp.querySelector("[data-lp-top]").onclick = () => {
-    showLandingPage("accueil");
-    lp.scrollTo({ top:0, behavior:"smooth" });
-  };
+  lp.querySelectorAll("[data-lp-goto]").forEach(el => el.onclick = () =>
+    $("#" + el.dataset.lpGoto)?.scrollIntoView({ behavior:"smooth", block:"start" }));
+  lp.querySelector("[data-lp-top]").onclick = () => lp.scrollTo({ top:0, behavior:"smooth" });
 
   $("#lpLogin").onclick = () => { location.hash = "#connexion"; showLoginScreen(); };
   lp.querySelectorAll("[data-lp-mail]").forEach(el => el.onclick = () => contactModal());
@@ -6236,7 +6076,6 @@ function wireLanding(lp){
     c.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
     c.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
   }, { passive:true }));
-  $("#lpSignup").onclick = () => openSignupFlow("landing");
   wireSignupFlow();
 
   /* La barre se pose sur un fond opaque dès que la page défile. */
@@ -7755,7 +7594,7 @@ function siteFooter(publique){
   <footer class="site-footer">
     <div class="sf-logo"><div class="mark">N</div><span>Norya</span></div>
     <p class="sf-tagline">${publique
-      ? "Norya fabrique et entretient les sites internet des commerces et des indépendants."
+      ? "Norya repère ce qui fait perdre des clients aux commerces et aux artisans, et le corrige. Une solution simple, un seul interlocuteur."
       : "Norya centralise la prospection, les ventes et le suivi client de votre équipe commerciale dans une seule interface."}</p>
 
     <nav class="sf-nav">${liens}</nav>
@@ -7775,8 +7614,13 @@ const LEGAL_PAGES = {
   faq: { title:"FAQ", bodyPublic:`
     <div class="legal-block">
       <h4>Qu'est-ce que vous faites exactement ?</h4>
-      <p>On crée le site internet de votre entreprise, on le met en ligne et on s'en occupe
-         ensuite. Vous n'avez aucun logiciel à installer ni réglage technique à faire.</p>
+      <p>On repère ce qui fait perdre des clients à votre entreprise en ligne (image, fiche
+         Google, site, réseaux) et on le corrige. Vous n'avez rien à installer ni à apprendre :
+         on s'occupe de tout, et on reste joignable ensuite.</p>
+      <h4>Pourquoi parler d'investissement ?</h4>
+      <p>Parce qu'un client qui ne vous trouve pas, ou qui doute en voyant votre image, part
+         chez un concurrent. Notre intervention sert à récupérer ce manque à gagner : c'est sur
+         cet effet qu'elle doit être jugée, pas sur le nombre de pages livrées.</p>
       <h4>Je n'ai ni photos ni textes. C'est bloquant ?</h4>
       <p>Non. On écrit les textes à partir de ce que vous nous racontez de votre métier, et on
          vous dit quelles photos prendre et comment. Vous relisez tout avant la mise en ligne.</p>
@@ -7790,10 +7634,10 @@ const LEGAL_PAGES = {
       <p>Cela dépend surtout de la vitesse à laquelle on récupère vos photos et vos retours sur
          la maquette. Le délai vous est annoncé au premier échange, pas une fois le projet lancé.</p>
       <h4>Et le prix ?</h4>
-      <p>Il dépend de ce que le site doit contenir. Il vous est donné lors du premier échange,
-         clairement et avant tout engagement de votre part.</p>
+      <p>Il dépend de ce qu'on a repéré et de ce qu'il faut corriger. Il vous est donné lors du
+         premier échange, clairement et avant tout engagement de votre part.</p>
       <h4>Comment vous joindre ?</h4>
-      <p>Par le bouton « Nous écrire » en bas de cette page, ou directement à
+      <p>Par le bouton « Nous écrire » de la page d'accueil, ou directement à
          <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
     </div>`, body:`
     <div class="legal-block">
@@ -7819,14 +7663,14 @@ const LEGAL_PAGES = {
 
   apropos: { title:"À propos", bodyPublic:`
     <div class="legal-block">
-      <p>Norya crée et entretient les sites internet des commerces, des artisans et des
-         indépendants. Un commercial vient vous voir, comprend votre métier, et l'équipe
-         fabrique le site qui va avec. Ensuite, on reste joignable.</p>
+      <p>Norya aide les commerces, les artisans et les indépendants à ne plus perdre de clients
+         à cause de leur image en ligne. On repère ce qui les freine, on le corrige, et on reste
+         à leurs côtés ensuite.</p>
       <h4>Ce qu'on cherche à faire</h4>
-      <p>Qu'une entreprise de quartier ait un site aussi net que celui d'une grande enseigne,
-         sans avoir à s'en occuper ni à apprendre quoi que ce soit.</p>
+      <p>Que ce que vous investissez chez nous se retrouve dans votre activité. Une solution
+         simple à comprendre, un seul interlocuteur, et un résultat que vous pouvez constater.</p>
       <h4>Nous contacter</h4>
-      <p>Pour une question, un devis ou simplement un avis sur ce que vous avez déjà en ligne,
+      <p>Pour une question, un devis ou un premier avis sur ce que vos clients voient de vous,
          écrivez-nous à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
     </div>`, body:`
     <div class="legal-block">
