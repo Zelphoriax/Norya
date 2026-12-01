@@ -1866,16 +1866,10 @@ img,svg,video{max-width:100%}
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;
   padding:20px 30px 60px;
 }
-.lp-kicker{
-  display:inline-flex;align-items:center;gap:9px;padding:6px 14px;border-radius:999px;
-  border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 60%,transparent);
-  font-size:12.5px;color:var(--text-2);
-}
-.lp-kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .lp-title{
   font-family:"Instrument Serif",Georgia,"Times New Roman",serif;
   font-weight:400;font-size:clamp(40px,6.4vw,82px);line-height:1.02;
-  letter-spacing:-.02em;margin:24px 0 0;max-width:13ch;
+  letter-spacing:-.02em;margin:0;max-width:13ch;
 }
 .lp-title em{font-style:italic;color:var(--muted)}
 .lp-sub{
@@ -2032,23 +2026,6 @@ img,svg,video{max-width:100%}
   border:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--text-2);
 }
 
-/* Les six fuites : liste dense, séparée par des filets, sans cartes. */
-.lp-fuites{
-  display:grid;grid-template-columns:repeat(3,1fr);margin-top:40px;
-  border-top:1px solid var(--line);
-}
-.lp-fuite{padding:26px 26px 28px 0;border-bottom:1px solid var(--line)}
-.lp-fuite:not(:nth-child(3n+1)){padding-left:26px;border-left:1px solid var(--line)}
-.lp-fuite h3{margin:0 0 8px;font-size:15.5px;font-weight:600;letter-spacing:-.015em}
-.lp-fuite p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
-
-@media (max-width:860px){
-  /* La barre passe sur deux lignes : les liens restent atteignables au doigt. */
-  .lp-nav{flex-wrap:wrap;row-gap:6px;padding:10px 16px}
-  .lp-links{display:flex;order:3;width:100%;justify-content:center;gap:4px}
-  .lp-links button{padding:7px 12px;font-size:13px}
-  .lp-fuites{grid-template-columns:1fr}
-  .lp-fuite,.lp-fuite:not(:nth-child(3n+1)){padding:22px 0;border-left:0}
 }
 
 /* ---------- Premiers pas (première connexion d'un commercial) ---------- */
@@ -2425,11 +2402,9 @@ tr.inactif{opacity:.65}
   <div id="lpHome" class="lp-page">
   <section class="lp-hero">
     <div>
-      <span class="lp-kicker" data-reveal>Pour les commerces et les artisans</span>
-      <h1 class="lp-title" data-reveal style="--d:120">Ce que vos clients ne voient pas, <em>vous le payez.</em></h1>
-      <p class="lp-sub" data-reveal style="--d:240">Une fiche incomplète, une image qui date, des informations
-        qui se contredisent : chaque détail envoie un client chez le concurrent. On repère ce qui vous freine,
-        on le corrige, et vous restez sur votre métier.</p>
+      <h1 class="lp-title" data-reveal>Ce que vos clients ne voient pas, <em>vous le payez.</em></h1>
+      <p class="lp-sub" data-reveal style="--d:240">Chaque jour, des clients vous échappent sans que vous
+        le voyiez. On trouve pourquoi, et on le corrige.</p>
       <div class="lp-cta" data-reveal style="--d:360">
         <button class="ihb lp-solid" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         <button class="ihb ihb-ghost" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -2444,37 +2419,25 @@ tr.inactif{opacity:.65}
   <section class="lp-section" id="lpApproche">
     <span class="lp-eyebrow" data-reveal>Notre approche</span>
     <h2 class="lp-h2" data-reveal style="--d:80">On ne vous vend pas un site. <span class="pale">On corrige un manque à gagner.</span></h2>
-    <p class="lp-lead" data-reveal style="--d:160">Notre intervention n'est pas une dépense, c'est un investissement.
-      On la traite comme tel : chaque décision part d'une seule question, ce qu'elle vous rapporte.</p>
+    <p class="lp-lead" data-reveal style="--d:160">Notre intervention n'est pas une dépense, c'est un investissement.</p>
     <div class="lp-grid">
-      <article class="lp-card" data-reveal style="--d:0"><span class="lp-num">01</span><h3>On localise le problème</h3><p>Avant de proposer quoi que ce soit, on regarde ce que voit votre client : votre fiche Google, votre site, vos réseaux, et la cohérence entre les trois. Vous savez exactement où vous perdez des contacts.</p></article>
-      <article class="lp-card" data-reveal style="--d:70"><span class="lp-num">02</span><h3>On le traite, simplement</h3><p>Une solution claire, taillée pour ce qu'on a trouvé. Pas de jargon, pas d'options en trop : vous savez ce qu'on fait, pourquoi, et ce que ça change pour vous.</p></article>
+      <article class="lp-card" data-reveal style="--d:0"><span class="lp-num">01</span><h3>On localise le problème</h3><p>On regarde ce que voit votre client, et on vous montre où vous perdez des contacts.</p></article>
+      <article class="lp-card" data-reveal style="--d:70"><span class="lp-num">02</span><h3>On le traite, simplement</h3><p>Une solution claire, sans jargon. Vous savez ce qu'on fait, et pourquoi.</p></article>
       <article class="lp-card" data-reveal style="--d:140"><span class="lp-num">03</span><h3>Vous en voyez l'effet</h3><p>Une image qui inspire confiance avant même le premier appel. C'est à ça qu'on mesure notre travail : des clients qui vous choisissent, pas une case cochée.</p></article>
-      <article class="lp-card" data-reveal style="--d:210"><span class="lp-num">04</span><h3>Vous gardez la tête à votre métier</h3><p>Un seul interlocuteur, qui connaît votre dossier et reste joignable. Une information change ? Vous nous écrivez, c'est réglé.</p></article>
+      <article class="lp-card" data-reveal style="--d:210"><span class="lp-num">04</span><h3>Vous gardez la tête à votre métier</h3><p>Un seul interlocuteur, toujours joignable. Une information change ? C'est réglé.</p></article>
     </div>
   </section>
 
   <section class="lp-section" id="lpDiagnostic" style="padding-top:0">
     <span class="lp-eyebrow" data-reveal>Ce qu'on repère</span>
     <h2 class="lp-h2" data-reveal style="--d:80">Six fuites qui coûtent des clients <span class="pale">sans faire de bruit.</span></h2>
-    <p class="lp-lead" data-reveal style="--d:160">Elles ne se voient pas de l'intérieur. Vos clients, eux,
-      les voient tout de suite, et ils ne vous le disent pas : ils vont ailleurs.</p>
-    <div class="lp-fuites">
-      <div class="lp-fuite" data-reveal style="--d:0"><h3>Une image qui fait amateur</h3><p>Logo flou, photos sombres, mise en page datée : le client doute de votre sérieux avant même de vous appeler.</p></div>
-      <div class="lp-fuite" data-reveal style="--d:60"><h3>Une fiche Google incomplète</h3><p>Pas d'horaires, pas de photos, un numéro qui ne répond plus. C'est souvent la première chose qu'on voit de vous.</p></div>
-      <div class="lp-fuite" data-reveal style="--d:120"><h3>Des informations qui se contredisent</h3><p>Deux adresses, deux numéros, des horaires différents selon l'endroit : la confiance s'arrête là.</p></div>
-      <div class="lp-fuite" data-reveal style="--d:0"><h3>Rien qui montre votre travail</h3><p>Pas de réalisations, pas d'avis mis en avant. Le client ne peut pas juger, alors il choisit celui qui montre.</p></div>
-      <div class="lp-fuite" data-reveal style="--d:60"><h3>Un site lent ou dépassé</h3><p>Il s'affiche mal sur téléphone ou met trop de temps à charger. Le client n'attend pas : il revient en arrière.</p></div>
-      <div class="lp-fuite" data-reveal style="--d:120"><h3>Une absence sur les réseaux</h3><p>Une page vide, ou abandonnée depuis des mois, laisse penser que l'entreprise n'existe plus.</p></div>
-    </div>
   </section>
 
   <div class="lp-band">
     <div class="lp-band-in" data-reveal>
       <div>
         <h3>Vous êtes entre de bonnes mains.</h3>
-        <p>Dites-nous votre activité et votre ville. On regarde ce que voient vos clients et on vous dit
-          franchement ce qui vous freine. Sans engagement, sans jargon.</p>
+        <p>Dites-nous votre activité. On vous dit franchement ce qui vous freine, sans engagement.</p>
       </div>
       <div class="lp-cta"><button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
     </div>
@@ -5920,8 +5883,7 @@ function contactModal(){
   const m = modal({
     title: "Nous écrire",
     body: `
-      <p class="cm-intro">Votre activité et votre ville suffisent pour commencer. On regarde ce que
-        voient vos clients, et on vous répond par e-mail avec un avis clair.</p>
+      <p class="cm-intro">Votre activité et votre ville suffisent. On vous répond par e-mail.</p>
       <div class="alert err hidden" id="cmErr" role="alert" aria-live="polite"></div>
       <div class="grid2">
         <div class="field"><label for="cmNom">Votre nom</label>
@@ -7594,7 +7556,7 @@ function siteFooter(publique){
   <footer class="site-footer">
     <div class="sf-logo"><div class="mark">N</div><span>Norya</span></div>
     <p class="sf-tagline">${publique
-      ? "Norya repère ce qui fait perdre des clients aux commerces et aux artisans, et le corrige. Une solution simple, un seul interlocuteur."
+      ? "Vous perdez des clients sans le savoir. Norya trouve pourquoi et le corrige. Une solution simple, un seul interlocuteur."
       : "Norya centralise la prospection, les ventes et le suivi client de votre équipe commerciale dans une seule interface."}</p>
 
     <nav class="sf-nav">${liens}</nav>
@@ -7663,9 +7625,8 @@ const LEGAL_PAGES = {
 
   apropos: { title:"À propos", bodyPublic:`
     <div class="legal-block">
-      <p>Norya aide les commerces, les artisans et les indépendants à ne plus perdre de clients
-         à cause de leur image en ligne. On repère ce qui les freine, on le corrige, et on reste
-         à leurs côtés ensuite.</p>
+      <p>Norya aide les entreprises à ne plus perdre de clients à cause de leur image en ligne.
+         On trouve ce qui les freine, on le corrige, et on reste à leurs côtés.</p>
       <h4>Ce qu'on cherche à faire</h4>
       <p>Que ce que vous investissez chez nous se retrouve dans votre activité. Une solution
          simple à comprendre, un seul interlocuteur, et un résultat que vous pouvez constater.</p>
