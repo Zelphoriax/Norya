@@ -5541,8 +5541,8 @@ function motDePasseOublie(prerempli){
       envoi = false;
       libelles.forEach(s => s.textContent = "Envoyer le lien");
       err.textContent = /rate|429|limit/i.test(e.message || "")
-        ? "Trop de demandes en peu de temps. Réessayez dans une heure, ou écrivez à nova.contact352@gmail.com."
-        : "L'envoi n'a pas abouti. Réessayez, ou écrivez à nova.contact352@gmail.com.";
+        ? "Trop de demandes en peu de temps. Réessayez dans une heure, ou écrivez à contact.noryalead@gmail.com."
+        : "L'envoi n'a pas abouti. Réessayez, ou écrivez à contact.noryalead@gmail.com.";
       err.classList.remove("hidden");
     }
   };
@@ -6190,7 +6190,7 @@ function contactModal(){
     } catch (ex){
       envoiEnCours = false;
       libelles.forEach(s => s.textContent = "Envoyer");
-      echec("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez à nova.contact352@gmail.com.");
+      echec("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez à contact.noryalead@gmail.com.");
     }
   };
 }
@@ -6319,7 +6319,7 @@ function showCompteInactif(){
     <p>Votre compte existe, mais Norya ne vous est pas encore ouvert.<br>
       Si vous venez de déposer votre dossier, il est en cours d'examen : reconnectez-vous
       un peu plus tard. Si vous étiez déjà commercial, écrivez à
-      <a href="mailto:nova.contact352@gmail.com" style="color:var(--accent)">nova.contact352@gmail.com</a>.</p>
+      <a href="mailto:contact.noryalead@gmail.com" style="color:var(--accent)">contact.noryalead@gmail.com</a>.</p>
     <button class="ihb" id="inactifOut"><span class="ihb-label">Se déconnecter</span><span class="ihb-fly"><span>Se déconnecter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
   </div>`;
   document.body.appendChild(box);
@@ -7811,9 +7811,9 @@ function siteFooter(publique){
 
     <nav class="sf-nav">${liens}</nav>
 
-    <a class="sf-contact" href="mailto:nova.contact352@gmail.com">
+    <a class="sf-contact" href="mailto:contact.noryalead@gmail.com">
       <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg>
-      nova.contact352@gmail.com
+      contact.noryalead@gmail.com
     </a>
 
     <div class="sf-copy">© 2026 Norya SAS. Tous droits réservés.</div>
@@ -7850,7 +7850,7 @@ const LEGAL_PAGES = {
          premier échange, clairement et avant tout engagement de votre part.</p>
       <h4>Comment vous joindre ?</h4>
       <p>Par le bouton « Nous contacter » de la page d'accueil, ou directement à
-         <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
     </div>`, body:`
     <div class="legal-block">
       <h4>Qui peut utiliser Norya ?</h4>
@@ -7869,7 +7869,7 @@ const LEGAL_PAGES = {
       <p>La fiche passe au statut client et la commission associée reste en attente
          jusqu'à ce qu'un administrateur vérifie et valide la vente.</p>
       <h4>Comment obtenir de l'aide supplémentaire ?</h4>
-      <p>Vous pouvez nous écrire à tout moment à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>,
+      <p>Vous pouvez nous écrire à tout moment à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>,
          ou consulter la rubrique « Aide » pour les questions d'utilisation courantes.</p>
     </div>` },
 
@@ -7882,7 +7882,7 @@ const LEGAL_PAGES = {
          simple à comprendre, un seul interlocuteur, et un résultat que vous pouvez constater.</p>
       <h4>Nous contacter</h4>
       <p>Pour une question, un devis ou un premier avis sur ce que vos clients voient de vous,
-         écrivez-nous à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         écrivez-nous à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
     </div>`, body:`
     <div class="legal-block">
       <p>Norya est une plateforme de gestion commerciale qui réunit, dans une seule
@@ -7896,7 +7896,7 @@ const LEGAL_PAGES = {
          des ventes et des objectifs, dans un environnement simple et cohérent.</p>
       <h4>Nous contacter</h4>
       <p>Pour toute question sur Norya, son fonctionnement ou son utilisation au sein
-         de votre entreprise, écrivez-nous à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         de votre entreprise, écrivez-nous à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
     </div>` },
 
   mentions: { title:"Mentions légales", body:`
@@ -7904,7 +7904,7 @@ const LEGAL_PAGES = {
       <h4>Éditeur du service</h4>
       <p>Norya est édité et exploité par la société Norya SAS. Pour toute demande
          d'information relative à l'éditeur du service, vous pouvez nous contacter à
-         l'adresse <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         l'adresse <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
       <h4>Hébergement</h4>
       <p>Le site est diffusé par Cloudflare, Inc., 101 Townsend Street, San Francisco,
          CA 94107, États-Unis. Les données de l'application sont hébergées par Supabase,
@@ -7918,13 +7918,13 @@ const LEGAL_PAGES = {
       <h4>Signalement d'un contenu ou d'un dysfonctionnement</h4>
       <p>Pour signaler un contenu illicite, un dysfonctionnement ou toute question
          relative aux présentes mentions, contactez-nous à
-         <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
     </div>` },
 
   confidentialite: { title:"Politique de confidentialité", body:`
     <div class="legal-block">
       <h4>Responsable du traitement</h4>
-      <p>Norya SAS, joignable à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>. Toute question sur vos données, y compris
+      <p>Norya SAS, joignable à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>. Toute question sur vos données, y compris
          l'exercice de vos droits, passe par cette adresse.</p>
 
       <h4>Ce que nous collectons, et pourquoi</h4>
@@ -7977,7 +7977,7 @@ const LEGAL_PAGES = {
       <h4>Vos droits</h4>
       <p>Vous pouvez accéder à vos données, les faire rectifier ou effacer, en limiter
          l'usage, vous opposer à leur traitement et les récupérer dans un format lisible.
-         Écrivez à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a> : nous répondons sous un mois. Si notre réponse ne vous satisfait
+         Écrivez à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a> : nous répondons sous un mois. Si notre réponse ne vous satisfait
          pas, vous pouvez saisir la CNIL (<a href="https://www.cnil.fr/fr/plaintes"
          target="_blank" rel="noopener noreferrer">cnil.fr/plaintes</a>).</p>
 
@@ -7997,7 +7997,7 @@ const LEGAL_PAGES = {
          responsable de la confidentialité de ses identifiants et de toute activité
          réalisée depuis son compte. Toute perte, vol ou usage non autorisé d'un
          compte doit être signalé sans délai à
-         <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
       <h4>Usage autorisé</h4>
       <p>Le service est destiné à un usage professionnel dans le cadre de l'activité
          commerciale de l'entreprise cliente. L'utilisateur s'engage à ne pas détourner
@@ -8047,7 +8047,7 @@ const LEGAL_PAGES = {
       <p>Vous pouvez joindre une photo ou un PDF, jusqu'à 5 Mo : une capture de votre site
          actuel, votre logo, une photo de votre devanture. Cela nous fait gagner un échange.</p>
       <h4>Vous n'avez pas eu de réponse ?</h4>
-      <p>Regardez dans vos indésirables : le message part de <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.
+      <p>Regardez dans vos indésirables : le message part de <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.
          Sinon réécrivez-nous en indiquant votre ville, on retrouve votre demande.</p>
       <h4>Vous êtes commercial Norya ?</h4>
       <p>Le bouton « Connexion », en haut à droite, ouvre votre espace de travail. Pour rejoindre
@@ -8065,7 +8065,7 @@ const LEGAL_PAGES = {
          localisation sur la carte.</p>
       <h4>Une question ?</h4>
       <p>Passez par la messagerie interne : toute l'équipe la reçoit. Vous pouvez
-         également nous écrire à <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
+         également nous écrire à <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.</p>
     </div>` }
 };
 
@@ -8616,7 +8616,7 @@ function diagnosticStripe(message){
 
   return { grave:true, html:
     `<b>La connexion n'a pas abouti.</b><br>${esc(m)}<br>
-     Réessayez, ou écrivez à <a href="mailto:nova.contact352@gmail.com" style="color:var(--accent)">nova.contact352@gmail.com</a>
+     Réessayez, ou écrivez à <a href="mailto:contact.noryalead@gmail.com" style="color:var(--accent)">contact.noryalead@gmail.com</a>
      en indiquant ce message.` };
 }
 
@@ -8646,7 +8646,7 @@ function aideStripe(){
       <div class="section-label">Le bouton ne mène nulle part ?</div>
       <p style="margin:0;color:var(--muted);font-size:13.5px;line-height:1.65">
         Ça vient de Norya, pas de vous. Vendez normalement, vos commissions attendent.
-        Une question : <a href="mailto:nova.contact352@gmail.com" style="color:var(--accent)">nova.contact352@gmail.com</a>.</p>`,
+        Une question : <a href="mailto:contact.noryalead@gmail.com" style="color:var(--accent)">contact.noryalead@gmail.com</a>.</p>`,
     footer: `<button class="ihb" id="aideClose"><span class="ihb-label">Fermer</span><span class="ihb-fly"><span>Fermer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
   });
   m.querySelector("#aideClose").onclick = closeModal;
