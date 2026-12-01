@@ -51,3 +51,6 @@ dist/
 # Sauvegardes de la base (prospects = donnees privees) et copie perimee
 /sauvegardes/
 /Norya/
+
+# Dossier de déploiement manuel (copie de dist/ + archives), reconstruit à la demande
+/deploy/
