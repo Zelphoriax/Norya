@@ -1893,20 +1893,14 @@ img,svg,video{max-width:100%}
   font-weight:400;font-size:clamp(40px,6.4vw,82px);line-height:1.02;
   letter-spacing:-.02em;margin:0;max-width:13ch;
 }
-.lp-title em{font-style:italic;color:var(--muted)}
+.lp-title em{display:block;font-style:italic;color:var(--muted)}
 .lp-sub{
   max-width:470px;margin:22px 0 0;color:var(--text-2);
   font-size:clamp(14.5px,1.45vw,16.5px);line-height:1.65;
 }
 .lp-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 
-/* Voile de lisibilité derrière le texte : la nébuleuse change à chaque
-   image, le titre ne doit pas dépendre de la clarté du moment. */
 .lp-hero > div:first-child{position:relative;z-index:1}
-.lp-hero > div:first-child::before{
-  content:"";position:absolute;z-index:-1;inset:-18% -22%;pointer-events:none;
-  background:radial-gradient(closest-side,var(--bg) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 50%,transparent 100%);
-}
 /* Scène 3D : le canevas n'occupe que le carré de droite, pas tout
    l'écran. Moins de pixels à calculer, et le texte n'est jamais dessous. */
 .lp-visual{position:relative;width:100%;max-width:580px;aspect-ratio:1/1;justify-self:center}
@@ -2431,9 +2425,9 @@ tr.inactif{opacity:.65}
   <div id="lpHome" class="lp-page">
   <section class="lp-hero">
     <div>
-      <h1 class="lp-title" data-reveal>Ce que vos clients ne voient pas, <em>vous le payez.</em></h1>
-      <p class="lp-sub" data-reveal style="--d:240">Chaque jour, des clients vous échappent sans que vous
-        le voyiez. Nous identifions ce qui les retient et vous apportons une solution simple.</p>
+      <h1 class="lp-title" data-reveal>Vous perdez des clients. <em>Sans le savoir.</em></h1>
+      <p class="lp-sub" data-reveal style="--d:240">Nous identifions ce qui les retient et vous apportons
+        une solution simple.</p>
       <div class="lp-cta" data-reveal style="--d:360">
         <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous contacter</span><span class="ihb-fly"><span>Nous contacter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         <button class="ihb ihb-ghost" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
