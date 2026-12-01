@@ -1425,6 +1425,13 @@ button,.file-drop{touch-action:manipulation}
 
 .bar{height:5px;border-radius:99px;background:var(--surface-3);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+/* Entonnoir du tableau de bord */
+table.ent td,table.ent th{white-space:nowrap}
+table.ent td:not(:first-child),table.ent th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+table.ent .ent-barre{width:30%;min-width:90px}
+table.ent tr.ent-pire td{background:var(--red-soft)}
+table.ent tr.ent-pire .ent-perte{color:var(--red);font-weight:600}
+.ent-note{margin:0;padding:10px 16px 14px;color:var(--muted);font-size:12px;line-height:1.5}
 
 .loading{padding:48px;text-align:center;color:var(--muted);font-size:13px}
 .spinner{
@@ -7659,6 +7666,40 @@ function etapesAtteintes(){
   return ETAPES.map((_, i) => valeurs.filter(v => v >= i).length);
 }
 
+/* Entonnoir : combien de fiches ont atteint chaque étape, quelle part passe
+   à la suivante et quelle part s'y perd. L'étape qui perd le plus (sur au
+   moins 3 fiches, pour qu'un seul cas ne fasse pas 100 %) est mise en avant. */
+function entonnoirHTML(){
+  const atteintes = etapesAtteintes();
+  const lignes = ETAPES.map((e, i) => {
+    const n = atteintes[i];
+    const avant = i ? atteintes[i - 1] : null;
+    const passage = avant ? Math.round(n / avant * 100) : null;
+    return { e, n, avant, passage, perte: passage === null ? null : 100 - passage };
+  });
+  const candidates = lignes.filter(l => l.perte !== null && l.avant >= 3);
+  const pire = candidates.length ? candidates.reduce((a, b) => b.perte > a.perte ? b : a) : null;
+  const total = atteintes[0] || 1;
+  return `
+  <div class="card">
+    <div class="card-head"><h3>Entonnoir du pipeline</h3>${pire && pire.perte > 0
+      ? `<span class="tag late">Plus forte perte : ${esc(pire.e.label)} (${pire.perte} %)</span>` : ""}</div>
+    <div class="tbl-wrap"><table class="ent">
+      <thead><tr><th>Étape</th><th>Fiches</th><th>Passage</th><th>Perte</th><th class="ent-barre"></th></tr></thead>
+      <tbody>${lignes.map(l => `
+        <tr class="${l === pire && l.perte > 0 ? "ent-pire" : ""}">
+          <td>${l.e.n}. ${esc(l.e.label)}</td>
+          <td>${l.n}</td>
+          <td>${l.passage === null ? "—" : l.passage + " %"}</td>
+          <td class="ent-perte">${l.perte === null ? "—" : l.perte + " %"}</td>
+          <td class="ent-barre"><div class="bar"><i style="width:${Math.round(l.n / total * 100)}%"></i></div></td>
+        </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="ent-note">Passage : part des fiches de l'étape précédente arrivées ici. Une fiche
+      remise en arrière compte pour l'étape la plus avancée qu'elle a atteinte.</p>
+  </div>`;
+}
+
 function viewPilotage(){
   const F = state.fiches, E = state.ficheEvents, auj = today(), mois = auj.slice(0, 7);
   const jourDe = ev => isoDay(new Date(ev.created_at));
@@ -7714,6 +7755,8 @@ function viewPilotage(){
     <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(propositions * PRIX_OFFRE)}</div>
       <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
   </div></div>
+
+  ${entonnoirHTML()}
 
   <div class="card sim">
     <div class="card-head"><h3>Simulation de tes gains</h3></div>
