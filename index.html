@@ -2426,8 +2426,8 @@ tr.inactif{opacity:.65}
   <section class="lp-hero">
     <div>
       <h1 class="lp-title" data-reveal>Vous perdez des clients. <em>Sans le savoir.</em></h1>
-      <p class="lp-sub" data-reveal style="--d:240">Nous identifions ce qui les retient et vous apportons
-        une solution simple.</p>
+      <p class="lp-sub" data-reveal style="--d:240">Chaque jour, des clients vous échappent sans que vous
+        le voyiez. Nous identifions ce qui les retient et vous apportons une solution simple.</p>
       <div class="lp-cta" data-reveal style="--d:360">
         <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous contacter</span><span class="ihb-fly"><span>Nous contacter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         <button class="ihb ihb-ghost" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -6081,7 +6081,7 @@ function contactModal(){
   const m = modal({
     title: "Nous contacter",
     body: `
-      <p class="cm-intro">Votre activité et votre ville suffisent. On vous répond par e-mail.</p>
+      <p class="cm-intro">Laissez-nous vos coordonnées : on vous contactera dans les plus brefs délais.</p>
       <div class="alert err hidden" id="cmErr" role="alert" aria-live="polite"></div>
       <div class="grid2">
         <div class="field"><label for="cmNom">Votre nom</label>
@@ -6089,12 +6089,8 @@ function contactModal(){
         <div class="field"><label for="cmMail">Votre e-mail</label>
           <input class="input" id="cmMail" type="email" autocomplete="email" placeholder="vous@exemple.fr"></div>
       </div>
-      <div class="grid2">
-        <div class="field"><label for="cmTel">Téléphone</label>
-          <input class="input" id="cmTel" type="tel" autocomplete="tel" placeholder="06 12 34 56 78"></div>
-        <div class="field"><label for="cmVille">Votre ville</label>
-          <input class="input" id="cmVille" autocomplete="address-level2" placeholder="Rennes"></div>
-      </div>
+      <div class="field"><label for="cmTel">Téléphone</label>
+        <input class="input" id="cmTel" type="tel" autocomplete="tel" placeholder="06 12 34 56 78"></div>
       <div class="field"><label for="cmMsg">Votre message</label>
         <textarea class="textarea" id="cmMsg" rows="5"
           placeholder="Votre activité, ce que vous avez déjà en ligne, ce qui vous semble freiner vos clients."></textarea></div>
@@ -6159,7 +6155,7 @@ function contactModal(){
     const lire = sel => m.querySelector(sel).value.trim();
     const row = {
       nom: lire("#cmNom"), email: lire("#cmMail"), telephone: lire("#cmTel"),
-      ville: lire("#cmVille"), message: lire("#cmMsg")
+      ville: "", message: lire("#cmMsg")
     };
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email))
       return echec("Indiquez une adresse e-mail valide : sans elle, impossible de vous répondre.");
@@ -8034,15 +8030,14 @@ const LEGAL_PAGES = {
   aide: { title:"Aide", bodyPublic:`
     <div class="legal-block">
       <h4>Nous contacter</h4>
-      <p>Le bouton « Nous contacter » ouvre un formulaire. Votre activité et votre ville suffisent
-         pour commencer : on vous rappelle pour le reste. La réponse part sur l'adresse mail
-         que vous indiquez.</p>
+      <p>Le bouton « Nous contacter » ouvre un formulaire. Laissez vos coordonnées et quelques
+         mots sur votre activité : on vous contactera dans les plus brefs délais.</p>
       <h4>Joindre un document</h4>
       <p>Vous pouvez joindre une photo ou un PDF, jusqu'à 5 Mo : une capture de votre site
          actuel, votre logo, une photo de votre devanture. Cela nous fait gagner un échange.</p>
       <h4>Vous n'avez pas eu de réponse ?</h4>
       <p>Regardez dans vos indésirables : le message part de <a href="mailto:contact.noryalead@gmail.com">contact.noryalead@gmail.com</a>.
-         Sinon réécrivez-nous en indiquant votre ville, on retrouve votre demande.</p>
+         Sinon réécrivez-nous avec la même adresse e-mail, on retrouve votre demande.</p>
       <h4>Vous êtes commercial Norya ?</h4>
       <p>Le bouton « Connexion », en haut à droite, ouvre votre espace de travail. Pour rejoindre
          l'équipe, passez plutôt par « Rejoindre l'équipe ».</p>
