@@ -1845,6 +1845,9 @@ img,svg,video{max-width:100%}
   font-size:13.5px;font-weight:500;transition:color .2s ease,background .2s ease;
 }
 .lp-links button:hover,.lp-links button.on{color:var(--text);background:var(--surface-2)}
+/* Le contact est l'action principale de la vitrine : il se détache dans le menu. */
+.lp-links .lp-prio,.lp-links .lp-prio:hover{margin-left:6px;background:var(--text);color:var(--bg);font-weight:600}
+.lp-links .lp-prio:hover{background:color-mix(in srgb,var(--text) 86%,var(--bg))}
 .lp-actions{flex:1;display:flex;justify-content:flex-end}
 .lp-login{
   padding:8px 16px;border-radius:999px;border:1px solid var(--line);
@@ -2385,7 +2388,7 @@ tr.inactif{opacity:.65}
     </button>
     <nav class="lp-links">
       <button data-lp-goto="lpApproche">Notre approche</button>
-      <button data-lp-mail>Nous écrire</button>
+      <button class="lp-prio" data-lp-mail>Nous contacter</button>
     </nav>
     <div class="lp-actions"><button class="lp-login" id="lpLogin">Connexion</button></div>
   </header>
@@ -2395,10 +2398,10 @@ tr.inactif{opacity:.65}
     <div>
       <h1 class="lp-title" data-reveal>Ce que vos clients ne voient pas, <em>vous le payez.</em></h1>
       <p class="lp-sub" data-reveal style="--d:240">Chaque jour, des clients vous échappent sans que vous
-        le voyiez. On trouve pourquoi, et on le corrige.</p>
+        le voyiez. Nous identifions ce qui les retient et vous apportons une solution simple.</p>
       <div class="lp-cta" data-reveal style="--d:360">
-        <button class="ihb lp-solid" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-        <button class="ihb ihb-ghost" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+        <button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous contacter</span><span class="ihb-fly"><span>Nous contacter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+        <button class="ihb ihb-ghost" data-lp-goto="lpApproche"><span class="ihb-label">Notre approche</span><span class="ihb-fly"><span>Notre approche</span><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m5 12 7 7 7-7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
       </div>
     </div>
     <div class="lp-visual" id="lpVisual" aria-hidden="true">
@@ -2427,7 +2430,7 @@ tr.inactif{opacity:.65}
         <h3>Vous êtes entre de bonnes mains.</h3>
         <p>Dites-nous votre activité. On vous dit franchement ce qui vous freine, sans engagement.</p>
       </div>
-      <div class="lp-cta"><button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous écrire</span><span class="ihb-fly"><span>Nous écrire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
+      <div class="lp-cta"><button class="ihb lp-solid" data-lp-mail><span class="ihb-label">Nous contacter</span><span class="ihb-fly"><span>Nous contacter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
     </div>
   </div>
   </div>
@@ -5850,7 +5853,7 @@ function wireDemoChoices(){
 
 /* =========================================================
    Messagerie du site public
-   « Nous écrire » n'ouvre pas de client mail : le message part dans la
+   « Nous contacter » n'ouvre pas de client mail : le message part dans la
    table contacts, que seul l'administrateur peut lire, avec au besoin
    une pièce jointe. Rien n'expose d'adresse aux robots.
    ========================================================= */
@@ -5867,7 +5870,7 @@ function poidsFichier(o){
 
 function contactModal(){
   const m = modal({
-    title: "Nous écrire",
+    title: "Nous contacter",
     body: `
       <p class="cm-intro">Votre activité et votre ville suffisent. On vous répond par e-mail.</p>
       <div class="alert err hidden" id="cmErr" role="alert" aria-live="polite"></div>
@@ -7542,7 +7545,7 @@ function siteFooter(publique){
   <footer class="site-footer">
     <div class="sf-logo"><div class="mark">N</div><span>Norya</span></div>
     <p class="sf-tagline">${publique
-      ? "Vous perdez des clients sans le savoir. Norya trouve pourquoi et le corrige. Une solution simple, un seul interlocuteur."
+      ? "Vous perdez des clients sans le savoir. Norya identifie ce qui les retient et vous apporte une solution simple, avec un seul interlocuteur."
       : "Norya centralise la prospection, les ventes et le suivi client de votre équipe commerciale dans une seule interface."}</p>
 
     <nav class="sf-nav">${liens}</nav>
@@ -7585,7 +7588,7 @@ const LEGAL_PAGES = {
       <p>Il dépend de ce qu'on a repéré et de ce qu'il faut corriger. Il vous est donné lors du
          premier échange, clairement et avant tout engagement de votre part.</p>
       <h4>Comment vous joindre ?</h4>
-      <p>Par le bouton « Nous écrire » de la page d'accueil, ou directement à
+      <p>Par le bouton « Nous contacter » de la page d'accueil, ou directement à
          <a href="mailto:nova.contact352@gmail.com">nova.contact352@gmail.com</a>.</p>
     </div>`, body:`
     <div class="legal-block">
@@ -7775,8 +7778,8 @@ const LEGAL_PAGES = {
 
   aide: { title:"Aide", bodyPublic:`
     <div class="legal-block">
-      <h4>Nous écrire</h4>
-      <p>Le bouton « Nous écrire » ouvre un formulaire. Votre activité et votre ville suffisent
+      <h4>Nous contacter</h4>
+      <p>Le bouton « Nous contacter » ouvre un formulaire. Votre activité et votre ville suffisent
          pour commencer : on vous rappelle pour le reste. La réponse part sur l'adresse mail
          que vous indiquez.</p>
       <h4>Joindre un document</h4>
@@ -9692,7 +9695,7 @@ function viewDemandes(){
     <div class="tbl-foot">${all.length} message${all.length>1?"s":""} ·
       Cliquez une ligne pour lire le message entier et ouvrir la pièce jointe.</div>`
     : `<div class="empty"><h4>Aucun message pour le moment</h4>
-        <p>Les messages laissés depuis le bouton « Nous écrire » du site arrivent ici.</p></div>`}`;
+        <p>Les messages laissés depuis le bouton « Nous contacter » du site arrivent ici.</p></div>`}`;
 }
 
 /* Ouvre une pièce jointe : lien signé de cinq minutes en ligne, fichier
