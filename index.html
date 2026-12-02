@@ -2360,6 +2360,9 @@ img,svg,video{max-width:100%}
 .fm .fm-prix > div{padding:6px 9px}
 .fm .fm-prix b{font-size:15px}
 .fm .fm-prix p{font-size:11.5px}
+.fm-marge p{margin:0;font-size:12.5px;color:var(--text-2)}
+.fm-marge p.ok b{color:var(--accent)}
+.fm-marge p.ko{color:var(--red)}
 /* En-tête : étape, état de la sauvegarde, photo du responsable à droite. */
 .fm-sauve{font-size:11.5px;color:var(--muted)}
 .fm-sauve.ok{color:var(--accent)}
@@ -6974,12 +6977,30 @@ const ETAPES = [
   { key:"call",        n:3, label:"Call (diagnostic)" },
   { key:"proposition", n:4, label:"Proposition" },
   { key:"paiement",    n:5, label:"Paiement" },
-  { key:"onboarding",  n:6, label:"Onboarding" },
-  { key:"livraison",   n:7, label:"Livraison" },
-  { key:"resultat",    n:8, label:"Résultat & témoignage" },
-  { key:"retention",   n:9, label:"Rétention" }
+  /* Livraison, visible par l'administrateur seul. Les clés restent celles de
+     la base ; seuls les libellés et le déroulé changent. */
+  { key:"onboarding",  n:6, label:"Onboarding",  jours:[1, 2],  admin:true },
+  { key:"livraison",   n:7, label:"Exécution",   jours:[3, 10], admin:true },
+  { key:"resultat",    n:8, label:"Validation",  jours:[11, 12], admin:true },
+  { key:"retention",   n:9, label:"Case study",  jours:[12, null], admin:true }
 ];
 const etapeIdx = k => ETAPES.findIndex(e => e.key === k);
+/* Étapes que le compte connecté peut voir : un commercial s'arrête au
+   paiement, la livraison est l'affaire de l'administrateur. */
+const etapesVisibles = () => ETAPES.filter(e => !e.admin || isAdmin());
+/* Jour de livraison : compté depuis l'entrée en onboarding (jour 1). */
+function jourLivraison(f){
+  if (etapeIdx(f.etape) < etapeIdx("onboarding")) return null;
+  const ev = state.ficheEvents.filter(x => x.fiche_id === f.id && x.vers_etape === "onboarding")
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0];
+  const debut = new Date(ev ? ev.created_at : f.etape_depuis);
+  return Math.floor((Date.now() - debut) / JOUR_MS) + 1;
+}
+/* En retard : le jour dépasse la fin de la fenêtre prévue pour l'étape. */
+const livraisonEnRetard = f => {
+  const e = ETAPES[etapeIdx(f.etape)], j = jourLivraison(f);
+  return !!(e && e.jours && e.jours[1] && j && j > e.jours[1]);
+};
 const PRIX_OFFRE = 2500;
 
 /* =========================================================
@@ -7009,6 +7030,25 @@ const VALEUR_ENTREPRISE = [
   [/multi[\s-]?servic|multi[\s-]?travaux|petits travaux/,
                                     { type:"Multiservice / petits travaux", client:800, clients:8 }]
 ];
+/* Professions libérales : fourchette de prix 2 000-3 000 € (voir valeurFiche). */
+const VALEUR_LIBERAL = [
+  [/avocat/,                 { type:"Avocat", client:2500, clients:4 }],
+  [/notaire/,                { type:"Notaire", client:1500, clients:5 }],
+  [/expert[\s-]?comptable|comptab/, { type:"Expert-comptable", client:2500, clients:4 }],
+  [/architect/,              { type:"Architecte", client:8000, clients:2 }],
+  [/g[ée]om[èe]tre/,         { type:"Géomètre", client:1500, clients:4 }],
+  [/dentist|orthodont/,      { type:"Dentiste", client:800, clients:10 }],
+  [/kin[ée]|physio/,         { type:"Kinésithérapeute", client:500, clients:10 }],
+  [/ost[ée]o/,               { type:"Ostéopathe", client:200, clients:20 }],
+  [/psycho|th[ée]rapeut/,    { type:"Psychologue / thérapeute", client:600, clients:8 }],
+  [/v[ée]t[ée]rinaire/,      { type:"Vétérinaire", client:400, clients:10 }],
+  [/m[ée]decin|docteur|infirmi|sage[\s-]?femme|di[ée]t[ée]ti/, { type:"Profession de santé", client:300, clients:15 }],
+  [/immobili/,               { type:"Agent immobilier", client:6000, clients:2 }],
+  [/consult|coach|formateur/, { type:"Consultant / coach", client:3000, clients:3 }]
+];
+/* Segments choisis à la main dans la fiche (sinon déduits). */
+const SEGMENTS = { artisan:"Artisan", batiment:"Entreprise du bâtiment", liberal:"Profession libérale", pme:"PME" };
+const VALEUR_PME = { type:"PME", client:3000, clients:4 };
 /* Artisans. Ordre important : le premier mot trouvé l'emporte
    (« plombier chauffagiste » → chauffagiste, « charpentier couvreur » → charpentier). */
 const VALEUR_METIER = [
@@ -7032,22 +7072,30 @@ const arrondi50 = v => Math.round(v / 50) * 50;
 function valeurParDefaut(metier, entreprise){
   const m = String(metier || "").toLocaleLowerCase("fr-FR");
   const n = String(entreprise || "").toLocaleLowerCase("fr-FR");
-  const trouve = liste => texte => (liste.find(([re]) => re.test(texte)) || [])[1];
-  return trouve(VALEUR_ENTREPRISE)(m) || trouve(VALEUR_ENTREPRISE)(n) || trouve(VALEUR_METIER)(m) || VALEUR_DEFAUT;
+  const trouve = (liste, seg) => texte => { const r = (liste.find(([re]) => re.test(texte)) || [])[1]; return r && { ...r, seg }; };
+  return trouve(VALEUR_LIBERAL, "liberal")(m) || trouve(VALEUR_ENTREPRISE, "batiment")(m) || trouve(VALEUR_ENTREPRISE, "batiment")(n)
+      || trouve(VALEUR_METIER, "artisan")(m) || { ...VALEUR_DEFAUT, seg:"artisan" };
 }
 /* Hypothèses d'une fiche (saisies ou par défaut) et résultat du calcul. */
+/* Libéraux et PME : offre de 2 500 € (entre 2 000 et 3 000), la valeur créée
+   sert d'argument de retour sur investissement. Artisans et entreprises du
+   bâtiment : prix tiré de la valeur créée (÷ 3 visé, ÷ 5 plancher, 1 500 € minimum). */
+const FOURCHETTE = { min:2000, defaut:PRIX_OFFRE, max:3000 };
 function valeurFiche(metier, d = {}, entreprise = ""){
-  const def = valeurParDefaut(metier, entreprise);
+  const auto = valeurParDefaut(metier, entreprise);
+  const seg = SEGMENTS[d.segment] ? d.segment : auto.seg;
+  const def = seg === auto.seg ? auto : seg === "pme" ? { ...VALEUR_PME, seg } : { ...auto, seg };
   const nb = (v, x) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : x;
   const client = nb(d.valeur_client, def.client);
   const clients = nb(d.clients_6mois, def.clients);
   const heures = nb(d.heures_semaine, 0);
   const taux = nb(d.taux_horaire, TAUX_HORAIRE);
   const creee = Math.round(client * clients + heures * SEMAINES_6_MOIS * taux);
+  const fourchette = seg === "liberal" || seg === "pme";
   return {
-    type:def.type, client, clients, heures, taux, creee,
-    vise: Math.max(PRIX_MIN, arrondi50(creee / DIV_VISE)),
-    plancher: Math.max(PRIX_MIN, arrondi50(creee / DIV_PLANCHER)),
+    type: seg === auto.seg ? def.type : SEGMENTS[seg], seg, segAuto:auto.seg, fourchette, client, clients, heures, taux, creee,
+    vise: fourchette ? FOURCHETTE.defaut : Math.max(PRIX_MIN, arrondi50(creee / DIV_VISE)),
+    plancher: fourchette ? FOURCHETTE.min : Math.max(PRIX_MIN, arrondi50(creee / DIV_PLANCHER)),
     estime: !plein(d.valeur_client) && !plein(d.clients_6mois)
   };
 }
@@ -7059,6 +7107,15 @@ function avecValeur(metier, d = {}, entreprise = ""){
            taux_horaire:v.taux, valeur_creee_6mois:v.creee, prix_vise:v.vise, prix_plancher:v.plancher };
 }
 const prixVise = f => valeurFiche(f.metier, dn(f), f.entreprise).vise;
+/* Marge nette = prix de vente - coût des prestataires ; il en faut au moins
+   70 %, donc les prestataires ne doivent pas coûter plus de 30 % du prix. */
+const MARGE_MIN = .70;
+function margeFiche(prix, cout){
+  const max = Math.floor(prix * (1 - MARGE_MIN));
+  if (!(cout >= 0) || cout === null) return { prix, max, cout:null };
+  const marge = prix - cout;
+  return { prix, max, cout, marge, pct: prix ? Math.round(marge / prix * 100) : 0, ok: marge >= prix * MARGE_MIN };
+}
 const OBJ_PIPE = { conversion:20, rdv:10, clients:2, immobileJours:5 };
 const SOURCES = { linkedin:"LinkedIn", email:"Email", appel:"Appel", reseaux:"Réseaux sociaux" };
 const STATUT_LABEL = { actif:"Actif", en_pause:"En pause", perdu:"Perdu" };
@@ -7072,7 +7129,22 @@ const CHAMPS_ETAPE = {
   call:        [{ k:"rdv_date", l:"RDV (date et heure)", t:"datetime" },
                 { k:"budget", l:"Budget envisagé (€)", t:"number" }],
   proposition: [{ k:"offre_montant", l:"Offre (€)", t:"number", def:PRIX_OFFRE }],
-  paiement:    [{ k:"paye", l:"Paiement reçu", t:"check" }]
+  paiement:    [{ k:"paye", l:"Paiement reçu", t:"check" }],
+  /* Jour 1-2 : le client se sent pris en charge dès le premier contact. */
+  onboarding:  [{ k:"photos_recues", l:"Photos reçues", t:"check" },
+                { k:"acces_recus", l:"Accès reçus", t:"check" },
+                { k:"objectif", l:"Objectif du client", t:"text" }],
+  /* Jour 3-10 : les prestataires travaillent, on tient délais et qualité. */
+  livraison:   [{ k:"prestataires", l:"Prestataires", t:"text" },
+                { k:"livraison_prevue", l:"Livraison prévue", t:"date" },
+                { k:"qualite_ok", l:"Qualité contrôlée", t:"check" }],
+  /* Jour 11-12 : 15 min pour présenter, recueillir les retours, valider. */
+  resultat:    [{ k:"reunion_date", l:"Réunion (15 min)", t:"datetime" },
+                { k:"retours_client", l:"Retours du client", t:"text" },
+                { k:"valide_client", l:"Validé par le client", t:"check" }],
+  /* Jour 12+ : la case study montre des résultats concrets. */
+  retention:   [{ k:"case_study_lien", l:"Lien de la case study (PDF)", t:"text" },
+                { k:"case_study_envoyee", l:"Case study envoyée", t:"check" }]
 };
 
 const plein = v => v !== undefined && v !== null && String(v).trim() !== "";
@@ -7144,10 +7216,10 @@ const ACTION_DEFAUT = {
   call:["Mener le diagnostic", 0],
   proposition:["Envoyer la proposition à " + eur(PRIX_OFFRE), 0],
   paiement:["Encaisser le paiement", 2],
-  onboarding:["Lancer l'onboarding", 1],
-  livraison:["Livrer le projet", 7],
-  resultat:["Demander résultat et témoignage", 14],
-  retention:["Point de suivi", 30]
+  onboarding:["Récupérer photos, accès et objectif", 1],
+  livraison:["Suivre délais et qualité des prestataires", 7],
+  resultat:["Réunion de validation (15 min)", 1],
+  retention:["Envoyer la case study PDF", 1]
 };
 const actionEtape = cle => ({
   prochaine_action: ACTION_DEFAUT[cle][0],
@@ -7296,6 +7368,8 @@ function lignePipeline(f){
     puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
   if (rel && rel.date <= today()) puces.push(`<span class="kb-chip accent">Relance due</span>`);
   if (al === "orange") puces.push(`<span class="kb-chip amber">Immobile ${joursDansEtape(f)} j</span>`);
+  const jl = jourLivraison(f);
+  if (jl) puces.push(`<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}" title="Jour de livraison">Jour ${jl}</span>`);
   const action = plein(f.prochaine_action)
     ? esc(f.prochaine_action) + (f.prochaine_action_date ? " · " + dateFR(f.prochaine_action_date) : "")
     : `<span class="dim">Aucune prochaine action</span>`;
@@ -7312,13 +7386,13 @@ function lignePipeline(f){
            <button type="button" class="pl-non" data-non="${f.id}">Non</button>
            <button type="button" class="pl-oui" data-oui="${f.id}">Oui</button>
          </div>`
-      : derniere ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
+      : derniere || (!isAdmin() && ETAPES[etapeIdx(f.etape) + 1]?.admin) ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
   </div>`;
 }
 
 function viewPipeline(){
   const fil = state.pFiltre, fiches = fichesFiltrees();
-  const etapes = ETAPES.map(e => {
+  const etapes = etapesVisibles().map(e => {
     const liste = fiches.filter(f => f.etape === e.key);
     /* Une étape vide reste fermée tant qu'on ne l'ouvre pas : elle ne prend
        pas de place pour rien. Une étape remplie reste ouverte sauf choix contraire. */
@@ -7467,7 +7541,7 @@ function confirmerAction(texte, libelle){
 function champHTML(c, valeur){
   if (c.t === "check")
     return `<label class="kb-check full"><input type="checkbox" data-d="${c.k}" ${valeur === true ? "checked" : ""}> ${esc(c.l)}</label>`;
-  const type = c.t === "number" ? "number" : c.t === "datetime" ? "datetime-local" : "text";
+  const type = c.t === "number" ? "number" : c.t === "datetime" ? "datetime-local" : c.t === "date" ? "date" : "text";
   return `<div class="field"><label>${esc(c.l)}</label>
     <input class="input" data-d="${c.k}" type="${type}" ${c.t === "number" ? 'min="0" step="any" inputmode="decimal"' : ""} value="${esc(valeur ?? "")}"></div>`;
 }
@@ -7507,7 +7581,8 @@ function ouvrirFiche(id){
   let f = state.fiches.find(x => x.id === id);
   if (!f) return;
   const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
-  const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
+  const champs = (CHAMPS_ETAPE[f.etape] || []).filter(c => !(c.k === "offre_montant" && isAdmin()))
+    .map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
   const v = valeurFiche(f.metier, d, f.entreprise);
   const histoListe = state.ficheEvents.filter(ev => ev.fiche_id === f.id);
   const histo = histoListe.map(ev => {
@@ -7517,7 +7592,8 @@ function ouvrirFiche(id){
       : esc(ev.note || ev.type);
     return `<li>${texte}<br><small>${dateTimeFR(ev.created_at)}${nom ? " · " + esc(nom) : ""}</small></li>`;
   }).join("");
-  const derniere = idx === ETAPES.length - 1;
+  const derniere = idx === ETAPES.length - 1 || (!isAdmin() && ETAPES[idx + 1]?.admin);
+  const jl = jourLivraison(f);
 
   const m = modal({
     title:f.entreprise,
@@ -7525,6 +7601,7 @@ function ouvrirFiche(id){
       <div class="fm-top">
         <span class="kb-chip accent">${e.n ? `${e.n}/9 · ` : ""}${esc(e.label)}</span>
         ${f.statut !== "actif" ? `<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>` : ""}
+        ${jl ? `<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}">Jour ${jl}${e.jours ? ` · prévu J${e.jours[0]}${e.jours[1] ? "-" + e.jours[1] : "+"}` : ""}</span>` : ""}
         <span class="fm-sauve" id="fmSauve" aria-live="polite"></span>
         <label class="fm-resp" title="Responsable">
           <span id="fmRespAv">${memberAvatar(membreDe(f.responsable_id))}</span>
@@ -7562,6 +7639,9 @@ function ouvrirFiche(id){
         <div class="fm-valeur">
           <div class="fm-valeur-t">Valeur sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} »</span>` : ""}</div>
           <div class="fm-grid">
+            <div class="field full"><label>Type de client</label><select class="select" data-d="segment">
+              <option value="">Automatique (${esc(SEGMENTS[v.segAuto])})</option>${Object.entries(SEGMENTS).map(([k, l]) =>
+              `<option value="${k}" ${d.segment === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
             <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
             <div class="field"><label>Clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
             <div class="field"><label>Temps gagné (h/sem.)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
@@ -7569,6 +7649,14 @@ function ouvrirFiche(id){
           </div>
           <div class="fm-prix" id="fmPrix"></div>
         </div>
+        ${isAdmin() ? `<div class="fm-valeur">
+          <div class="fm-valeur-t">Marge (visible par vous seul)</div>
+          <div class="fm-grid">
+            <div class="field"><label>Coût prestataires (€)</label><input class="input" data-d="cout_prestataires" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.cout_prestataires ?? "")}"></div>
+            <div class="field"><label>Prix de vente (€)</label><input class="input" data-d="offre_montant" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.offre_montant ?? "")}" placeholder="${v.vise}"></div>
+          </div>
+          <div class="fm-marge" id="fmMarge"></div>
+        </div>` : ""}
       </div>
       <div class="fm-pan hidden" id="fmPanDetails">
         ${auditHTML(f)}
@@ -7597,7 +7685,7 @@ function ouvrirFiche(id){
     champsEditables().forEach(el => {
       el.disabled = !edition;
       /* En lecture, un champ vide (date surtout) n'affiche pas son gabarit « jj/mm/aaaa ». */
-      el.classList.toggle("vide", !edition && !el.value);
+      el.classList.toggle("vide", !edition && !el.value && el.tagName !== "SELECT");
     });
     m.querySelector("#fmEdit").textContent = edition ? "Terminer" : "Éditer";
   };
@@ -7716,11 +7804,24 @@ function majFicheModal(m, f, planifier = () => {}){
   const vs = m.querySelector("#fmVise");
   const v = valeurFiche(draft.metier, draft.donnees, draft.entreprise);
   const zp = m.querySelector("#fmPrix");
-  if (zp) zp.innerHTML = `
+  const x = n => "× " + n.toFixed(1).replace(".", ",");
+  if (zp) zp.innerHTML = v.fourchette ? `
+    <div><small>Valeur créée</small><b>${eur(v.creee)}</b></div>
+    <div class="vise"><small>Prix proposé</small><b>${eur(v.vise)}</b></div>
+    <div><small>Fourchette</small><b>${eur(FOURCHETTE.min)} – ${eur(FOURCHETTE.max)}</b></div>
+    <p>Retour client : ${x(v.creee / v.vise)} au prix proposé (${x(v.creee / FOURCHETTE.max)} à ${x(v.creee / FOURCHETTE.min)} sur la fourchette).</p>` : `
     <div><small>Valeur créée</small><b>${eur(v.creee)}</b></div>
     <div class="vise"><small>Prix visé (÷ ${DIV_VISE})</small><b>${eur(v.vise)}</b></div>
     <div><small>Plancher (÷ ${DIV_PLANCHER})</small><b>${eur(v.plancher)}</b></div>
-    <p>Retour client : × ${(v.creee / v.vise).toFixed(1).replace(".", ",")} au prix visé, × ${(v.creee / v.plancher).toFixed(1).replace(".", ",")} au plancher · minimum ${eur(PRIX_MIN)}</p>`;
+    <p>Retour client : ${x(v.creee / v.vise)} au prix visé, ${x(v.creee / v.plancher)} au plancher · minimum ${eur(PRIX_MIN)}</p>`;
+  const zm = m.querySelector("#fmMarge");
+  if (zm){
+    const prix = Number(draft.donnees.offre_montant) || v.vise;
+    const g = margeFiche(prix, draft.donnees.cout_prestataires ?? null);
+    zm.innerHTML = g.cout === null
+      ? `<p>Sur ${eur(prix)} de vente, les prestataires ne doivent pas dépasser <b>${eur(g.max)}</b> pour garder 70 % de marge.</p>`
+      : `<p class="${g.ok ? "ok" : "ko"}">Marge nette : <b>${eur(g.marge)}</b> (${g.pct} %)${g.ok ? "" : ` · sous les 70 % : prestataires à ${eur(g.max)} maximum`}</p>`;
+  }
   if (vs) vs.textContent = eur(v.vise);
   const rel = relanceSuggeree({ ...draft, statut:"actif" });
   const zone = m.querySelector("#fmSugg");
@@ -8050,7 +8151,9 @@ function etapesAtteintes(){
    perd le plus (sur au moins 3 arrivées) est mise en avant. */
 function entonnoirHTML(){
   const max = etapeMaxParFiche();
-  const lignes = ETAPES.map((e, i) => {
+  /* Un commercial voit l'entonnoir jusqu'au paiement ; la livraison est à l'admin. */
+  const lignes = etapesVisibles().map(e => {
+    const i = etapeIdx(e.key);
     const arrivees = state.fiches.filter(f => (max.get(f.id) ?? -1) >= i);
     const passees = arrivees.filter(f => max.get(f.id) > i).length;
     const ici = arrivees.filter(f => etapeIdx(f.etape) === i && max.get(f.id) === i);
