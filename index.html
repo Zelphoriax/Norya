@@ -6918,31 +6918,49 @@ const PRIX_OFFRE = 2500;
    d'un chantier type) : elles se corrigent sur chaque fiche, au call.
    ========================================================= */
 const PRIX_MIN = 1500, DIV_VISE = 3, DIV_PLANCHER = 5, SEMAINES_6_MOIS = 26, TAUX_HORAIRE = 45;
-/* Ordre important : le premier mot trouvé dans le métier l'emporte
+/* Entreprises du bâtiment (plusieurs corps de métier, chantiers plus gros).
+   Reconnues dans le métier, ou dans le nom quand il ne laisse pas de doute
+   (« … Constructions », « Entreprise générale du bâtiment », « BTP »…). */
+const VALEUR_ENTREPRISE = [
+  [/tous corps|\btce\b|g[ée]n[ée]ral(e)?\s+(du\s+|de\s+)?b[âa]timent|entreprise g[ée]n[ée]rale|\bbtp\b/,
+                                    { type:"Entreprise générale du bâtiment", client:25000, clients:2 }],
+  [/construct|gros[\s-]?[œo]e?uvre/, { type:"Entreprise de construction / gros œuvre", client:40000, clients:1 }],
+  [/r[ée]novation (globale|compl[èe]te|g[ée]n[ée]rale)|r[ée]novation tous/,
+                                    { type:"Entreprise de rénovation globale", client:15000, clients:2 }],
+  [/r[ée]novation [ée]nerg|isolation/, { type:"Rénovation énergétique / isolation", client:8000, clients:3 }],
+  [/terrass|\bvrd\b/,               { type:"Terrassement / VRD", client:8000, clients:3 }],
+  [/multi[\s-]?servic|multi[\s-]?travaux|petits travaux/,
+                                    { type:"Multiservice / petits travaux", client:800, clients:8 }]
+];
+/* Artisans. Ordre important : le premier mot trouvé l'emporte
    (« plombier chauffagiste » → chauffagiste, « charpentier couvreur » → charpentier). */
 const VALEUR_METIER = [
-  [/chauffag/,          { client:4500, clients:3 }],
-  [/charpent/,          { client:9000, clients:2 }],
-  [/[ée]tanch/,         { client:7000, clients:2 }],
-  [/couvr/,             { client:6000, clients:3 }],
-  [/fa[cç]ad/,          { client:8000, clients:2 }],
-  [/ma[cç]on/,          { client:8000, clients:2 }],
-  [/carrel/,            { client:3500, clients:3 }],
-  [/plomb/,             { client:1200, clients:6 }],
-  [/[ée]lectric/,       { client:1500, clients:5 }],
-  [/peint/,             { client:3000, clients:3 }],
-  [/menuis/,            { client:4000, clients:3 }],
-  [/plaqu|pl[âa]tr/,    { client:3000, clients:3 }]
+  [/chauffag/,          { type:"Chauffagiste", client:4500, clients:3 }],
+  [/charpent/,          { type:"Charpentier", client:9000, clients:2 }],
+  [/[ée]tanch/,         { type:"Étancheur", client:7000, clients:2 }],
+  [/couvr/,             { type:"Couvreur", client:6000, clients:3 }],
+  [/fa[cç]ad/,          { type:"Façadier", client:8000, clients:2 }],
+  [/ma[cç]on/,          { type:"Maçon", client:8000, clients:2 }],
+  [/carrel/,            { type:"Carreleur", client:3500, clients:3 }],
+  [/plomb/,             { type:"Plombier", client:1200, clients:6 }],
+  [/[ée]lectric/,       { type:"Électricien", client:1500, clients:5 }],
+  [/peint/,             { type:"Peintre", client:3000, clients:3 }],
+  [/menuis/,            { type:"Menuisier", client:4000, clients:3 }],
+  [/plaqu|pl[âa]tr/,    { type:"Plaquiste / plâtrier", client:3000, clients:3 }]
 ];
-const VALEUR_DEFAUT = { client:3000, clients:3 };
+const VALEUR_DEFAUT = { type:"Métier non reconnu", client:3000, clients:3 };
 const arrondi50 = v => Math.round(v / 50) * 50;
-function valeurParDefaut(metier){
+/* Le métier d'abord (entreprise puis artisan), puis le nom de l'entreprise
+   pour reconnaître une entreprise du bâtiment classée sous un seul métier. */
+function valeurParDefaut(metier, entreprise){
   const m = String(metier || "").toLocaleLowerCase("fr-FR");
-  return (VALEUR_METIER.find(([re]) => re.test(m)) || [null, VALEUR_DEFAUT])[1];
+  const n = String(entreprise || "").toLocaleLowerCase("fr-FR");
+  const trouve = liste => texte => (liste.find(([re]) => re.test(texte)) || [])[1];
+  return trouve(VALEUR_ENTREPRISE)(m) || trouve(VALEUR_ENTREPRISE)(n) || trouve(VALEUR_METIER)(m) || VALEUR_DEFAUT;
 }
 /* Hypothèses d'une fiche (saisies ou par défaut) et résultat du calcul. */
-function valeurFiche(metier, d = {}){
-  const def = valeurParDefaut(metier);
+function valeurFiche(metier, d = {}, entreprise = ""){
+  const def = valeurParDefaut(metier, entreprise);
   const nb = (v, x) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : x;
   const client = nb(d.valeur_client, def.client);
   const clients = nb(d.clients_6mois, def.clients);
@@ -6950,7 +6968,7 @@ function valeurFiche(metier, d = {}){
   const taux = nb(d.taux_horaire, TAUX_HORAIRE);
   const creee = Math.round(client * clients + heures * SEMAINES_6_MOIS * taux);
   return {
-    client, clients, heures, taux, creee,
+    type:def.type, client, clients, heures, taux, creee,
     vise: Math.max(PRIX_MIN, arrondi50(creee / DIV_VISE)),
     plancher: Math.max(PRIX_MIN, arrondi50(creee / DIV_PLANCHER)),
     estime: !plein(d.valeur_client) && !plein(d.clients_6mois)
@@ -6958,12 +6976,12 @@ function valeurFiche(metier, d = {}){
 }
 /* Inscrit hypothèses et prix dans la fiche (donnees) : ils restent lisibles
    à l'export et dans la base, pas seulement à l'écran. */
-function avecValeur(metier, d = {}){
-  const v = valeurFiche(metier, d);
+function avecValeur(metier, d = {}, entreprise = ""){
+  const v = valeurFiche(metier, d, entreprise);
   return { ...d, valeur_client:v.client, clients_6mois:v.clients, heures_semaine:v.heures,
            taux_horaire:v.taux, valeur_creee_6mois:v.creee, prix_vise:v.vise, prix_plancher:v.plancher };
 }
-const prixVise = f => valeurFiche(f.metier, dn(f)).vise;
+const prixVise = f => valeurFiche(f.metier, dn(f), f.entreprise).vise;
 const OBJ_PIPE = { conversion:20, rdv:10, clients:2, immobileJours:5 };
 const SOURCES = { linkedin:"LinkedIn", email:"Email", appel:"Appel", reseaux:"Réseaux sociaux" };
 const STATUT_LABEL = { actif:"Actif", en_pause:"En pause", perdu:"Perdu" };
@@ -7388,7 +7406,7 @@ function ouvrirFiche(id){
   if (!f) return;
   const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
   const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
-  const v = valeurFiche(f.metier, d);
+  const v = valeurFiche(f.metier, d, f.entreprise);
   const histoListe = state.ficheEvents.filter(ev => ev.fiche_id === f.id);
   const histo = histoListe.map(ev => {
     const qui = membreDe(ev.user_id), nom = qui ? (qui.full_name || qui.email) : "";
@@ -7417,7 +7435,7 @@ function ouvrirFiche(id){
       </div>
       ${champs ? `<div class="fm-grid">${champs}</div>` : ""}
       <div class="fm-valeur">
-        <div class="fm-valeur-t">Valeur créée sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation métier, à confirmer au call</span>` : ""}</div>
+        <div class="fm-valeur-t">Valeur créée sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} », à confirmer au call</span>` : ""}</div>
         <div class="fm-grid">
           <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
           <div class="field"><label>Nouveaux clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
@@ -7513,7 +7531,7 @@ function marquerPerdu(f, draft){
    du moment avec deux boutons : l'utiliser, ou la marquer faite. */
 function majFicheModal(m, f){
   const draft = lireFormulaire(m, f);
-  const v = valeurFiche(draft.metier, draft.donnees);
+  const v = valeurFiche(draft.metier, draft.donnees, draft.entreprise);
   const zp = m.querySelector("#fmPrix");
   if (zp) zp.innerHTML = `
     <div><small>Valeur créée</small><b>${eur(v.creee)}</b></div>
@@ -7543,7 +7561,7 @@ function majFicheModal(m, f){
 
 async function sauverFiche(m, f, avancer){
   const draft = lireFormulaire(m, f);
-  draft.donnees = avecValeur(draft.metier, draft.donnees);
+  draft.donnees = avecValeur(draft.metier, draft.donnees, draft.entreprise);
   if (!plein(draft.entreprise)){ toast("Donne au moins un nom à la fiche.", "err"); return; }
   const boutons = m.querySelectorAll(".modal-foot button");
   boutons.forEach(b => b.disabled = true);
@@ -7599,7 +7617,7 @@ function nouvelleFiche(){
     boutons.forEach(b => b.disabled = true);
     try {
       const f = await store.createFiche({ ...row, etape:"prospect", responsable_id:viewer().id,
-        ...actionEtape("prospect"), donnees:avecValeur(row.metier, {}) });
+        ...actionEtape("prospect"), donnees:avecValeur(row.metier, {}, row.entreprise) });
       rangerFiche(f);
       await journal(f.id, "creation", { vers_etape:"prospect" });
       render();
@@ -7759,7 +7777,7 @@ function ouvrirImport(){
           entreprise:p.entreprise, telephone:p.telephone || null, ville:p.ville || null,
           metier:p.metier || null, contact_nom:p.contact_nom || null, email:p.email || null,
           probleme_visible:p.probleme_visible || null, etape:"a_verifier", ...action,
-          donnees: avecValeur(p.metier, donneesImport(p))
+          donnees: avecValeur(p.metier, donneesImport(p), p.entreprise)
         }));
         const rows = await store.createFiches(lot);
         creees.push(...rows);
