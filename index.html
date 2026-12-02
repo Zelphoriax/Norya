@@ -1441,6 +1441,7 @@ table.ent td:not(:first-child),table.ent th:not(:first-child){text-align:right;f
 table.ent .ent-barre{width:30%;min-width:90px}
 table.ent tr.ent-pire td{background:var(--red-soft)}
 table.ent tr.ent-pire .ent-perte{color:var(--red);font-weight:600}
+table.ent td small{color:var(--muted);font-size:11.5px;margin-left:3px}
 .ent-note{margin:0;padding:10px 16px 14px;color:var(--muted);font-size:12px;line-height:1.5}
 
 .loading{padding:48px;text-align:center;color:var(--muted);font-size:13px}
@@ -2279,6 +2280,10 @@ img,svg,video{max-width:100%}
   -webkit-tap-highlight-color:transparent;
 }
 .pl-lien.rech{color:var(--text-2);background:transparent;border:1px dashed var(--line)}
+.pl-lien.logo{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text-2)}
+.pl-lien.logo svg{width:18px;height:18px;display:block}
+.pl-lien.logo.rech{opacity:.55;border-style:dashed;background:transparent}
+.pl-lien.logo.rech:hover{opacity:1}
 .pl-lien:hover{border-color:var(--accent)}
 .fm-liens .pl-liens{margin:0 0 12px}
 .fm-audit{margin:0;padding:12px 14px 14px 30px;font-size:12.5px;line-height:1.55;color:var(--text-2)}
@@ -2343,6 +2348,7 @@ img,svg,video{max-width:100%}
 }
 .fm .textarea{min-height:52px;line-height:1.4}
 .fm .kb-check{margin:2px 0 8px;font-size:13px}
+.fm .kb-check.full{grid-column:1 / -1}
 .fm-sec > summary{padding:9px 12px;font-size:13px}
 .fm .fm-sec{margin:8px 0}
 .fm .fm-in{padding:10px 12px 2px}
@@ -2354,6 +2360,38 @@ img,svg,video{max-width:100%}
 .fm .fm-prix > div{padding:6px 9px}
 .fm .fm-prix b{font-size:15px}
 .fm .fm-prix p{font-size:11.5px}
+/* En-tête : étape, état de la sauvegarde, photo du responsable à droite. */
+.fm-sauve{font-size:11.5px;color:var(--muted)}
+.fm-sauve.ok{color:var(--accent)}
+.fm-sauve.err{color:var(--red)}
+.fm-resp{position:relative;margin-left:auto;cursor:default}
+.fm-resp .avatar{width:34px;height:34px;font-size:12px}
+.fm-resp select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.fm-resp select:disabled{cursor:default}
+.fm[data-mode="edition"] .fm-resp .avatar{outline:2px solid #f0b429;outline-offset:2px}
+/* Actions en haut : Éditer en jaune, étape suivante mise en avant. */
+.fm-actions{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.fm-actions button{border-radius:999px;padding:7px 14px;font:600 12.5px/1.2 inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface-2);color:var(--text)}
+.fm-edit{background:#f0b429 !important;border-color:#f0b429 !important;color:#1d1503 !important}
+.fm[data-mode="edition"] .fm-edit{background:transparent !important;color:#f0b429 !important}
+.fm-act.perdu{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.fm-act.suite{margin-left:auto;background:var(--accent);border-color:var(--accent);color:#fff}
+/* Lecture : les champs se lisent comme du texte, sans cadre. */
+.fm[data-mode="lecture"] .input,.fm[data-mode="lecture"] .select,.fm[data-mode="lecture"] .textarea{
+  background:transparent;border-color:transparent;opacity:1;color:var(--text);padding-left:0;cursor:default;-webkit-text-fill-color:var(--text)}
+.fm[data-mode="lecture"] .select{appearance:none;background-image:none}
+.fm[data-mode="lecture"] .textarea{resize:none}
+.fm[data-mode="lecture"] .vide{color:transparent;-webkit-text-fill-color:transparent}
+.fm[data-mode="lecture"] .vide::-webkit-calendar-picker-indicator{display:none}
+.fm[data-mode="lecture"] .input::placeholder,.fm[data-mode="lecture"] .textarea::placeholder{color:transparent}
+/* Boutons qui ouvrent l'estimation et les détails. */
+.fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.fm-onglets button{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:600 12.5px/1.3 inherit;cursor:pointer}
+.fm-onglets button b{color:var(--accent)}
+.fm-onglets button small{font-weight:400;color:var(--muted)}
+.fm-onglets button[aria-expanded="true"]{border-color:var(--accent-dim);background:var(--accent-soft)}
+.fm-pan .fm-sec:first-child,.fm-pan .fm-valeur{margin-top:0}
 .fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .fm-grid .full{grid-column:1 / -1}
 .fm-sec{border:1px solid var(--line);border-radius:var(--r-md);margin:12px 0;background:var(--surface-2)}
@@ -5008,6 +5046,7 @@ function toast(text, kind="ok"){
 }
 
 function modal({ title, body, footer, wide }){
+  viderAvantFermeture();
   const root = $("#modalRoot");
   root.innerHTML = `<div class="overlay" data-close>
     <div class="modal" ${wide?'style="max-width:680px"':""} role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -5035,7 +5074,11 @@ function modal({ title, body, footer, wide }){
   return root.querySelector(".modal");
 }
 function escClose(e){ if (e.key === "Escape") closeModal(); }
-function closeModal(){ $("#modalRoot").innerHTML = ""; document.removeEventListener("keydown", escClose); }
+/* Fiche ouverte en édition : sa sauvegarde en attente part avant fermeture
+   ou remplacement de la fenêtre, pour ne rien perdre de ce qui a été tapé. */
+let avantFermeture = null;
+function viderAvantFermeture(){ const fn = avantFermeture; avantFermeture = null; if (fn) fn(); }
+function closeModal(){ viderAvantFermeture(); $("#modalRoot").innerHTML = ""; document.removeEventListener("keydown", escClose); }
 
 async function confirmDialog(text){
   return new Promise(res => {
@@ -7194,9 +7237,26 @@ function liensFiche(f){
   ].filter(r => !trouves.some(t => t.label === r.label || (r.label === "Maps" && t.label === "Google Maps")));
   return { trouves, recherches };
 }
+/* Logos compacts à la place des noms. Le nom reste en titre et pour les
+   lecteurs d'écran. Lien en pointillés = recherche, pas une page trouvée. */
+const LOGO_LIEN = {
+  "Site":        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+  "PagesJaunes": `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#ffd400"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="10.5" fill="#111">PJ</text></svg>`,
+  "Google Maps": `<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#ea4335"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>`,
+  "Facebook":    `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1877f2"/><path d="M13.4 20v-6.1h2.1l.3-2.5h-2.4V9.9c0-.7.2-1.2 1.2-1.2h1.3V6.5c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.7v2.5h2.1V20" fill="#fff"/></svg>`,
+  "Instagram":   `<svg viewBox="0 0 24 24"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".4" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igG)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.3" cy="7.7" r="1" fill="#fff"/></svg>`,
+  "LinkedIn":    `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0a66c2"/><path d="M7 10h2.4v7H7zM8.2 6.3a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM11 10h2.3v1c.4-.7 1.2-1.2 2.4-1.2 2.3 0 2.8 1.5 2.8 3.5V17h-2.4v-3.3c0-.9 0-1.9-1.2-1.9s-1.4.9-1.4 1.8V17H11z" fill="#fff"/></svg>`
+};
+LOGO_LIEN["Maps"] = LOGO_LIEN["Google Maps"];
 function liensHTML(f){
   const { trouves, recherches } = liensFiche(f);
-  const lien = (l, cls) => `<a class="pl-lien ${cls}" href="${esc(l.url)}" rel="noopener noreferrer" title="${esc(l.title || l.url)}">${esc(l.label)}</a>`;
+  const lien = (l, cls) => {
+    const logo = LOGO_LIEN[l.label] || (cls ? null : LOGO_LIEN["Site"]);
+    const titre = (cls ? "Rechercher sur " : "") + l.label + (l.title && !cls ? "" : "");
+    return logo
+      ? `<a class="pl-lien logo ${cls}" href="${esc(l.url)}" rel="noopener noreferrer" title="${esc(l.title || titre)}" aria-label="${esc(l.title || titre)}">${logo}</a>`
+      : `<a class="pl-lien ${cls}" href="${esc(l.url)}" rel="noopener noreferrer" title="${esc(l.title || l.url)}">${esc(l.label)}</a>`;
+  };
   return `<div class="pl-liens">${trouves.map(l => lien(l, "")).join("")}${recherches.map(l => lien(l, "rech")).join("")}</div>`;
 }
 
@@ -7435,8 +7495,16 @@ const COLONNES_FICHE = ["entreprise","metier","ville","contact_nom","telephone",
   "probleme_visible","prochaine_action","prochaine_action_date","responsable_id","statut","motif_perte","donnees"];
 const patchDe = d => Object.fromEntries(COLONNES_FICHE.map(k => [k, d[k] ?? null]));
 
+/* =========================================================
+   Fiche prospect
+   Ouverte en lecture : rien ne bouge par erreur. « Éditer » (en jaune)
+   déverrouille les champs, et tout ce qui change s'enregistre seul,
+   sans bouton. Les actions qui comptent (Perdu, étape suivante) sont en
+   haut ; l'estimation de prix et les détails (audit, infos, historique)
+   s'ouvrent à la demande pour garder la fiche légère.
+   ========================================================= */
 function ouvrirFiche(id){
-  const f = state.fiches.find(x => x.id === id);
+  let f = state.fiches.find(x => x.id === id);
   if (!f) return;
   const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
   const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
@@ -7449,14 +7517,28 @@ function ouvrirFiche(id){
       : esc(ev.note || ev.type);
     return `<li>${texte}<br><small>${dateTimeFR(ev.created_at)}${nom ? " · " + esc(nom) : ""}</small></li>`;
   }).join("");
-  const motifs = [...new Set([...MOTIFS_PERTE, f.motif_perte].filter(plein))];
+  const derniere = idx === ETAPES.length - 1;
 
   const m = modal({
     title:f.entreprise,
-    body:`<div class="fm">
+    body:`<div class="fm" data-mode="lecture">
       <div class="fm-top">
         <span class="kb-chip accent">${e.n ? `${e.n}/9 · ` : ""}${esc(e.label)}</span>
         ${f.statut !== "actif" ? `<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>` : ""}
+        <span class="fm-sauve" id="fmSauve" aria-live="polite"></span>
+        <label class="fm-resp" title="Responsable">
+          <span id="fmRespAv">${memberAvatar(membreDe(f.responsable_id))}</span>
+          <select data-c="responsable_id" aria-label="Responsable"><option value="">Personne</option>${state.team.map(t =>
+            `<option value="${t.id}" ${f.responsable_id === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select>
+        </label>
+      </div>
+      <div class="fm-actions">
+        <button type="button" class="fm-edit" id="fmEdit">Éditer</button>
+        ${f.statut === "perdu"
+          ? `<button type="button" class="fm-act" id="fmReact">Réactiver</button>`
+          : `<button type="button" class="fm-act perdu" id="fmLost">Perdu</button>`}
+        ${idx > 0 ? `<button type="button" class="fm-act" id="fmBack" title="Étape précédente">←</button>` : ""}
+        ${derniere ? "" : `<button type="button" class="fm-act suite" id="fmNext">${esc(ETAPES[idx + 1].label)} →</button>`}
       </div>
       <input type="hidden" data-d="dernier_contact" value="${esc(d.dernier_contact ?? "")}">
       <div id="fmSugg"></div>
@@ -7468,60 +7550,128 @@ function ouvrirFiche(id){
         <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
         <div class="field"><label>Prochaine action</label><input class="input" data-c="prochaine_action" value="${esc(f.prochaine_action ?? "")}"></div>
         <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
-        <div class="field"><label>Responsable</label><select class="select" data-c="responsable_id"><option value="">Personne</option>${state.team.map(t =>
-          `<option value="${t.id}" ${f.responsable_id === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select></div>
-        <div class="field"><label>Statut</label><select class="select" data-c="statut">${Object.entries(STATUT_LABEL).map(([v, l]) =>
-          `<option value="${v}" ${f.statut === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="field full" id="fmMotif"><label>Pourquoi perdue ?</label><select class="select" data-c="motif_perte">${motifs.map(x =>
-          `<option ${f.motif_perte === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
         ${champs}
         <div class="field"><label>Notes</label><textarea class="textarea" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
         <div class="field"><label>Problème visible</label><textarea class="textarea" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
       </div>
-      <div class="fm-valeur">
-        <div class="fm-valeur-t">Valeur sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} »</span>` : ""}</div>
-        <div class="fm-grid">
-          <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
-          <div class="field"><label>Clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
-          <div class="field"><label>Temps gagné (h/sem.)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
-          <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
-        </div>
-        <div class="fm-prix" id="fmPrix"></div>
+      <div class="fm-onglets">
+        <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
+        <button type="button" data-pan="fmPanDetails" aria-expanded="false">Détails <small>audit · infos · historique</small></button>
       </div>
-      ${auditHTML(f)}
-      <details class="fm-sec"><summary>Plus d'infos</summary>
-        <div class="fm-in"><div class="fm-grid">
-          <div class="field full"><label>Lien (site, Facebook, Instagram…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
-          <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
-          <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
-          <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([v, l]) =>
-            `<option value="${v}" ${f.source === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        </div></div>
-      </details>
-      <details class="fm-sec"><summary>Historique (${histoListe.length})</summary>
-        <ul class="fm-hist">${histo || "<li>Aucun événement.</li>"}</ul></details>
-    </div>`,
-    footer:`${f.statut === "perdu" ? btnIhb("fmReact", "Réactiver", "ihb-ghost") : btnIhb("fmLost", "Perdu", "ihb-danger")}
-      ${idx > 0 ? btnIhb("fmBack", "← Précédente", "ihb-ghost") : ""}
-      ${btnIhb("fmSave", "Enregistrer", idx < ETAPES.length - 1 ? "ihb-ghost" : "")}
-      ${idx < ETAPES.length - 1 ? btnIhb("fmNext", "Étape suivante →") : ""}`
+      <div class="fm-pan hidden" id="fmPanEstim">
+        <div class="fm-valeur">
+          <div class="fm-valeur-t">Valeur sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} »</span>` : ""}</div>
+          <div class="fm-grid">
+            <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
+            <div class="field"><label>Clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
+            <div class="field"><label>Temps gagné (h/sem.)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
+            <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
+          </div>
+          <div class="fm-prix" id="fmPrix"></div>
+        </div>
+      </div>
+      <div class="fm-pan hidden" id="fmPanDetails">
+        ${auditHTML(f)}
+        <details class="fm-sec" open><summary>Plus d'infos</summary>
+          <div class="fm-in"><div class="fm-grid">
+            <div class="field full"><label>Lien (site, Facebook, Instagram…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
+            <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
+            <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
+            <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([k, l]) =>
+              `<option value="${k}" ${f.source === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+          </div></div>
+        </details>
+        <details class="fm-sec"><summary>Historique (${histoListe.length})</summary>
+          <ul class="fm-hist">${histo || "<li>Aucun événement.</li>"}</ul></details>
+      </div>
+    </div>`
   });
 
+  const fm = m.querySelector(".fm");
+  const champsEditables = () => fm.querySelectorAll(".input, .select, .textarea, .kb-check input, .fm-resp select");
+  const sauve = m.querySelector("#fmSauve");
+
+  /* Lecture / édition */
+  const poserMode = edition => {
+    fm.dataset.mode = edition ? "edition" : "lecture";
+    champsEditables().forEach(el => {
+      el.disabled = !edition;
+      /* En lecture, un champ vide (date surtout) n'affiche pas son gabarit « jj/mm/aaaa ». */
+      el.classList.toggle("vide", !edition && !el.value);
+    });
+    m.querySelector("#fmEdit").textContent = edition ? "Terminer" : "Éditer";
+  };
+  poserMode(false);
+  m.querySelector("#fmEdit").onclick = async () => {
+    const edition = fm.dataset.mode !== "edition";
+    if (!edition) await enregistrer();
+    poserMode(edition);
+    if (edition) m.querySelector('[data-c="entreprise"]').focus();
+  };
+
+  /* Panneaux Estimation / Détails : un seul ouvert à la fois. */
+  m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
+    const ouvrir = b.getAttribute("aria-expanded") !== "true";
+    m.querySelectorAll("[data-pan]").forEach(x => {
+      x.setAttribute("aria-expanded", "false");
+      m.querySelector("#" + x.dataset.pan).classList.add("hidden");
+    });
+    if (ouvrir){ b.setAttribute("aria-expanded", "true"); m.querySelector("#" + b.dataset.pan).classList.remove("hidden"); }
+  });
+
+  /* Enregistrement automatique : à chaque changement, après une courte
+     pause de frappe, et sans attendre à la fermeture de la fiche. */
+  let minuteur = 0, enCours = null, sale = false;
+  async function enregistrer(){
+    clearTimeout(minuteur);
+    if (!sale) return enCours;
+    if (enCours) await enCours;
+    sale = false;
+    const draft = lireFormulaire(m, f);
+    if (!plein(draft.entreprise)){ sauve.textContent = "Nom requis"; sauve.className = "fm-sauve err"; return; }
+    draft.donnees = avecValeur(draft.metier, draft.donnees, draft.entreprise);
+    sauve.textContent = "Enregistrement…"; sauve.className = "fm-sauve";
+    enCours = (async () => {
+      try {
+        const maj = await store.updateFiche(f.id, patchDe(draft));
+        if (maj){
+          if (maj.responsable_id !== f.responsable_id){
+            const qui = membreDe(maj.responsable_id);
+            await journal(f.id, "responsable", { note:`Responsable : ${qui ? (qui.full_name || qui.email) : "personne"}` });
+          }
+          rangerFiche(maj); f = maj;
+        }
+        sauve.textContent = "Enregistré"; sauve.className = "fm-sauve ok";
+        render();
+      } catch (err){
+        sale = true;
+        sauve.textContent = "Non enregistré"; sauve.className = "fm-sauve err";
+        toast("Échec de l'enregistrement : " + err.message, "err");
+      } finally { enCours = null; }
+    })();
+    return enCours;
+  }
+  const planifier = (delai = 700) => { sale = true; clearTimeout(minuteur); minuteur = setTimeout(enregistrer, delai); };
+  avantFermeture = enregistrer;
+
   cibleLiens(m);
-  const maj = () => majFicheModal(m, f);
-  m.addEventListener("input", maj);
-  m.addEventListener("change", maj);
+  const maj = () => majFicheModal(m, f, planifier);
+  m.addEventListener("input", () => { maj(); planifier(); });
+  m.addEventListener("change", () => { maj(); planifier(150); });
   maj();
-  m.querySelector("#fmSave").onclick = () => sauverFiche(m, f, false);
-  const bn = m.querySelector("#fmNext"); if (bn) bn.onclick = () => sauverFiche(m, f, true);
+
+  /* Actions principales, en haut : on enregistre d'abord ce qui a été saisi. */
+  const bn = m.querySelector("#fmNext");
+  if (bn) bn.onclick = async () => { sale = true; await enregistrer(); avantFermeture = null; sauverFiche(m, f, true); };
   const bb = m.querySelector("#fmBack");
-  if (bb) bb.onclick = async () => { closeModal(); await changerEtape(f, ETAPES[idx - 1].key); };
+  if (bb) bb.onclick = async () => { await enregistrer(); avantFermeture = null; closeModal(); await changerEtape(f, ETAPES[idx - 1].key); };
   /* Jamais de suppression : une fiche perdue reste en base. C'est elle qui
      empêche de ressaisir par erreur le même prospect plus tard. */
   const bl = m.querySelector("#fmLost");
-  if (bl) bl.onclick = () => marquerPerdu(f, lireFormulaire(m, f));
+  if (bl) bl.onclick = async () => { await enregistrer(); avantFermeture = null; marquerPerdu(f, lireFormulaire(m, f)); };
   const br = m.querySelector("#fmReact");
   if (br) br.onclick = async () => {
+    await enregistrer();
     const draft = lireFormulaire(m, f);
     draft.statut = "actif";
     try {
@@ -7530,7 +7680,7 @@ function ouvrirFiche(id){
       const maj = await store.updateFiche(f.id, patch);
       rangerFiche(maj);
       await journal(f.id, "statut", { note:"Statut : Actif (réactivée)" });
-      closeModal(); render(); toast(`${maj.entreprise} est de nouveau active`);
+      avantFermeture = null; closeModal(); render(); toast(`${maj.entreprise} est de nouveau active`);
     } catch (err) { toast("Échec : " + err.message, "err"); }
   };
 }
@@ -7559,8 +7709,11 @@ function marquerPerdu(f, draft){
 
 /* Affiche le motif seulement si la fiche est perdue, et propose la relance
    du moment avec deux boutons : l'utiliser, ou la marquer faite. */
-function majFicheModal(m, f){
+function majFicheModal(m, f, planifier = () => {}){
   const draft = lireFormulaire(m, f);
+  const av = m.querySelector("#fmRespAv");
+  if (av) av.innerHTML = memberAvatar(membreDe(draft.responsable_id));
+  const vs = m.querySelector("#fmVise");
   const v = valeurFiche(draft.metier, draft.donnees, draft.entreprise);
   const zp = m.querySelector("#fmPrix");
   if (zp) zp.innerHTML = `
@@ -7568,7 +7721,7 @@ function majFicheModal(m, f){
     <div class="vise"><small>Prix visé (÷ ${DIV_VISE})</small><b>${eur(v.vise)}</b></div>
     <div><small>Plancher (÷ ${DIV_PLANCHER})</small><b>${eur(v.plancher)}</b></div>
     <p>Retour client : × ${(v.creee / v.vise).toFixed(1).replace(".", ",")} au prix visé, × ${(v.creee / v.plancher).toFixed(1).replace(".", ",")} au plancher · minimum ${eur(PRIX_MIN)}</p>`;
-  m.querySelector("#fmMotif").classList.toggle("hidden", draft.statut !== "perdu");
+  if (vs) vs.textContent = eur(v.vise);
   const rel = relanceSuggeree({ ...draft, statut:"actif" });
   const zone = m.querySelector("#fmSugg");
   zone.innerHTML = rel ? `<div class="fm-note info"><span><b>${esc(rel.label)}</b> · ${dateFR(rel.date)}</span>
@@ -7584,7 +7737,8 @@ function majFicheModal(m, f){
       m.querySelector('[data-c="prochaine_action"]').value = rel.label;
       m.querySelector('[data-c="prochaine_action_date"]').value = rel.date;
     }
-    majFicheModal(m, f);
+    majFicheModal(m, f, planifier);
+    planifier(0);
   });
 }
 
@@ -7885,37 +8039,50 @@ function etapesAtteintes(){
   return ETAPES.map((_, i) => valeurs.filter(v => v >= i).length);
 }
 
-/* Entonnoir : combien de fiches ont atteint chaque étape, quelle part passe
-   à la suivante et quelle part s'y perd. L'étape qui perd le plus (sur au
-   moins 3 fiches, pour qu'un seul cas ne fasse pas 100 %) est mise en avant. */
+/* Entonnoir. Une fiche qui n'a pas encore avancé n'est pas perdue : elle
+   est « en cours ». On compte donc, pour chaque étape, les fiches qui y
+   sont arrivées, puis où elles en sont :
+     passées      = ont atteint une étape plus loin (journal compris) ;
+     perdues      = marquées perdues à cette étape (motif saisi) ;
+     en cours     = toujours à cette étape, actives ou en pause.
+   Passage et perte sont rapportés aux arrivées : la somme fait 100 %, et une
+   étape où rien n'a encore été décidé n'affiche aucune perte. L'étape qui
+   perd le plus (sur au moins 3 arrivées) est mise en avant. */
 function entonnoirHTML(){
-  const atteintes = etapesAtteintes();
+  const max = etapeMaxParFiche();
   const lignes = ETAPES.map((e, i) => {
-    const n = atteintes[i];
-    const avant = i ? atteintes[i - 1] : null;
-    const passage = avant ? Math.round(n / avant * 100) : null;
-    return { e, n, avant, passage, perte: passage === null ? null : 100 - passage };
+    const arrivees = state.fiches.filter(f => (max.get(f.id) ?? -1) >= i);
+    const passees = arrivees.filter(f => max.get(f.id) > i).length;
+    const ici = arrivees.filter(f => etapeIdx(f.etape) === i && max.get(f.id) === i);
+    const perdues = ici.filter(f => f.statut === "perdu").length;
+    const enCours = ici.length - perdues;
+    const n = arrivees.length;
+    const pct = x => n ? Math.round(x / n * 100) : null;
+    return { e, n, passees, perdues, enCours, passage:pct(passees), perte:pct(perdues) };
   });
-  const candidates = lignes.filter(l => l.perte !== null && l.avant >= 3);
+  const candidates = lignes.filter(l => l.n >= 3 && l.perdues > 0);
   const pire = candidates.length ? candidates.reduce((a, b) => b.perte > a.perte ? b : a) : null;
-  const total = atteintes[0] || 1;
+  const total = lignes[0].n || 1;
+  const p = v => v === null ? "—" : v + " %";
   return `
   <div class="card">
-    <div class="card-head"><h3>Entonnoir du pipeline</h3>${pire && pire.perte > 0
+    <div class="card-head"><h3>Entonnoir du pipeline</h3>${pire
       ? `<span class="tag late">Plus forte perte : ${esc(pire.e.label)} (${pire.perte} %)</span>` : ""}</div>
     <div class="tbl-wrap"><table class="ent">
-      <thead><tr><th>Étape</th><th>Fiches</th><th>Passage</th><th>Perte</th><th class="ent-barre"></th></tr></thead>
+      <thead><tr><th>Étape</th><th>Arrivées</th><th>Passées</th><th>En cours</th><th>Perdues</th><th class="ent-barre"></th></tr></thead>
       <tbody>${lignes.map(l => `
-        <tr class="${l === pire && l.perte > 0 ? "ent-pire" : ""}">
+        <tr class="${l === pire ? "ent-pire" : ""}">
           <td>${l.e.n}. ${esc(l.e.label)}</td>
           <td>${l.n}</td>
-          <td>${l.passage === null ? "—" : l.passage + " %"}</td>
-          <td class="ent-perte">${l.perte === null ? "—" : l.perte + " %"}</td>
+          <td>${l.n ? `${l.passees} <small>${p(l.passage)}</small>` : "—"}</td>
+          <td>${l.n ? l.enCours : "—"}</td>
+          <td class="ent-perte">${l.n ? `${l.perdues} <small>${p(l.perte)}</small>` : "—"}</td>
           <td class="ent-barre"><div class="bar"><i style="width:${Math.round(l.n / total * 100)}%"></i></div></td>
         </tr>`).join("")}</tbody>
     </table></div>
-    <p class="ent-note">Passage : part des fiches de l'étape précédente arrivées ici. Une fiche
-      remise en arrière compte pour l'étape la plus avancée qu'elle a atteinte.</p>
+    <p class="ent-note">Pour chaque étape : les fiches arrivées, puis celles passées plus loin, encore en
+      cours ou perdues ici (passées + en cours + perdues = arrivées). Une fiche remise en arrière compte
+      pour l'étape la plus avancée qu'elle a atteinte.</p>
   </div>`;
 }
 
@@ -11089,8 +11256,8 @@ function viewReglages(){
   /* Son propre mot de passe uniquement : rien à faire en aperçu d'un autre profil. */
   const motDePasse = state.viewAs ? "" : `
   <div class="card">
-    <div class="card-head"><h3>Mot de passe</h3></div>
-    <div style="padding:18px;max-width:460px">
+    <div class="card-head"><h3>Mot de passe</h3>${btnIhb("mdpOuvrir", "Modifier le mot de passe", "ihb-ghost ihb-mini")}</div>
+    <div class="hidden" id="mdpForm" style="padding:18px;max-width:460px">
       <div class="alert err hidden" id="mdpErr" role="alert" aria-live="polite"></div>
       <div class="field"><label for="mdpActuel">Mot de passe actuel</label>
         <input class="input" id="mdpActuel" type="password" autocomplete="current-password"></div>
@@ -11608,6 +11775,12 @@ function wire(){
     } catch (err) { toast("Le thème est appliqué mais n'a pas pu être enregistré : " + err.message, "err"); }
   });
 
+  if ($("#mdpOuvrir")) $("#mdpOuvrir").onclick = () => {
+    const form = $("#mdpForm"), ouvrir = form.classList.contains("hidden");
+    form.classList.toggle("hidden", !ouvrir);
+    btnLabel($("#mdpOuvrir"), ouvrir ? "Annuler" : "Modifier le mot de passe");
+    if (ouvrir) $("#mdpActuel").focus();
+  };
   if ($("#mdpGo")) $("#mdpGo").onclick = async () => {
     const bouton = $("#mdpGo"), err = $("#mdpErr");
     const actuel = $("#mdpActuel").value, nouveau = $("#mdpNouveau").value, confirme = $("#mdpConfirme").value;
@@ -11622,6 +11795,8 @@ function wire(){
     try {
       await store.changePassword(state.me.email, actuel, nouveau);
       ["#mdpActuel", "#mdpNouveau", "#mdpConfirme"].forEach(sel => $(sel).value = "");
+      $("#mdpForm").classList.add("hidden");
+      btnLabel($("#mdpOuvrir"), "Modifier le mot de passe");
       toast("Mot de passe changé.");
     } catch (e){
       echec(e.message || "Le changement n'a pas abouti. Réessayez.");
