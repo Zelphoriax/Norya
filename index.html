@@ -2365,6 +2365,7 @@ img,svg,video{max-width:100%}
 .fm-marge p.ko{color:var(--red)}
 /* En-tête : étape, état de la sauvegarde, photo du responsable à droite. */
 .fm-sauve{font-size:11.5px;color:var(--muted)}
+.fm-masquee{font-size:12.5px;color:var(--muted);align-self:center}
 .fm-sauve.ok{color:var(--accent)}
 .fm-sauve.err{color:var(--red)}
 .fm-resp{position:relative;margin-left:auto;cursor:default}
@@ -3987,7 +3988,15 @@ const store = {
       if (data.length < 1000) return out;
     }
   },
-  async fiches(){ return this.lireTout("fiches", "created_at"); },
+  /* Un commercial ne lit pas les fiches en livraison (verrou en base) : on
+     lui ajoute leur version réduite, présentée à l'étape Paiement, pour que
+     ses clients et l'entonnoir restent justes. Vide pour l'administrateur. */
+  async fiches(){
+    const fiches = await this.lireTout("fiches", "created_at");
+    const { data, error } = await sb.rpc("fiches_livrees_masquees");
+    if (!error && data?.length) fiches.push(...data);
+    return fiches;
+  },
   async ficheEvents(){ return this.lireTout("fiche_events", "created_at"); },
   async createFiche(row){
     const { data, error } = await sb.from("fiches").insert(row).select().single();
@@ -7490,6 +7499,7 @@ function wirePipeline(){
    arrière. Une fiche en pause ou perdue qu'on fait bouger redevient active. */
 async function deplacerFiche(id, cible){
   const f = state.fiches.find(x => x.id === id);
+  if (f && dn(f).masquee){ toast("Ce client est en livraison : seul l'administrateur le fait avancer.", "err"); return; }
   if (f && f.etape !== cible) await changerEtape(f, cible);
 }
 async function avancerFiche(id){
@@ -7592,7 +7602,8 @@ function ouvrirFiche(id){
       : esc(ev.note || ev.type);
     return `<li>${texte}<br><small>${dateTimeFR(ev.created_at)}${nom ? " · " + esc(nom) : ""}</small></li>`;
   }).join("");
-  const derniere = idx === ETAPES.length - 1 || (!isAdmin() && ETAPES[idx + 1]?.admin);
+  const masquee = d.masquee === true;   /* en livraison, vue par un commercial */
+  const derniere = masquee || idx === ETAPES.length - 1 || (!isAdmin() && ETAPES[idx + 1]?.admin);
   const jl = jourLivraison(f);
 
   const m = modal({
@@ -7610,11 +7621,11 @@ function ouvrirFiche(id){
         </label>
       </div>
       <div class="fm-actions">
-        <button type="button" class="fm-edit" id="fmEdit">Éditer</button>
-        ${f.statut === "perdu"
+        ${masquee ? `<span class="fm-masquee">Client en cours de livraison, suivi par l'administrateur.</span>` : `<button type="button" class="fm-edit" id="fmEdit">Éditer</button>`}
+        ${masquee ? "" : f.statut === "perdu"
           ? `<button type="button" class="fm-act" id="fmReact">Réactiver</button>`
           : `<button type="button" class="fm-act perdu" id="fmLost">Perdu</button>`}
-        ${idx > 0 ? `<button type="button" class="fm-act" id="fmBack" title="Étape précédente">←</button>` : ""}
+        ${idx > 0 && !masquee ? `<button type="button" class="fm-act" id="fmBack" title="Étape précédente">←</button>` : ""}
         ${derniere ? "" : `<button type="button" class="fm-act suite" id="fmNext">${esc(ETAPES[idx + 1].label)} →</button>`}
       </div>
       <input type="hidden" data-d="dernier_contact" value="${esc(d.dernier_contact ?? "")}">
@@ -7687,10 +7698,11 @@ function ouvrirFiche(id){
       /* En lecture, un champ vide (date surtout) n'affiche pas son gabarit « jj/mm/aaaa ». */
       el.classList.toggle("vide", !edition && !el.value && el.tagName !== "SELECT");
     });
-    m.querySelector("#fmEdit").textContent = edition ? "Terminer" : "Éditer";
+    const be = m.querySelector("#fmEdit");
+    if (be) be.textContent = edition ? "Terminer" : "Éditer";
   };
   poserMode(false);
-  m.querySelector("#fmEdit").onclick = async () => {
+  if (m.querySelector("#fmEdit")) m.querySelector("#fmEdit").onclick = async () => {
     const edition = fm.dataset.mode !== "edition";
     if (!edition) await enregistrer();
     poserMode(edition);
@@ -7712,6 +7724,7 @@ function ouvrirFiche(id){
   let minuteur = 0, enCours = null, sale = false;
   async function enregistrer(){
     clearTimeout(minuteur);
+    if (masquee) return;
     if (!sale) return enCours;
     if (enCours) await enCours;
     sale = false;
