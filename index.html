@@ -1425,6 +1425,16 @@ button,.file-drop{touch-action:manipulation}
 
 .bar{height:5px;border-radius:99px;background:var(--surface-3);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+/* Valeur créée et prix, dans la fiche */
+.fm-valeur{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px 14px;margin:4px 0 12px;background:var(--surface-2)}
+.fm-valeur-t{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:10px}
+.fm-prix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.fm-prix > div{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;background:var(--surface)}
+.fm-prix small{display:block;color:var(--muted);font-size:11.5px}
+.fm-prix b{font-size:16px;font-variant-numeric:tabular-nums}
+.fm-prix .vise{border-color:var(--accent-dim)}
+.fm-prix .vise b{color:var(--accent)}
+.fm-prix p{grid-column:1 / -1;margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
 /* Entonnoir du tableau de bord */
 table.ent td,table.ent th{white-space:nowrap}
 table.ent td:not(:first-child),table.ent th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
@@ -6894,6 +6904,66 @@ const ETAPES = [
 ];
 const etapeIdx = k => ETAPES.findIndex(e => e.key === k);
 const PRIX_OFFRE = 2500;
+
+/* =========================================================
+   Valeur créée et prix d'une fiche
+   On chiffre ce que l'intervention rapporte au prospect sur 6 mois :
+     valeur créée = valeur d'un client × nouveaux clients sur 6 mois
+                  + heures gagnées par semaine × 26 semaines × taux horaire
+   Le client doit récupérer 3 à 5 fois ce qu'il paie, d'où :
+     prix visé     = valeur créée ÷ 3   (marge maximale)
+     prix plancher = valeur créée ÷ 5   (jamais en dessous)
+   et dans tous les cas, jamais moins de 1 500 € (prix psychologique).
+   Les valeurs par métier sont des estimations de départ (panier moyen
+   d'un chantier type) : elles se corrigent sur chaque fiche, au call.
+   ========================================================= */
+const PRIX_MIN = 1500, DIV_VISE = 3, DIV_PLANCHER = 5, SEMAINES_6_MOIS = 26, TAUX_HORAIRE = 45;
+/* Ordre important : le premier mot trouvé dans le métier l'emporte
+   (« plombier chauffagiste » → chauffagiste, « charpentier couvreur » → charpentier). */
+const VALEUR_METIER = [
+  [/chauffag/,          { client:4500, clients:3 }],
+  [/charpent/,          { client:9000, clients:2 }],
+  [/[ée]tanch/,         { client:7000, clients:2 }],
+  [/couvr/,             { client:6000, clients:3 }],
+  [/fa[cç]ad/,          { client:8000, clients:2 }],
+  [/ma[cç]on/,          { client:8000, clients:2 }],
+  [/carrel/,            { client:3500, clients:3 }],
+  [/plomb/,             { client:1200, clients:6 }],
+  [/[ée]lectric/,       { client:1500, clients:5 }],
+  [/peint/,             { client:3000, clients:3 }],
+  [/menuis/,            { client:4000, clients:3 }],
+  [/plaqu|pl[âa]tr/,    { client:3000, clients:3 }]
+];
+const VALEUR_DEFAUT = { client:3000, clients:3 };
+const arrondi50 = v => Math.round(v / 50) * 50;
+function valeurParDefaut(metier){
+  const m = String(metier || "").toLocaleLowerCase("fr-FR");
+  return (VALEUR_METIER.find(([re]) => re.test(m)) || [null, VALEUR_DEFAUT])[1];
+}
+/* Hypothèses d'une fiche (saisies ou par défaut) et résultat du calcul. */
+function valeurFiche(metier, d = {}){
+  const def = valeurParDefaut(metier);
+  const nb = (v, x) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : x;
+  const client = nb(d.valeur_client, def.client);
+  const clients = nb(d.clients_6mois, def.clients);
+  const heures = nb(d.heures_semaine, 0);
+  const taux = nb(d.taux_horaire, TAUX_HORAIRE);
+  const creee = Math.round(client * clients + heures * SEMAINES_6_MOIS * taux);
+  return {
+    client, clients, heures, taux, creee,
+    vise: Math.max(PRIX_MIN, arrondi50(creee / DIV_VISE)),
+    plancher: Math.max(PRIX_MIN, arrondi50(creee / DIV_PLANCHER)),
+    estime: !plein(d.valeur_client) && !plein(d.clients_6mois)
+  };
+}
+/* Inscrit hypothèses et prix dans la fiche (donnees) : ils restent lisibles
+   à l'export et dans la base, pas seulement à l'écran. */
+function avecValeur(metier, d = {}){
+  const v = valeurFiche(metier, d);
+  return { ...d, valeur_client:v.client, clients_6mois:v.clients, heures_semaine:v.heures,
+           taux_horaire:v.taux, valeur_creee_6mois:v.creee, prix_vise:v.vise, prix_plancher:v.plancher };
+}
+const prixVise = f => valeurFiche(f.metier, dn(f)).vise;
 const OBJ_PIPE = { conversion:20, rdv:10, clients:2, immobileJours:5 };
 const SOURCES = { linkedin:"LinkedIn", email:"Email", appel:"Appel", reseaux:"Réseaux sociaux" };
 const STATUT_LABEL = { actif:"Actif", en_pause:"En pause", perdu:"Perdu" };
@@ -7108,7 +7178,7 @@ function lignePipeline(f){
   const tel = plein(f.telephone)
     ? `<a class="pl-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>`
     : `<span class="pl-tel off">Pas de numéro</span>`;
-  const puces = [];
+  const puces = [`<span class="kb-chip" title="Prix visé (valeur créée ÷ ${DIV_VISE})">${eur(prixVise(f))}</span>`];
   if (f.statut !== "actif") puces.push(`<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>`);
   if ((f.etape === "contact" || f.etape === "call") && plein(d.rdv_date))
     puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
@@ -7317,7 +7387,8 @@ function ouvrirFiche(id){
   const f = state.fiches.find(x => x.id === id);
   if (!f) return;
   const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
-  const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? c.def)).join("");
+  const champs = (CHAMPS_ETAPE[f.etape] || []).map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
+  const v = valeurFiche(f.metier, d);
   const histoListe = state.ficheEvents.filter(ev => ev.fiche_id === f.id);
   const histo = histoListe.map(ev => {
     const qui = membreDe(ev.user_id), nom = qui ? (qui.full_name || qui.email) : "";
@@ -7345,6 +7416,16 @@ function ouvrirFiche(id){
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
       </div>
       ${champs ? `<div class="fm-grid">${champs}</div>` : ""}
+      <div class="fm-valeur">
+        <div class="fm-valeur-t">Valeur créée sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation métier, à confirmer au call</span>` : ""}</div>
+        <div class="fm-grid">
+          <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
+          <div class="field"><label>Nouveaux clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
+          <div class="field"><label>Temps gagné (h / semaine)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
+          <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
+        </div>
+        <div class="fm-prix" id="fmPrix"></div>
+      </div>
       <div class="fm-grid">
         <div class="field"><label>Notes</label><textarea class="textarea" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
         <div class="field"><label>Problème visible</label><textarea class="textarea" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
@@ -7432,6 +7513,14 @@ function marquerPerdu(f, draft){
    du moment avec deux boutons : l'utiliser, ou la marquer faite. */
 function majFicheModal(m, f){
   const draft = lireFormulaire(m, f);
+  const v = valeurFiche(draft.metier, draft.donnees);
+  const zp = m.querySelector("#fmPrix");
+  if (zp) zp.innerHTML = `
+    <div><small>Valeur créée</small><b>${eur(v.creee)}</b></div>
+    <div class="vise"><small>Prix visé (÷ ${DIV_VISE})</small><b>${eur(v.vise)}</b></div>
+    <div><small>Plancher (÷ ${DIV_PLANCHER})</small><b>${eur(v.plancher)}</b></div>
+    <p>Retour pour le client : × ${(v.creee / v.vise).toFixed(1).replace(".", ",")} au prix visé,
+      × ${(v.creee / v.plancher).toFixed(1).replace(".", ",")} au plancher. Jamais moins de ${eur(PRIX_MIN)}.</p>`;
   m.querySelector("#fmMotif").classList.toggle("hidden", draft.statut !== "perdu");
   const rel = relanceSuggeree({ ...draft, statut:"actif" });
   const zone = m.querySelector("#fmSugg");
@@ -7454,6 +7543,7 @@ function majFicheModal(m, f){
 
 async function sauverFiche(m, f, avancer){
   const draft = lireFormulaire(m, f);
+  draft.donnees = avecValeur(draft.metier, draft.donnees);
   if (!plein(draft.entreprise)){ toast("Donne au moins un nom à la fiche.", "err"); return; }
   const boutons = m.querySelectorAll(".modal-foot button");
   boutons.forEach(b => b.disabled = true);
@@ -7509,7 +7599,7 @@ function nouvelleFiche(){
     boutons.forEach(b => b.disabled = true);
     try {
       const f = await store.createFiche({ ...row, etape:"prospect", responsable_id:viewer().id,
-        ...actionEtape("prospect"), donnees:{} });
+        ...actionEtape("prospect"), donnees:avecValeur(row.metier, {}) });
       rangerFiche(f);
       await journal(f.id, "creation", { vers_etape:"prospect" });
       render();
@@ -7669,7 +7759,7 @@ function ouvrirImport(){
           entreprise:p.entreprise, telephone:p.telephone || null, ville:p.ville || null,
           metier:p.metier || null, contact_nom:p.contact_nom || null, email:p.email || null,
           probleme_visible:p.probleme_visible || null, etape:"a_verifier", ...action,
-          donnees: donneesImport(p)
+          donnees: avecValeur(p.metier, donneesImport(p))
         }));
         const rows = await store.createFiches(lot);
         creees.push(...rows);
@@ -7795,7 +7885,9 @@ function viewPilotage(){
      seul rendez-vous ne vaut pas 100 %, mais 1 sur 10. */
   const baseRdv = Math.max(rdvMois, OBJ_PIPE.rdv);
   const conversion = Math.round(clientsMois / baseRdv * 100);
-  const propositions = F.filter(f => f.statut === "actif" && f.etape === "proposition").length;
+  const enProposition = F.filter(f => f.statut === "actif" && f.etape === "proposition");
+  const propositions = enProposition.length;
+  const valeurPipeline = enProposition.reduce((t, f) => t + (Number(dn(f).offre_montant) || prixVise(f)), 0);
 
   /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
   const mesClients = F.filter(f => f.responsable_id === viewer().id && clientsDuMois.has(f.id)).length;
@@ -7834,7 +7926,7 @@ function viewPilotage(){
       <div class="v">${conversion} %</div>
       <div class="d">${clientsMois} client${clientsMois > 1 ? "s" : ""} sur ${baseRdv} RDV · objectif ${OBJ_PIPE.conversion} %</div>
       <div class="bar" style="margin-top:9px"><i style="width:${pct(conversion, OBJ_PIPE.conversion)}%"></i></div></div>
-    <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(propositions * PRIX_OFFRE)}</div>
+    <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(valeurPipeline)}</div>
       <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
   </div></div>
 
@@ -10553,7 +10645,7 @@ function viewClients(){
   });
   const max = etapeMaxParFiche();
   const clients = state.fiches.filter(f => max.get(f.id) >= PALIER_PART)
-    .map(f => ({ f, date:arrivee.get(f.id) || f.etape_depuis, montant:Number(dn(f).offre_montant) || PRIX_OFFRE }))
+    .map(f => ({ f, date:arrivee.get(f.id) || f.etape_depuis, montant:Number(dn(f).offre_montant) || prixVise(f) }))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
   const mois = today().slice(0, 7);
