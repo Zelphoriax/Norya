@@ -2321,7 +2321,39 @@ img,svg,video{max-width:100%}
 .urg-more{padding:11px 18px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line-soft)}
 @media (max-width:760px){ .urg-row{grid-template-columns:1fr;padding:13px 14px;gap:3px} }
 
-.fm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+/* Fiche prospect compacte : deux champs par ligne partout, libellés et
+   champs resserrés, fenêtre plus large pour moins défiler. */
+.modal:has(.fm){max-width:660px}
+.modal:has(.fm) .modal-body{padding:14px 16px}
+.fm .field{gap:3px;margin-bottom:8px}
+.fm .field label{font-size:11.5px;color:var(--muted)}
+.fm .input,.fm .select,.fm .textarea{padding:6px 9px;font-size:13px}
+.fm .select{padding-right:26px}
+.fm .input,.fm .select{height:32px}
+/* Écran tactile : 16 px, sinon iOS zoome au toucher ; la compacité vient de la hauteur. */
+@media (pointer:coarse){
+  .fm .input,.fm .select,.fm .textarea{font-size:16px}
+  .fm .input,.fm .select{height:36px;padding-top:4px;padding-bottom:4px}
+}
+/* Boutons de la fiche : deux par ligne sur téléphone au lieu d'une pile de quatre. */
+@media (max-width:560px){
+  .modal:has(.fm) .modal-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}
+  .modal:has(.fm) .modal-foot .ihb{width:100%;min-height:38px;padding:8px 10px;font-size:13px}
+}
+.fm .textarea{min-height:52px;line-height:1.4}
+.fm .kb-check{margin:2px 0 8px;font-size:13px}
+.fm-sec > summary{padding:9px 12px;font-size:13px}
+.fm .fm-sec{margin:8px 0}
+.fm .fm-in{padding:10px 12px 2px}
+.fm .fm-liens .pl-liens{margin:0 0 8px}
+.fm .fm-note{margin:0 0 8px;padding:8px 12px}
+.fm .fm-valeur{padding:10px 12px 10px;margin:2px 0 8px}
+.fm .fm-valeur-t{margin-bottom:6px;font-size:12.5px}
+.fm .fm-prix{gap:6px}
+.fm .fm-prix > div{padding:6px 9px}
+.fm .fm-prix b{font-size:15px}
+.fm .fm-prix p{font-size:11.5px}
 .fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .fm-grid .full{grid-column:1 / -1}
 .fm-sec{border:1px solid var(--line);border-radius:var(--r-md);margin:12px 0;background:var(--surface-2)}
@@ -2366,6 +2398,8 @@ img,svg,video{max-width:100%}
   .pl-go{width:44px;height:44px;font-size:19px}
   .pl-filtres .select{flex:1 1 130px}
   .fm-grid,.fm-crit ul{grid-template-columns:1fr}
+  /* La fiche garde ses deux colonnes, même sur téléphone. */
+  .fm .fm-grid{grid-template-columns:1fr 1fr;gap:0 10px}
 }
 
 /* Calculateur VAQ */
@@ -7372,7 +7406,7 @@ function confirmerAction(texte, libelle){
 /* ---------- Fiche ---------- */
 function champHTML(c, valeur){
   if (c.t === "check")
-    return `<label class="kb-check"><input type="checkbox" data-d="${c.k}" ${valeur === true ? "checked" : ""}> ${esc(c.l)}</label>`;
+    return `<label class="kb-check full"><input type="checkbox" data-d="${c.k}" ${valeur === true ? "checked" : ""}> ${esc(c.l)}</label>`;
   const type = c.t === "number" ? "number" : c.t === "datetime" ? "datetime-local" : "text";
   return `<div class="field"><label>${esc(c.l)}</label>
     <input class="input" data-d="${c.k}" type="${type}" ${c.t === "number" ? 'min="0" step="any" inputmode="decimal"' : ""} value="${esc(valeur ?? "")}"></div>`;
@@ -7430,25 +7464,8 @@ function ouvrirFiche(id){
       <div class="fm-grid">
         <div class="field"><label>Entreprise *</label><input class="input" data-c="entreprise" value="${esc(f.entreprise)}"></div>
         <div class="field"><label>Téléphone</label><input class="input" data-c="telephone" type="tel" inputmode="tel" value="${esc(f.telephone ?? "")}"></div>
-        <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
-      </div>
-      ${champs ? `<div class="fm-grid">${champs}</div>` : ""}
-      <div class="fm-valeur">
-        <div class="fm-valeur-t">Valeur créée sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} », à confirmer au call</span>` : ""}</div>
-        <div class="fm-grid">
-          <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
-          <div class="field"><label>Nouveaux clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
-          <div class="field"><label>Temps gagné (h / semaine)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
-          <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
-        </div>
-        <div class="fm-prix" id="fmPrix"></div>
-      </div>
-      <div class="fm-grid">
-        <div class="field"><label>Notes</label><textarea class="textarea" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
-        <div class="field"><label>Problème visible</label><textarea class="textarea" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
-      </div>
-      <div class="fm-grid">
+        <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
         <div class="field"><label>Prochaine action</label><input class="input" data-c="prochaine_action" value="${esc(f.prochaine_action ?? "")}"></div>
         <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
         <div class="field"><label>Responsable</label><select class="select" data-c="responsable_id"><option value="">Personne</option>${state.team.map(t =>
@@ -7457,6 +7474,19 @@ function ouvrirFiche(id){
           `<option value="${v}" ${f.statut === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="field full" id="fmMotif"><label>Pourquoi perdue ?</label><select class="select" data-c="motif_perte">${motifs.map(x =>
           `<option ${f.motif_perte === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+        ${champs}
+        <div class="field"><label>Notes</label><textarea class="textarea" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
+        <div class="field"><label>Problème visible</label><textarea class="textarea" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
+      </div>
+      <div class="fm-valeur">
+        <div class="fm-valeur-t">Valeur sur 6 mois et prix${v.estime ? ` <span class="kb-chip amber">Estimation « ${esc(v.type)} »</span>` : ""}</div>
+        <div class="fm-grid">
+          <div class="field"><label>Valeur d'un client (€)</label><input class="input" data-d="valeur_client" type="number" min="0" step="50" inputmode="decimal" value="${v.client}"></div>
+          <div class="field"><label>Clients sur 6 mois</label><input class="input" data-d="clients_6mois" type="number" min="0" step="1" inputmode="numeric" value="${v.clients}"></div>
+          <div class="field"><label>Temps gagné (h/sem.)</label><input class="input" data-d="heures_semaine" type="number" min="0" step="0.5" inputmode="decimal" value="${v.heures}"></div>
+          <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
+        </div>
+        <div class="fm-prix" id="fmPrix"></div>
       </div>
       ${auditHTML(f)}
       <details class="fm-sec"><summary>Plus d'infos</summary>
@@ -7537,8 +7567,7 @@ function majFicheModal(m, f){
     <div><small>Valeur créée</small><b>${eur(v.creee)}</b></div>
     <div class="vise"><small>Prix visé (÷ ${DIV_VISE})</small><b>${eur(v.vise)}</b></div>
     <div><small>Plancher (÷ ${DIV_PLANCHER})</small><b>${eur(v.plancher)}</b></div>
-    <p>Retour pour le client : × ${(v.creee / v.vise).toFixed(1).replace(".", ",")} au prix visé,
-      × ${(v.creee / v.plancher).toFixed(1).replace(".", ",")} au plancher. Jamais moins de ${eur(PRIX_MIN)}.</p>`;
+    <p>Retour client : × ${(v.creee / v.vise).toFixed(1).replace(".", ",")} au prix visé, × ${(v.creee / v.plancher).toFixed(1).replace(".", ",")} au plancher · minimum ${eur(PRIX_MIN)}</p>`;
   m.querySelector("#fmMotif").classList.toggle("hidden", draft.statut !== "perdu");
   const rel = relanceSuggeree({ ...draft, statut:"actif" });
   const zone = m.querySelector("#fmSugg");
