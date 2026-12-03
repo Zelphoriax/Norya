@@ -2509,6 +2509,18 @@ a.guide-btn{text-decoration:none}
 .guide-btn b{font-size:15px;font-weight:600}
 .guide-btn small{color:var(--muted);font-size:12.5px;line-height:1.45}
 .guide-btn svg{position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.guide-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.guide-tuiles div{padding:10px;border-radius:var(--r-sm);background:var(--surface-2);text-align:center}
+.guide-tuiles small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.guide-tuiles b{display:block;margin-top:3px;color:var(--accent);font-size:14px}
+.guide-oui,.guide-nonbloc,.guide-astuce{padding:10px 13px;border-radius:var(--r-sm);font-size:14px;margin-bottom:8px}
+.guide-oui b,.guide-nonbloc b{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.guide-oui{background:color-mix(in srgb,var(--green,#22c55e) 12%,transparent);border:1px solid color-mix(in srgb,var(--green,#22c55e) 40%,transparent)}
+.guide-oui b{color:var(--green,#22c55e)}
+.guide-nonbloc{background:var(--red-soft);border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.guide-nonbloc b{color:var(--red)}
+.guide-astuce{margin-top:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid color-mix(in srgb,#f59e0b 40%,transparent)}
+.guide-astuce b{color:#f59e0b}
 .guide-intro{margin:0 0 4px;font-size:14.5px;line-height:1.6}
 .guide-etapes{margin:0;padding-left:20px;font-size:14px;line-height:1.65}
 .guide-etapes li{margin-bottom:8px}
@@ -7323,7 +7335,7 @@ const ACTION_DEFAUT = {
   prospect:["Premier contact", 0],
   contact:["Relancer", 2],
   call:["Mener le diagnostic", 0],
-  proposition:["Envoyer la proposition à " + eur(PRIX_OFFRE), 0],
+  proposition:["Envoyer la proposition", 0],
   paiement:["Encaisser le paiement", 2],
   onboarding:["Récupérer photos, accès et objectif", 1],
   livraison:["Suivre délais et qualité des prestataires", 7],
@@ -11397,40 +11409,45 @@ const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de c
 const NOM_OFFRE = "Programme Autorité Pro";
 const GUIDE = [
   { id:"offre", titre:"L'offre : " + NOM_OFFRE,
-    resume:"Les 5 piliers du programme, ce qu'on ne dit jamais, et ce qu'on adapte à chaque client.",
+    resume:"Le programme, ses 5 piliers, le prix et ce qu'on adapte à chaque client.",
     corps:() => `
-      <p class="guide-intro"><b>${esc(NOM_OFFRE)}</b> : on ne vend pas une prestation, on vend un programme
-        qui fait signer plus de chantiers à une entreprise du bâtiment en corrigeant son image en ligne.</p>
+      <p class="guide-intro"><b>${esc(NOM_OFFRE)}</b> : un programme d'un mois qui rend l'image en ligne d'un artisan aussi sérieuse que son travail.</p>
+      <div class="guide-tuiles">
+        <div><small>Nom</small><b>${esc(NOM_OFFRE)}</b></div>
+        <div><small>Durée</small><b>1 mois</b></div>
+        <div><small>Prix</small><b>2 500 €</b></div>
+      </div>
+
+      <h4 class="guide-t">Comment on en parle</h4>
+      <div class="guide-oui"><b>On dit</b>On vend un programme qui fait signer plus de chantiers.</div>
+      <div class="guide-nonbloc"><b>On ne dit jamais</b>Création de site, gestion des réseaux, pack visibilité ou référencement.</div>
+
+      <h4 class="guide-t">La transformation</h4>
+      <p class="guide-intro">L'artisan passe d'une image qui fait hésiter à une image qui fait signer.</p>
 
       <h4 class="guide-t">Les 5 piliers</h4>
       <ol class="guide-etapes">
-        <li><b>Audit &amp; diagnostic</b> : on regarde ce que voit le client avant d'appeler : fiche Google,
-          site, PagesJaunes, réseaux, cohérence entre les trois. On localise où l'entreprise perd des chantiers.</li>
-        <li><b>Image &amp; positionnement</b> : photos professionnelles des chantiers et de l'équipe, identité
-          visuelle cohérente partout (site, fiche Google, réseaux), textes qui parlent du bénéfice client et
-          pas de la technique. La première impression ne se rattrape pas.</li>
-        <li><b>Preuves d'autorité</b> : réalisations avant / après, études de cas de chantiers, avis clients
-          mis en avant, garanties et labels (décennale, RGE, Qualibat…).</li>
-        <li><b>Preuve sociale réelle</b> : on récolte les avis de vrais clients après chaque chantier et on
-          publie régulièrement les réalisations, pour que l'entreprise paraisse active, suivie et reconnue.
-          C'est un amplificateur, pas le cœur de l'offre.</li>
-        <li><b>Suivi &amp; optimisation</b> : chaque mois, demandes de devis, appels, avis et visibilité, et de
-          nouvelles preuves ajoutées. C'est ce qui transforme une mission en relation longue durée.</li>
+        <li><b>Audit et diagnostic</b> : on trouve ce que le client voit avant d'appeler et ce qui le fait fuir.</li>
+        <li><b>Refonte de l'image</b> : on corrige chaque problème pour donner la même image sérieuse partout.</li>
+        <li><b>Preuves d'autorité</b> : on montre en ligne ce que l'artisan prouve déjà sur le chantier.</li>
+        <li><b>Visibilité et avis</b> : l'artisan sort en premier quand on cherche son métier dans sa ville.</li>
+        <li><b>Suivi et optimisation</b> : après le programme, un suivi mensuel garde l'image à jour.</li>
       </ol>
 
-      <h4 class="guide-t">Ce qu'on ne dit jamais</h4>
-      <ul class="guide-piliers guide-non">
-        <li>« Création de site », « refonte de site »</li>
-        <li>« Gestion Facebook / Instagram »</li>
-        <li>« Pack visibilité », « référencement »</li>
+      <h4 class="guide-t">Le prix</h4>
+      <ul class="guide-piliers">
+        <li>Un seul chantier gagné en plus rembourse le programme.</li>
+        <li>Le client doit récupérer 3 à 5 fois ce qu'il paie.</li>
+        <li><b>Bâtiment</b> : la valeur créée divisée par 3, jamais sous 1 500 €.</li>
+        <li><b>Libéraux et PME</b> : 2 500 €, entre 2 000 € et 3 000 €.</li>
       </ul>
 
-      <h4 class="guide-t">À adapter avant chaque proposition</h4>
+      <h4 class="guide-t">Ce qu'on adapte</h4>
       <ul class="guide-piliers">
-        <li><b>Taille du client</b> : un artisan seul n'a pas les priorités d'une PME de 50 personnes ; on adapte le périmètre.</li>
-        <li><b>Urgence du problème</b> : plus le problème coûte cher et vite, plus l'intervention vaut cher.</li>
-        <li><b>Marché</b> : une entreprise de quartier n'a pas les besoins d'une entreprise qui rayonne sur la région.</li>
-        <li><b>Impact financier</b> : c'est l'estimation de la fiche (valeur créée sur 6 mois, prix visé) qui justifie le prix.</li>
+        <li><b>Taille</b> : un artisan seul et une PME n'ont pas les mêmes besoins.</li>
+        <li><b>Urgence</b> : plus le problème coûte cher, plus l'offre vaut cher.</li>
+        <li><b>Marché</b> : une entreprise locale et une entreprise régionale n'ont pas la même zone.</li>
+        <li><b>Impact financier</b> : la valeur calculée sur la fiche justifie le prix.</li>
       </ul>` },
   { id:"offre-pdf", titre:"L'offre en PDF",
     resume:"Le document complet du " + NOM_OFFRE + ", un point par page, à lire ou à télécharger.",
@@ -11442,32 +11459,16 @@ const GUIDE = [
     resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
     corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` },
   { id:"pitch", titre:"Pitch de 30 secondes",
-    resume:"Le script d'appel, en version de base et en version personnalisée avec l'audit de la fiche.",
+    resume:"Le script d'appel, avec le problème relevé sur la fiche.",
     corps:() => `
-      <h4 class="guide-t">Version de base</h4>
-      <blockquote class="guide-pitch">
-        <p>« Bonjour <i>[Prénom]</i>, je me spécialise dans <b>l'image en ligne des entreprises du bâtiment</b>.
-        J'ai remarqué que beaucoup d'entre elles font un <b>travail de grande qualité</b>, mais que ce que leurs
-        clients voient d'elles en ligne <b>ne leur inspire pas confiance</b>. Résultat : elles perdent des chantiers
-        sans s'en rendre compte.</p>
-        <p>Je repère ce qui vous freine et je corrige votre image en ligne pour que <b>vous signiez plus de
-        chantiers</b>, <b>sans que vous ayez à vous occuper de quoi que ce soit</b>. »</p>
-      </blockquote>
-      <h4 class="guide-t">Variante personnalisée</h4>
-      <p class="guide-note">À utiliser quand la fiche a été auditée : l'« angle d'appel » de la fiche donne la phrase entre crochets.</p>
       <blockquote class="guide-pitch">
         <p>« Bonjour <i>[Prénom]</i>, je travaille avec les entreprises du bâtiment sur leur image en ligne.
-        En vous cherchant, j'ai remarqué que <i>[problème de la fiche, ex. : votre fiche Google n'affiche ni horaires
-        ni photos]</i>. C'est souvent ce qui fait choisir un concurrent avant même un appel. Je corrige ça pour que
-        <b>vous signiez plus de chantiers</b>, <b>sans que vous ayez rien à gérer</b>. »</p>
+        En vous cherchant, j'ai remarqué que <i>[le problème relevé sur sa fiche]</i>.
+        C'est souvent ce qui fait choisir un concurrent avant même un appel.
+        Avec le ${esc(NOM_OFFRE)}, je corrige ça pour que <b>vous signiez plus de chantiers</b>,
+        <b>sans que vous ayez rien à gérer</b>. Je peux vous envoyer le mini audit de votre entreprise ? »</p>
       </blockquote>
-      <h4 class="guide-t">Les quatre piliers</h4>
-      <ul class="guide-piliers">
-        <li><b>Le qui</b> : les entreprises du bâtiment</li>
-        <li><b>Le pourquoi</b> : une image en ligne qui ne rassure pas, donc des chantiers perdus</li>
-        <li><b>Le quoi</b> : on repère ce qui freine et on corrige l'image en ligne</li>
-        <li><b>Le résultat</b> : plus de chantiers signés, sans rien avoir à gérer</li>
-      </ul>` }
+      <div class="guide-astuce"><b>Où trouver le problème à citer :</b> dans le champ Problème visible de la fiche Norya.</div>` }
 ];
 /* Le PDF de l'offre est embarqué dans la page : il s'ouvre toujours, quel que
    soit l'hébergement. */
