@@ -2453,6 +2453,11 @@ img,svg,video{max-width:100%}
 .guide-btn b{font-size:15px;font-weight:600}
 .guide-btn small{color:var(--muted);font-size:12.5px;line-height:1.45}
 .guide-btn svg{position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.guide-intro{margin:0 0 4px;font-size:14.5px;line-height:1.6}
+.guide-etapes{margin:0;padding-left:20px;font-size:14px;line-height:1.65}
+.guide-etapes li{margin-bottom:8px}
+.guide-etapes li::marker{color:var(--accent);font-weight:700}
+.guide-non li::marker{content:"✕  ";color:var(--red)}
 .guide-t{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .guide-t:first-child{margin-top:0}
 .guide-note{margin:-2px 0 8px;font-size:12.5px;color:var(--muted);line-height:1.5}
@@ -11046,7 +11051,48 @@ function wireClients(){
    Les repères communs de l'équipe, chacun derrière un bouton. Pour en
    ajouter un : une entrée de plus dans GUIDE (titre, texte de la fenêtre). */
 const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de chantiers signés en corrigeant leur image en ligne.";
+const NOM_OFFRE = "Programme Autorité Pro";
 const GUIDE = [
+  { id:"offre", titre:"L'offre : " + NOM_OFFRE,
+    resume:"Les 5 piliers du programme, ce qu'on ne dit jamais, et ce qu'on adapte à chaque client.",
+    corps:() => `
+      <p class="guide-intro"><b>${esc(NOM_OFFRE)}</b> : on ne vend pas une prestation, on vend un programme
+        qui fait signer plus de chantiers à une entreprise du bâtiment en corrigeant son image en ligne.</p>
+
+      <h4 class="guide-t">Les 5 piliers</h4>
+      <ol class="guide-etapes">
+        <li><b>Audit &amp; diagnostic</b> : on regarde ce que voit le client avant d'appeler : fiche Google,
+          site, PagesJaunes, réseaux, cohérence entre les trois. On localise où l'entreprise perd des chantiers.</li>
+        <li><b>Image &amp; positionnement</b> : photos professionnelles des chantiers et de l'équipe, identité
+          visuelle cohérente partout (site, fiche Google, réseaux), textes qui parlent du bénéfice client et
+          pas de la technique. La première impression ne se rattrape pas.</li>
+        <li><b>Preuves d'autorité</b> : réalisations avant / après, études de cas de chantiers, avis clients
+          mis en avant, garanties et labels (décennale, RGE, Qualibat…).</li>
+        <li><b>Preuve sociale réelle</b> : on récolte les avis de vrais clients après chaque chantier et on
+          publie régulièrement les réalisations, pour que l'entreprise paraisse active, suivie et reconnue.
+          C'est un amplificateur, pas le cœur de l'offre.</li>
+        <li><b>Suivi &amp; optimisation</b> : chaque mois, demandes de devis, appels, avis et visibilité, et de
+          nouvelles preuves ajoutées. C'est ce qui transforme une mission en relation longue durée.</li>
+      </ol>
+
+      <h4 class="guide-t">Ce qu'on ne dit jamais</h4>
+      <ul class="guide-piliers guide-non">
+        <li>« Création de site », « refonte de site »</li>
+        <li>« Gestion Facebook / Instagram »</li>
+        <li>« Pack visibilité », « référencement »</li>
+      </ul>
+      <p class="guide-note">Ces mots sonnent « petite prestation » et cassent la valeur avant même la discussion.
+        On parle du ${esc(NOM_OFFRE)} et de chantiers signés.</p>
+      <p class="guide-note"><b>Jamais</b> de faux avis, d'abonnés ou de likes achetés : c'est interdit, Google les
+        supprime, et un client pris avec de faux avis perd exactement la confiance qu'on lui vend.</p>
+
+      <h4 class="guide-t">À adapter avant chaque proposition</h4>
+      <ul class="guide-piliers">
+        <li><b>Taille du client</b> : un artisan seul n'a pas les priorités d'une PME de 50 personnes ; on adapte le périmètre.</li>
+        <li><b>Urgence du problème</b> : plus le problème coûte cher et vite, plus l'intervention vaut cher.</li>
+        <li><b>Marché</b> : une entreprise de quartier n'a pas les besoins d'une entreprise qui rayonne sur la région.</li>
+        <li><b>Impact financier</b> : c'est l'estimation de la fiche (valeur créée sur 6 mois, prix visé) qui justifie le prix.</li>
+      </ul>` },
   { id:"positionnement", titre:"Fiche de positionnement",
     resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
     corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` },
