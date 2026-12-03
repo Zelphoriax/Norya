@@ -2453,6 +2453,15 @@ img,svg,video{max-width:100%}
 .guide-btn b{font-size:15px;font-weight:600}
 .guide-btn small{color:var(--muted);font-size:12.5px;line-height:1.45}
 .guide-btn svg{position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.guide-t{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.guide-t:first-child{margin-top:0}
+.guide-note{margin:-2px 0 8px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.guide-pitch{margin:0;padding:4px 0 4px 16px;border-left:3px solid var(--accent);font-size:14.5px;line-height:1.65}
+.guide-pitch p{margin:0 0 8px}
+.guide-pitch p:last-child{margin:0}
+.guide-pitch b{color:var(--text);font-weight:600}
+.guide-pitch i{color:var(--accent);font-style:normal}
+.guide-piliers{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
 .guide-phrase{margin:4px 0;padding:6px 0 6px 18px;border-left:3px solid var(--accent);font-size:19px;line-height:1.5;font-weight:600;letter-spacing:-.01em}
 /* Calculateur VAQ */
 .vaq-intro{margin:-8px 0 18px;color:var(--text-2);font-size:14px;line-height:1.55;max-width:640px}
@@ -11040,7 +11049,34 @@ const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de c
 const GUIDE = [
   { id:"positionnement", titre:"Fiche de positionnement",
     resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
-    corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` }
+    corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` },
+  { id:"pitch", titre:"Pitch de 30 secondes",
+    resume:"Le script d'appel, en version de base et en version personnalisée avec l'audit de la fiche.",
+    corps:() => `
+      <h4 class="guide-t">Version de base</h4>
+      <blockquote class="guide-pitch">
+        <p>« Bonjour <i>[Prénom]</i>, je me spécialise dans <b>l'image en ligne des entreprises du bâtiment</b>.
+        J'ai remarqué que beaucoup d'entre elles font un <b>travail de grande qualité</b>, mais que ce que leurs
+        clients voient d'elles en ligne <b>ne leur inspire pas confiance</b>. Résultat : elles perdent des chantiers
+        sans s'en rendre compte.</p>
+        <p>Je repère ce qui vous freine et je corrige votre image en ligne pour que <b>vous signiez plus de
+        chantiers</b>, <b>sans que vous ayez à vous occuper de quoi que ce soit</b>. »</p>
+      </blockquote>
+      <h4 class="guide-t">Variante personnalisée</h4>
+      <p class="guide-note">À utiliser quand la fiche a été auditée : l'« angle d'appel » de la fiche donne la phrase entre crochets.</p>
+      <blockquote class="guide-pitch">
+        <p>« Bonjour <i>[Prénom]</i>, je travaille avec les entreprises du bâtiment sur leur image en ligne.
+        En vous cherchant, j'ai remarqué que <i>[problème de la fiche, ex. : votre fiche Google n'affiche ni horaires
+        ni photos]</i>. C'est souvent ce qui fait choisir un concurrent avant même un appel. Je corrige ça pour que
+        <b>vous signiez plus de chantiers</b>, <b>sans que vous ayez rien à gérer</b>. »</p>
+      </blockquote>
+      <h4 class="guide-t">Les quatre piliers</h4>
+      <ul class="guide-piliers">
+        <li><b>Le qui</b> : les entreprises du bâtiment</li>
+        <li><b>Le pourquoi</b> : une image en ligne qui ne rassure pas, donc des chantiers perdus</li>
+        <li><b>Le quoi</b> : on repère ce qui freine et on corrige l'image en ligne</li>
+        <li><b>Le résultat</b> : plus de chantiers signés, sans rien avoir à gérer</li>
+      </ul>` }
 ];
 function viewGuide(){
   return `
