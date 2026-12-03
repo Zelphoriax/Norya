@@ -2441,7 +2441,28 @@ img,svg,video{max-width:100%}
 .fm[data-mode="lecture"] .vide::-webkit-calendar-picker-indicator{display:none}
 .fm[data-mode="lecture"] .input::placeholder,.fm[data-mode="lecture"] .textarea::placeholder{color:transparent}
 /* Boutons qui ouvrent l'estimation et les détails. */
-.fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.fm-onglets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 0 8px}
+@media (max-width:560px){ .fm-onglets{grid-template-columns:1fr 1fr} .fm-onglets .fm-audit{grid-column:1/-1} }
+.fm-onglets .fm-audit{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent);font-weight:600}
+/* Écran d'audit client */
+.au-intro{margin:0 0 12px;color:var(--text-2);font-size:13.5px;line-height:1.5}
+.au-cat{margin:10px 0 0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.au-cat summary{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:pointer;font-weight:600;background:var(--surface-2);list-style:none}
+.au-cat summary::-webkit-details-marker{display:none}
+.au-cat summary small{margin-left:auto;font-weight:600;color:var(--cc)}
+.au-pastille{width:10px;height:10px;border-radius:50%;background:var(--cc)}
+.au-items{padding:4px 8px 8px}
+.au-item{padding:4px 4px;border-radius:8px}
+.au-item label{display:flex;align-items:center;gap:9px;padding:5px 2px;cursor:pointer;font-size:14px}
+.au-item input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.au-g{flex:none;width:8px;height:8px;border-radius:50%}
+.au-prec{display:none;margin:2px 0 6px 26px;width:calc(100% - 26px);font-size:13px;padding:7px 10px}
+.au-item.on{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.au-item.on .au-prec{display:block}
+.au-item.off{opacity:.35}
+.au-legende{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.au-legende i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.au-total{margin-right:auto;font-size:13px;color:var(--muted);align-self:center}
 .fm-onglets button{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:var(--r-sm);
   border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:600 12.5px/1.3 inherit;cursor:pointer}
 .fm-onglets button b{color:var(--accent)}
@@ -7771,6 +7792,7 @@ function ouvrirFiche(id){
       <div class="fm-onglets">
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
         <button type="button" data-pan="fmPanDetails" aria-expanded="false">Détails <small>audit · infos · historique</small></button>
+        <button type="button" id="fmAudit" class="fm-audit">Générer un audit <small>PDF client</small></button>
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
         <div class="fm-valeur">
@@ -7836,6 +7858,8 @@ function ouvrirFiche(id){
   };
 
   /* Panneaux Estimation / Détails : un seul ouvert à la fois. */
+  /* Audit client : on enregistre la fiche, puis on passe à l'écran d'audit. */
+  m.querySelector("#fmAudit").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirAuditClient(f.id); };
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
     const ouvrir = b.getAttribute("aria-expanded") !== "true";
     m.querySelectorAll("[data-pan]").forEach(x => {
@@ -11401,6 +11425,540 @@ void main(){
   }
   return { monter };
 })();
+
+/* =========================================================
+   Audit client
+   Le commercial coche ce qu'il a constaté sur la présence en ligne du
+   prospect ; Norya en tire un document clair, prêt à être enregistré en
+   PDF et envoyé au client. Chaque point du catalogue porte tout ce que le
+   client lira : le constat, pourquoi c'est important, la recommandation.
+   Pour ajouter un point : une entrée de plus dans AUDIT_CATS (clé unique).
+   La sélection est gardée dans fiches.donnees.audit_client.
+   ========================================================= */
+const AUDIT_GRAV = {
+  c:{ label:"Critique",    poids:12, coul:"#dc2626", fond:"#fef2f2" },
+  i:{ label:"Important",   poids:6,  coul:"#ea580c", fond:"#fff7ed" },
+  a:{ label:"À améliorer", poids:3,  coul:"#ca8a04", fond:"#fefce8" }
+};
+const AUDIT_CATS = [
+  { id:"site", titre:"Site internet", coul:"#2563eb", exclusif:"site_absent",
+    intro:"Votre site est la vitrine que le client consulte avant de vous appeler.",
+    items:[
+      { k:"site_absent", g:"c", t:"Aucun site internet",
+        c:"Votre entreprise n'a pas de site internet.",
+        p:"Avant de demander un devis, la plupart des clients cherchent l'entreprise sur internet. Sans site, ils ne peuvent ni voir vos réalisations ni vérifier votre sérieux, et se tournent vers un concurrent qui en a un.",
+        r:"Créer un site simple et rapide qui présente vos services, vos réalisations, votre zone d'intervention et un bouton de demande de devis." },
+      { k:"site_erreur", g:"c", t:"Site inaccessible ou en erreur",
+        c:"Votre site ne s'affiche pas correctement ou renvoie une page d'erreur.",
+        p:"Un client qui tombe sur une page en erreur pense que l'entreprise n'existe plus ou n'est pas sérieuse.",
+        r:"Rétablir le site au plus vite et vérifier régulièrement qu'il reste en ligne." },
+      { k:"site_mobile", g:"c", t:"Site non adapté au téléphone",
+        c:"Sur téléphone, le texte est trop petit ou la page déborde de l'écran.",
+        p:"La majorité des recherches d'artisans se font sur téléphone. Un site difficile à lire sur mobile fait partir le visiteur en quelques secondes.",
+        r:"Adapter le site à tous les écrans, avec le numéro de téléphone accessible d'un simple appui." },
+      { k:"site_devis", g:"c", t:"Aucun bouton de demande de devis",
+        c:"Rien n'invite clairement le visiteur à vous contacter ou à demander un devis.",
+        p:"Un visiteur intéressé qui ne trouve pas comment vous contacter abandonne et appelle ailleurs.",
+        r:"Ajouter un bouton de demande de devis visible sur chaque page, relié à un formulaire court." },
+      { k:"site_inacheve", g:"c", t:"Contenu inachevé",
+        c:"Des textes de modèle ou des pages vides sont encore visibles sur le site.",
+        p:"Cela donne l'image d'une entreprise négligée, à l'opposé du soin que vous apportez à vos chantiers.",
+        r:"Remplacer chaque texte de modèle par un contenu propre à votre entreprise." },
+      { k:"site_date", g:"i", t:"Design daté",
+        c:"L'apparence du site correspond à des standards anciens.",
+        p:"Un site qui paraît ancien laisse penser que l'entreprise l'est aussi, ou qu'elle n'est plus active.",
+        r:"Moderniser le design : mise en page aérée, grandes photos de chantiers, texte lisible." },
+      { k:"site_lent", g:"i", t:"Site lent à charger",
+        c:"Les pages mettent plusieurs secondes à s'afficher.",
+        p:"Après quelques secondes d'attente, une grande partie des visiteurs quittent la page sans l'avoir vue.",
+        r:"Alléger les images et améliorer l'hébergement pour un affichage immédiat." },
+      { k:"site_https", g:"i", t:"Site non sécurisé",
+        c:"Le navigateur affiche « Non sécurisé » à côté de l'adresse de votre site.",
+        p:"Ce message inquiète les visiteurs et les dissuade de remplir un formulaire de contact.",
+        r:"Activer le certificat de sécurité HTTPS sur le site." },
+      { k:"site_gratuit", g:"i", t:"Adresse de site gratuite",
+        c:"Votre site utilise une adresse fournie par une plateforme gratuite au lieu de votre propre nom de domaine.",
+        p:"Une adresse longue et générique fait amateur et se retient mal.",
+        r:"Utiliser un nom de domaine à votre nom, par exemple votreentreprise.fr." },
+      { k:"site_services", g:"i", t:"Services mal présentés",
+        c:"On ne comprend pas en quelques secondes ce que vous faites et pour qui.",
+        p:"Un client qui ne retrouve pas son besoin sur le site pense que vous ne le faites pas.",
+        r:"Présenter chaque service sur une page claire, avec des photos et des exemples de chantiers." },
+      { k:"site_zone", g:"i", t:"Zone d'intervention absente",
+        c:"Le site n'indique pas les villes où vous intervenez.",
+        p:"Le client ne sait pas si vous venez chez lui, et Google ne peut pas vous proposer dans les recherches de votre secteur.",
+        r:"Indiquer clairement votre zone d'intervention et les principales villes desservies." },
+      { k:"site_tel", g:"i", t:"Téléphone difficile à trouver",
+        c:"Le numéro n'est pas visible en haut de page ou ne se compose pas d'un simple appui sur téléphone.",
+        p:"Beaucoup de clients préfèrent appeler directement. Chaque effort en plus est un appel perdu.",
+        r:"Afficher le numéro en haut de chaque page, cliquable sur téléphone." },
+      { k:"site_recherche", g:"i", t:"Absent des recherches locales",
+        c:"Votre site n'apparaît pas quand on cherche votre métier et votre ville sur Google.",
+        p:"Les clients choisissent parmi les premiers résultats. Si vous n'y êtes pas, ils ne vous voient pas.",
+        r:"Travailler les titres et les textes de chaque page autour de votre métier et de votre ville." },
+      { k:"site_mentions", g:"i", t:"Mentions légales absentes",
+        c:"Le site ne comporte pas de page de mentions légales.",
+        p:"Elles sont obligatoires pour un site professionnel et rassurent sur l'identité de l'entreprise.",
+        r:"Ajouter une page de mentions légales complète, avec le numéro SIRET et les coordonnées." },
+      { k:"site_banque", g:"a", t:"Photos génériques",
+        c:"Les photos du site viennent de banques d'images et ne montrent pas vos vrais chantiers.",
+        p:"Les clients reconnaissent les photos génériques et ne leur font pas confiance.",
+        r:"Remplacer ces images par de vraies photos de vos chantiers et de votre équipe." },
+      { k:"site_presentation", g:"a", t:"Pas de présentation de l'entreprise",
+        c:"Le site ne présente ni l'histoire de l'entreprise ni les personnes qui la composent.",
+        p:"Un client vous fait entrer chez lui : il veut savoir à qui il a affaire.",
+        r:"Ajouter une page de présentation avec le dirigeant, l'équipe et la façon de travailler." },
+      { k:"site_fautes", g:"a", t:"Fautes d'orthographe",
+        c:"Plusieurs fautes ont été relevées dans les textes du site.",
+        p:"Les fautes font douter de la rigueur de l'entreprise.",
+        r:"Relire et corriger l'ensemble des textes du site." },
+      { k:"site_ancien", g:"a", t:"Informations anciennes",
+        c:"Des dates, des actualités ou une mention de copyright anciennes sont visibles.",
+        p:"Le visiteur se demande si l'entreprise est toujours en activité.",
+        r:"Mettre les dates à jour et retirer les actualités dépassées." }
+    ] },
+  { id:"google", titre:"Fiche Google", coul:"#16a34a", exclusif:"g_absente",
+    intro:"La fiche Google est souvent le tout premier contact avec un client de votre secteur.",
+    items:[
+      { k:"g_absente", g:"c", t:"Aucune fiche Google",
+        c:"Votre entreprise n'apparaît pas sur Google Maps.",
+        p:"La fiche Google montre en un coup d'œil votre adresse, vos horaires, vos avis et votre numéro. Sans elle, vos concurrents prennent toute la place dans les recherches locales.",
+        r:"Créer et faire vérifier la fiche Google de l'entreprise, puis la compléter entièrement." },
+      { k:"g_note", g:"c", t:"Note moyenne faible",
+        c:"La note moyenne de votre fiche est basse.",
+        p:"La note est l'un des premiers critères de choix d'un artisan. Une note basse écarte de nombreux clients avant même un appel.",
+        r:"Demander un avis à chaque client satisfait et répondre calmement aux avis négatifs." },
+      { k:"g_categorie", g:"i", t:"Mauvaise catégorie",
+        c:"Votre fiche est classée dans une catégorie qui ne correspond pas à votre métier.",
+        p:"Google vous montre aux mauvaises personnes, et pas à celles qui cherchent votre métier.",
+        r:"Corriger la catégorie principale et ajouter les catégories secondaires adaptées." },
+      { k:"g_non_geree", g:"i", t:"Fiche non revendiquée",
+        c:"La fiche existe mais n'est pas gérée par l'entreprise.",
+        p:"N'importe qui peut proposer des modifications, et vous ne pouvez pas répondre aux avis.",
+        r:"Revendiquer la fiche pour en reprendre le contrôle." },
+      { k:"g_horaires", g:"i", t:"Horaires absents ou faux",
+        c:"Les horaires ne sont pas indiqués ou ne correspondent pas à la réalité.",
+        p:"Un client qui appelle à une heure annoncée comme ouverte et tombe sur une messagerie est déçu avant même d'avoir parlé de son projet.",
+        r:"Indiquer les horaires réels, y compris les jours fériés et les congés." },
+      { k:"g_photos", g:"i", t:"Peu ou pas de photos",
+        c:"La fiche contient peu de photos, ou aucune de vos réalisations.",
+        p:"Les fiches avec des photos de chantiers inspirent plus confiance et reçoivent plus de demandes.",
+        r:"Ajouter régulièrement des photos de chantiers, de l'équipe et des véhicules." },
+      { k:"g_avis_peu", g:"i", t:"Peu d'avis clients",
+        c:"La fiche compte très peu d'avis.",
+        p:"Face à un concurrent qui en a des dizaines, le client choisit celui qui a déjà fait ses preuves.",
+        r:"Mettre en place une demande d'avis systématique après chaque chantier." },
+      { k:"g_avis_negatifs", g:"i", t:"Avis négatifs sans réponse",
+        c:"Des avis négatifs restent sans réponse.",
+        p:"Un avis négatif sans réponse laisse penser que l'entreprise ne se soucie pas de ses clients.",
+        r:"Répondre à chaque avis négatif avec calme, en proposant une solution." },
+      { k:"g_doublon", g:"i", t:"Fiches en double",
+        c:"Plusieurs fiches Google existent pour votre entreprise.",
+        p:"Vos avis et vos informations sont dispersés, et le client ne sait pas quelle fiche croire.",
+        r:"Fusionner ou supprimer les fiches en double." },
+      { k:"g_lien_site", g:"i", t:"Lien vers le site absent",
+        c:"La fiche ne renvoie pas vers votre site internet.",
+        p:"Le client intéressé ne peut pas aller plus loin pour découvrir vos réalisations.",
+        r:"Ajouter le lien de votre site sur la fiche." },
+      { k:"g_avis_reponse", g:"a", t:"Avis positifs sans réponse",
+        c:"Les avis positifs ne reçoivent pas de réponse.",
+        p:"Répondre montre que vous êtes présent et attentif, et encourage d'autres clients à donner leur avis.",
+        r:"Remercier chaque client qui laisse un avis." },
+      { k:"g_description", g:"a", t:"Description absente",
+        c:"La fiche n'a pas de description de l'entreprise.",
+        p:"Vous perdez l'occasion de dire en quelques lignes ce qui vous distingue.",
+        r:"Rédiger une description claire : métier, spécialités, zone d'intervention et années d'expérience." },
+      { k:"g_publications", g:"a", t:"Aucune publication récente",
+        c:"Aucune actualité n'a été publiée sur la fiche depuis longtemps.",
+        p:"Une fiche active montre une entreprise active.",
+        r:"Publier régulièrement un chantier terminé, avec ses photos." }
+    ] },
+  { id:"coherence", titre:"Cohérence et annuaires", coul:"#7c3aed",
+    intro:"Le client doit trouver exactement les mêmes informations partout où il vous cherche.",
+    items:[
+      { k:"c_coordonnees", g:"c", t:"Coordonnées différentes selon les sites",
+        c:"Le nom, l'adresse ou le numéro de téléphone ne sont pas les mêmes d'une plateforme à l'autre.",
+        p:"Le client ne sait pas quel numéro appeler, et Google fait moins confiance à une entreprise dont les informations se contredisent.",
+        r:"Harmoniser exactement les mêmes coordonnées sur toutes les plateformes." },
+      { k:"c_anciennes", g:"i", t:"Anciennes coordonnées encore en ligne",
+        c:"Une ancienne adresse ou un ancien numéro sont encore visibles.",
+        p:"Des clients appellent un numéro qui ne répond plus et passent à un concurrent.",
+        r:"Repérer et corriger toutes les anciennes coordonnées." },
+      { k:"c_pagesjaunes", g:"a", t:"Fiche PagesJaunes incomplète",
+        c:"La fiche PagesJaunes n'a pas de description, de photos ou de lien vers votre site.",
+        p:"PagesJaunes reste consulté pour trouver un artisan. Une fiche vide paraît abandonnée.",
+        r:"Compléter la fiche avec une description, des photos et le lien du site." },
+      { k:"c_annuaires", g:"a", t:"Absent des annuaires",
+        c:"L'entreprise n'est pas présente sur les principaux annuaires professionnels.",
+        p:"Chaque annuaire est une porte d'entrée de plus vers votre entreprise.",
+        r:"Inscrire l'entreprise sur les annuaires utiles, avec des informations identiques partout." }
+    ] },
+  { id:"reseaux", titre:"Réseaux sociaux", coul:"#db2777",
+    intro:"Les réseaux montrent que l'entreprise est active et permettent de voir vos chantiers récents.",
+    items:[
+      { k:"r_aucun", g:"i", t:"Aucun réseau social",
+        c:"L'entreprise n'a aucune page sur les réseaux sociaux.",
+        p:"Beaucoup de clients regardent les réseaux pour voir des chantiers récents avant de choisir.",
+        r:"Créer une page Instagram et Facebook consacrée à vos chantiers." },
+      { k:"r_inactif", g:"i", t:"Réseaux inactifs",
+        c:"La dernière publication date de plusieurs mois.",
+        p:"Une page abandonnée fait douter que l'entreprise soit toujours en activité.",
+        r:"Publier régulièrement, même simplement une photo de chantier terminé." },
+      { k:"r_facebook_seul", g:"i", t:"Facebook utilisé comme seul site",
+        c:"Une page Facebook tient lieu de site internet.",
+        p:"Tous les clients n'ont pas Facebook, et une page ne présente pas vos services comme un vrai site.",
+        r:"Garder Facebook en complément d'un vrai site internet." },
+      { k:"r_instagram", g:"a", t:"Pas de compte Instagram",
+        c:"Vos chantiers ne sont pas visibles sur Instagram.",
+        p:"Instagram sert à montrer des réalisations en images, exactement ce qui convainc un client.",
+        r:"Créer un compte Instagram consacré à vos chantiers." },
+      { k:"r_photos", g:"a", t:"Photos de faible qualité",
+        c:"Les photos publiées sont floues, sombres ou mal cadrées.",
+        p:"Des photos négligées dévalorisent un travail pourtant soigné.",
+        r:"Prendre les photos en pleine lumière, bien cadrées, avant et après les travaux." },
+      { k:"r_linkedin", g:"a", t:"Pas de page LinkedIn",
+        c:"L'entreprise n'a pas de page LinkedIn.",
+        p:"Les syndics, architectes et entreprises y vérifient leurs partenaires.",
+        r:"Créer une page LinkedIn entreprise et soigner le profil du dirigeant." },
+      { k:"r_liens", g:"a", t:"Réseaux non reliés au site",
+        c:"Le site et les réseaux ne renvoient pas les uns vers les autres.",
+        p:"Le client passe à côté de vos contenus.",
+        r:"Relier le site et les réseaux entre eux." }
+    ] },
+  { id:"image", titre:"Image de marque", coul:"#0891b2",
+    intro:"Votre image doit être aussi professionnelle que votre travail.",
+    items:[
+      { k:"i_email", g:"i", t:"Adresse email gratuite",
+        c:"L'entreprise utilise une adresse Gmail, Hotmail ou équivalente.",
+        p:"Une adresse gratuite paraît moins professionnelle qu'une adresse à votre nom.",
+        r:"Créer une adresse à votre nom de domaine, par exemple contact@votreentreprise.fr." },
+      { k:"i_logo", g:"i", t:"Logo absent ou de mauvaise qualité",
+        c:"Il n'y a pas de logo, ou il est flou et pixelisé.",
+        p:"Le logo est la première chose que retient un client.",
+        r:"Créer ou redessiner un logo net, utilisable sur tous vos supports." },
+      { k:"i_message", g:"i", t:"Message flou",
+        c:"On ne comprend pas tout de suite votre spécialité ni ce qui vous distingue.",
+        p:"Un client qui hésite entre trois artisans retient celui dont il comprend la valeur.",
+        r:"Dire en une phrase ce que vous faites, pour qui, et pourquoi vous choisir." },
+      { k:"i_identite", g:"a", t:"Identité visuelle incohérente",
+        c:"Les couleurs, le logo et le style changent d'une plateforme à l'autre.",
+        p:"Le client ne fait pas le lien entre vos différentes présences en ligne.",
+        r:"Utiliser les mêmes couleurs, le même logo et le même ton partout." },
+      { k:"i_equipe", g:"a", t:"Pas de photo de l'équipe",
+        c:"On ne voit ni le dirigeant ni l'équipe.",
+        p:"Voir des visages rassure le client qui va vous faire entrer chez lui.",
+        r:"Ajouter des photos professionnelles du dirigeant et de l'équipe." }
+    ] },
+  { id:"preuves", titre:"Preuves et confiance", coul:"#ea580c",
+    intro:"Le client veut des preuves de votre savoir faire avant de vous confier son chantier.",
+    items:[
+      { k:"p_realisations", g:"c", t:"Aucune réalisation visible",
+        c:"Aucune photo de vos chantiers n'est visible en ligne.",
+        p:"Le client veut voir ce que vous savez faire avant de vous appeler. Sans preuve, il choisit un concurrent qui montre son travail.",
+        r:"Créer une galerie de réalisations classées par type de travaux." },
+      { k:"p_avant_apres", g:"i", t:"Pas de photos avant et après",
+        c:"Aucune comparaison avant et après les travaux n'est présentée.",
+        p:"L'avant et après est la preuve la plus parlante de la qualité de votre travail.",
+        r:"Photographier chaque chantier avant et après, sous le même angle." },
+      { k:"p_temoignages", g:"i", t:"Pas de témoignages clients",
+        c:"Aucun témoignage client n'est mis en avant sur vos supports.",
+        p:"La parole d'un client satisfait convainc plus que tout ce que l'entreprise dit d'elle même.",
+        r:"Mettre en avant vos meilleurs avis sur le site et les réseaux." },
+      { k:"p_garanties", g:"i", t:"Garanties non affichées",
+        c:"La garantie décennale et les assurances ne sont pas indiquées.",
+        p:"Pour des travaux importants, le client veut être rassuré sur ses recours.",
+        r:"Afficher clairement la garantie décennale et le nom de l'assureur." },
+      { k:"p_labels", g:"i", t:"Labels non mis en avant",
+        c:"Vos certifications, comme RGE ou Qualibat, ne sont pas visibles.",
+        p:"Les labels rassurent et peuvent ouvrir droit à des aides pour le client.",
+        r:"Afficher les labels sur le site et sur la fiche Google." },
+      { k:"p_chiffres", g:"a", t:"Expérience non mise en avant",
+        c:"Vos années d'expérience et le nombre de chantiers réalisés n'apparaissent pas.",
+        p:"Ces repères simples installent la confiance en un instant.",
+        r:"Indiquer les chiffres clés de l'entreprise en haut du site." },
+      { k:"p_cas", g:"a", t:"Aucune étude de cas",
+        c:"Aucun chantier n'est raconté en détail.",
+        p:"Une étude de cas montre votre méthode et votre sérieux du début à la fin.",
+        r:"Présenter un chantier type : la demande, les travaux et le résultat." }
+    ] }
+];
+const AUDIT_FORTS = [
+  ["f_avis", "Des avis clients très positifs"],
+  ["f_site", "Un site moderne et clair"],
+  ["f_photos", "De belles photos de réalisations"],
+  ["f_reseaux", "Une présence active sur les réseaux"],
+  ["f_labels", "Des labels et certifications reconnus"],
+  ["f_reponses", "Des réponses aux avis clients"],
+  ["f_experience", "Une longue expérience du métier"],
+  ["f_coherence", "Des informations à jour et cohérentes"]
+];
+const AUDIT_ITEM = Object.fromEntries(AUDIT_CATS.flatMap(c => c.items.map(it => [it.k, { ...it, cat:c }])));
+
+/* Points retenus pour le document : un point exclusif (pas de site, pas
+   de fiche Google) écarte les autres points de son domaine, devenus sans objet. */
+function auditRetenus(sel){
+  return AUDIT_CATS.map(cat => {
+    let items = cat.items.filter(it => it.k in sel);
+    if (cat.exclusif && cat.exclusif in sel) items = items.filter(it => it.k === cat.exclusif);
+    return { cat, items };
+  }).filter(x => x.items.length);
+}
+function auditScore(sel){
+  const pts = auditRetenus(sel).flatMap(x => x.items).reduce((s, it) => s + AUDIT_GRAV[it.g].poids, 0);
+  /* Courbe douce : un point critique seul coûte une quinzaine de points,
+     une présence très dégradée descend vers 10 sans jamais tomber à 0. */
+  return Math.max(5, Math.round(100 * Math.exp(-pts / 70)));
+}
+const auditNiveau = s => s >= 75 ? ["Bonne présence", "#16a34a"] : s >= 50 ? ["Présence à renforcer", "#ea580c"] : ["Présence fragile", "#dc2626"];
+
+/* ---------- Écran du commercial ---------- */
+function ouvrirAuditClient(id){
+  const f = state.fiches.find(x => x.id === id);
+  if (!f) return;
+  const prec = dn(f).audit_client || {};
+  const sel = { ...(prec.sel || {}) }, forts = new Set(prec.forts || []);
+  const constat = prec.constat ?? f.probleme_visible ?? "";
+  const m = modal({ title:"Audit : " + f.entreprise, wide:true,
+    body:`<div class="au">
+      <p class="au-intro">Coche ce que tu as constaté. Chaque point devient une section claire du document envoyé au client : le constat, pourquoi c'est important et ce qu'il faut faire.</p>
+      <div class="field full"><label>Constat principal, en une phrase</label>
+        <textarea class="textarea" id="auConstat" rows="2" placeholder="Ce que le client doit retenir en premier">${esc(constat)}</textarea></div>
+      ${AUDIT_CATS.map(cat => `
+      <details class="au-cat" open style="--cc:${cat.coul}">
+        <summary><span class="au-pastille"></span>${esc(cat.titre)} <small data-compte="${cat.id}"></small></summary>
+        <div class="au-items">${cat.items.map(it => `
+          <div class="au-item" data-k="${it.k}">
+            <label><input type="checkbox" data-au="${it.k}" ${it.k in sel ? "checked" : ""}>
+              <span class="au-g" style="background:${AUDIT_GRAV[it.g].coul}" title="${AUDIT_GRAV[it.g].label}"></span>
+              <span>${esc(it.t)}</span></label>
+            <input class="input au-prec" data-prec="${it.k}" placeholder="Précision pour le client, facultatif : ${it.k === "g_note" ? "note de 3,1 sur 5" : it.k === "g_avis_peu" ? "4 avis" : "ce que tu as vu exactement"}" value="${esc(sel[it.k] || "")}">
+          </div>`).join("")}</div>
+      </details>`).join("")}
+      <details class="au-cat" style="--cc:#16a34a">
+        <summary><span class="au-pastille"></span>Ce qui fonctionne déjà <small>facultatif</small></summary>
+        <div class="au-items">${AUDIT_FORTS.map(([k, l]) => `
+          <div class="au-item"><label><input type="checkbox" data-fort="${k}" ${forts.has(k) ? "checked" : ""}><span>${esc(l)}</span></label></div>`).join("")}</div>
+      </details>
+      <div class="au-legende">${Object.values(AUDIT_GRAV).map(g => `<span><i style="background:${g.coul}"></i>${g.label}</span>`).join("")}</div>
+    </div>`,
+    footer:`<span class="au-total" id="auTotal"></span>${btnIhb("auRetour", "Retour à la fiche", "ihb-ghost")}${btnIhb("auPdf", "Générer le PDF")}` });
+
+  const lire = () => {
+    m.querySelectorAll("[data-au]").forEach(cb => {
+      const k = cb.dataset.au;
+      if (cb.checked) sel[k] = m.querySelector(`[data-prec="${k}"]`).value.trim();
+      else delete sel[k];
+    });
+    forts.clear();
+    m.querySelectorAll("[data-fort]:checked").forEach(cb => forts.add(cb.dataset.fort));
+  };
+  const peindre = () => {
+    lire();
+    m.querySelectorAll(".au-item[data-k]").forEach(el => {
+      const k = el.dataset.k, cat = AUDIT_ITEM[k].cat;
+      el.classList.toggle("on", k in sel);
+      /* Pas de site ou pas de fiche Google : les autres points du domaine sont sans objet. */
+      const masque = cat.exclusif && cat.exclusif in sel && k !== cat.exclusif;
+      el.classList.toggle("off", !!masque);
+      el.querySelector("input[type=checkbox]").disabled = !!masque;
+    });
+    AUDIT_CATS.forEach(cat => {
+      const n = auditRetenus(sel).find(x => x.cat.id === cat.id)?.items.length || 0;
+      m.querySelector(`[data-compte="${cat.id}"]`).textContent = n ? `${n} point${n > 1 ? "s" : ""}` : "";
+    });
+    const n = auditRetenus(sel).flatMap(x => x.items).length;
+    $("#auTotal").textContent = `${n} point${n > 1 ? "s" : ""} · score ${auditScore(sel)}/100`;
+    $("#auPdf").disabled = !n;
+  };
+  m.addEventListener("change", peindre);
+  m.addEventListener("input", e => { if (e.target.matches("[data-prec]")) lire(); });
+  peindre();
+
+  const sauver = async () => {
+    lire();
+    const audit = { sel, forts:[...forts], constat:$("#auConstat").value.trim(), maj:new Date().toISOString() };
+    try {
+      const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), audit_client:audit } });
+      if (maj) rangerFiche(maj);
+    } catch (err){ toast("Audit non enregistré : " + err.message, "err"); }
+    return audit;
+  };
+  $("#auRetour").onclick = async () => { await sauver(); closeModal(); ouvrirFiche(f.id); };
+  $("#auPdf").onclick = () => {
+    lire();
+    /* La fenêtre s'ouvre tout de suite, dans le geste du clic, sinon le
+       navigateur la bloque ; l'enregistrement suit. */
+    const audit = { sel, forts:[...forts], constat:$("#auConstat").value.trim() };
+    ouvrirDocumentAudit(f, audit);
+    sauver();
+  };
+}
+
+/* ---------- Document client ---------- */
+function documentAuditHTML(f, audit){
+  const blocs = auditRetenus(audit.sel), tous = blocs.flatMap(x => x.items);
+  const score = auditScore(audit.sel), [niveau, coulNiv] = auditNiveau(score);
+  const nb = g => tous.filter(it => it.g === g).length;
+  const auteur = viewer();
+  const date = new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
+  const lieu = [f.metier, f.ville].filter(plein).map(esc).join(" · ");
+  const ordre = ["c", "i", "a"];
+  const priorites = ordre.flatMap(g => tous.filter(it => it.g === g)).slice(0, 3);
+  const C = 2 * Math.PI * 52, arc = C * score / 100;
+  const forts = AUDIT_FORTS.filter(([k]) => audit.forts.includes(k)).map(([, l]) => l);
+  const carte = it => {
+    const g = AUDIT_GRAV[it.g], prec = audit.sel[it.k];
+    return `<article class="pb" style="--g:${g.coul};--gf:${g.fond}">
+      <header><span class="badge">${g.label}</span><h3>${esc(it.t)}</h3></header>
+      ${prec ? `<p class="releve"><b>Relevé :</b> ${esc(prec)}</p>` : ""}
+      <div class="trio">
+        <div><small>Ce que nous avons constaté</small><p>${esc(it.c)}</p></div>
+        <div><small>Pourquoi c'est important</small><p>${esc(it.p)}</p></div>
+        <div class="reco"><small>Notre recommandation</small><p>${esc(it.r)}</p></div>
+      </div></article>`;
+  };
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit ${esc(f.entreprise)} Norya</title>
+<style>
+@page{size:A4;margin:14mm 14mm 18mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#16181d;font-size:10.5pt;line-height:1.5;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.barre{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:12px 16px;background:#0f172a;color:#e2e8f0;font-size:13px}
+.barre button{padding:9px 18px;border-radius:999px;border:0;background:#3b82f6;color:#fff;font:600 13px Inter,Arial,sans-serif;cursor:pointer}
+.doc{max-width:186mm;margin:0 auto;padding:10mm 0}
+@media print{.barre{display:none}.doc{padding:0;max-width:none}}
+.saut{page-break-before:always}
+.marque{display:flex;align-items:center;gap:10px;font-weight:800;font-size:13pt}
+.marque i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;color:#fff;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.couv{padding:8mm 0 0}
+.couv .sur{margin:18mm 0 4px;font-size:10pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#2563eb}
+.couv h1{margin:0;font-size:30pt;line-height:1.1;letter-spacing:-.02em}
+.couv .sous{margin:6px 0 0;color:#6b7280;font-size:12pt}
+.score{display:flex;align-items:center;gap:22px;margin:12mm 0 8mm;padding:18px 22px;border-radius:16px;background:#f8fafc;border:1px solid #e5e7eb}
+.score svg{flex:none}
+.score b{display:block;font-size:16pt}
+.score p{margin:4px 0 0;color:#4b5563}
+.compteurs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.compteurs div{padding:12px 14px;border-radius:12px;border-top:5px solid var(--g);background:var(--gf)}
+.compteurs b{display:block;font-size:20pt;color:var(--g);line-height:1}
+.compteurs span{font-size:9.5pt;font-weight:600;color:#374151}
+.encadre{margin:8mm 0 0;padding:14px 18px;border-radius:12px;background:#eff6ff;border-left:6px solid #2563eb}
+.encadre small,.forts small{display:block;font-size:8pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#2563eb;margin-bottom:4px}
+.encadre p{margin:0;font-size:12pt;font-weight:600}
+.forts{margin:5mm 0 0;padding:14px 18px;border-radius:12px;background:#f0fdf4;border-left:6px solid #16a34a}
+.forts small{color:#16a34a}
+.forts ul{margin:0;padding-left:18px}
+.meta{margin-top:10mm;font-size:9.5pt;color:#6b7280}
+h2{margin:0 0 4px;font-size:18pt;letter-spacing:-.01em}
+.chap{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--cc);color:#fff;margin:0 0 6px;page-break-after:avoid}
+.chap h2{color:#fff;font-size:15pt;margin:0}
+.chap span{margin-left:auto;font-size:9.5pt;font-weight:700;opacity:.9}
+.chap-intro{margin:0 0 10px;color:#4b5563;page-break-after:avoid}
+.section{margin-bottom:8mm}
+.pb{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px;border:1px solid #e5e7eb;border-left:6px solid var(--g);border-radius:12px;padding:12px 16px}
+.pb header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pb h3{margin:0;font-size:12pt}
+.badge{flex:none;padding:3px 9px;border-radius:999px;background:var(--gf);color:var(--g);font-size:8pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--g)}
+.releve{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#f8fafc;font-size:9.8pt}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.trio small{display:block;font-size:7.8pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#6b7280;margin-bottom:2px}
+.trio p{margin:0;font-size:9.6pt;color:#1f2937}
+.trio .reco{padding:8px 10px;border-radius:9px;background:#f0fdf4;margin:-8px -6px -4px 0}
+.trio .reco small{color:#15803d}
+.prio{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--gf);margin-bottom:8px;break-inside:avoid}
+.prio b.n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center}
+.prio p{margin:2px 0 0;color:#374151}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:4mm}
+td{padding:10px 12px;background:#f8fafc}
+td:first-child{border-radius:10px 0 0 10px;font-weight:700}
+td:last-child{border-radius:0 10px 10px 0;text-align:right}
+.pastille{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.etat{font-weight:700}
+.plan h3{margin:6mm 0 6px;font-size:11pt;color:var(--g)}
+.plan ol{margin:0;padding-left:20px}
+.plan li{margin-bottom:5px;break-inside:avoid}
+.fin{margin-top:8mm;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;break-inside:avoid}
+.fin h2{color:#fff;margin:0 0 6px}
+.fin p{margin:0 0 6px}
+.note{margin-top:6mm;font-size:8.5pt;color:#9ca3af}
+@media screen and (max-width:640px){.trio,.compteurs{grid-template-columns:1fr}.doc{padding:6mm 14px}.couv h1{font-size:22pt}}
+</style></head><body>
+<div class="barre"><span>Audit prêt. Choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</span><button onclick="print()">Enregistrer en PDF</button></div>
+<div class="doc">
+
+<section class="couv">
+  <div class="marque"><i>N</i>Norya</div>
+  <p class="sur">Audit de présence en ligne</p>
+  <h1>${esc(f.entreprise)}</h1>
+  ${lieu ? `<p class="sous">${lieu}</p>` : ""}
+  <div class="score">
+    <svg width="124" height="124" viewBox="0 0 124 124"><circle cx="62" cy="62" r="52" fill="none" stroke="#e5e7eb" stroke-width="12"/>
+      <circle cx="62" cy="62" r="52" fill="none" stroke="${coulNiv}" stroke-width="12" stroke-linecap="round"
+        stroke-dasharray="${arc.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 62 62)"/>
+      <text x="62" y="60" text-anchor="middle" font-size="30" font-weight="800" fill="#16181d" font-family="Inter,Arial">${score}</text>
+      <text x="62" y="80" text-anchor="middle" font-size="11" fill="#6b7280" font-family="Inter,Arial">sur 100</text></svg>
+    <div><b style="color:${coulNiv}">${niveau}</b>
+      <p>${tous.length} point${tous.length > 1 ? "s" : ""} relevé${tous.length > 1 ? "s" : ""} sur votre présence en ligne. Le score part de 100 et baisse selon le nombre et l'importance des points relevés.</p></div>
+  </div>
+  <div class="compteurs">${ordre.map(g => `<div style="--g:${AUDIT_GRAV[g].coul};--gf:${AUDIT_GRAV[g].fond}"><b>${nb(g)}</b><span>${AUDIT_GRAV[g].label}</span></div>`).join("")}</div>
+  ${plein(audit.constat) ? `<div class="encadre"><small>Notre constat principal</small><p>${esc(audit.constat)}</p></div>` : ""}
+  ${forts.length ? `<div class="forts"><small>Ce qui fonctionne déjà</small><ul>${forts.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
+  <p class="meta">Audit réalisé le ${date}${auteur ? ` par ${esc(auteur.full_name || "")}` : ""}, Norya.</p>
+</section>
+
+<section class="saut">
+  <h2>Vos priorités</h2>
+  <p class="chap-intro">Les points à corriger en premier, ceux qui vous font perdre le plus de clients.</p>
+  ${priorites.map((it, i) => `<div class="prio" style="--g:${AUDIT_GRAV[it.g].coul};--gf:${AUDIT_GRAV[it.g].fond}"><b class="n">${i + 1}</b>
+    <div><b>${esc(it.t)}</b><p>${esc(it.r)}</p></div></div>`).join("")}
+  <h2 style="margin-top:8mm">Synthèse par domaine</h2>
+  <table>${AUDIT_CATS.map(cat => {
+    const b = blocs.find(x => x.cat.id === cat.id), items = b ? b.items : [];
+    const pire = ordre.find(g => items.some(it => it.g === g));
+    const etat = pire ? `<span class="etat" style="color:${AUDIT_GRAV[pire].coul}">${items.length} point${items.length > 1 ? "s" : ""} · ${AUDIT_GRAV[pire].label}</span>`
+      : `<span class="etat" style="color:#16a34a">Aucun point relevé</span>`;
+    return `<tr><td><span class="pastille" style="background:${cat.coul}"></span>${esc(cat.titre)}</td><td>${etat}</td></tr>`;
+  }).join("")}</table>
+</section>
+
+${blocs.map(({ cat, items }, i) => `
+<section class="section ${i === 0 ? "saut" : ""}" style="--cc:${cat.coul}">
+  <div class="chap"><h2>${esc(cat.titre)}</h2><span>${items.length} point${items.length > 1 ? "s" : ""}</span></div>
+  <p class="chap-intro">${esc(cat.intro)}</p>
+  ${ordre.flatMap(g => items.filter(it => it.g === g)).map(carte).join("")}
+</section>`).join("")}
+
+<section class="saut plan">
+  <h2>Plan d'action recommandé</h2>
+  <p class="chap-intro">Tous les points de l'audit, dans l'ordre où les traiter.</p>
+  ${ordre.map((g, i) => {
+    const l = tous.filter(it => it.g === g);
+    return l.length ? `<div style="--g:${AUDIT_GRAV[g].coul}"><h3>Priorité ${i + 1} · ${AUDIT_GRAV[g].label}</h3>
+      <ol>${l.map(it => `<li><b>${esc(it.t)}</b> : ${esc(it.r)}</li>`).join("")}</ol></div>` : "";
+  }).join("")}
+  <div class="fin">
+    <h2>Et maintenant ?</h2>
+    <p>Avec le ${esc(NOM_OFFRE)}, Norya corrige l'ensemble de ces points en un mois, pour que vous signiez plus de chantiers sans avoir rien à gérer.</p>
+    <p><b>${esc(auteur && auteur.full_name ? auteur.full_name : "L'équipe Norya")}</b> · contact.noryalead@gmail.com</p>
+  </div>
+  <p class="note">Cet audit s'appuie sur les informations publiques visibles en ligne le ${date}.</p>
+</section>
+</div>
+<script>addEventListener("load", () => setTimeout(() => print(), 500));<\/script>
+</body></html>`;
+}
+function ouvrirDocumentAudit(f, audit){
+  const url = URL.createObjectURL(new Blob([documentAuditHTML(f, audit)], { type:"text/html" }));
+  const fen = window.open(url, "_blank");
+  if (!fen){
+    const a = document.createElement("a");
+    a.href = url; a.download = `Audit ${f.entreprise} Norya.html`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Le navigateur a bloqué la fenêtre : le document a été téléchargé.");
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
+}
 
 /* ---------- Guide des commerciaux ----------
    Les repères communs de l'équipe, chacun derrière un bouton. Pour en
