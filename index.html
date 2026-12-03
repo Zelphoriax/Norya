@@ -1448,6 +1448,9 @@ button,.file-drop{touch-action:manipulation}
 .canaux-scene.nogl canvas{display:none}
 .cn-svg path{fill:none;stroke:var(--muted);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
 .cn-svg .actif{stroke:var(--accent);opacity:1}
+.cn-svg .encours{stroke:#f59e0b;opacity:.9}
+.cn-lab.encours b{color:var(--text-2)}
+.cn-lab.encours small{color:#f59e0b;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);background:color-mix(in srgb,#f59e0b 12%,transparent)}
 .cn-lab{position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;transform:translate(-50%,0);
   text-align:center;white-space:nowrap;pointer-events:none}
 .cn-lab b{font-size:12.5px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
@@ -7539,6 +7542,7 @@ function viewPipeline(){
   /* Filets setter / closer : le setter jusqu'à la prise de contact, le
      closer ensuite ; il passe la main à l'Exécution et reprend à la Validation. */
   const SEP = {
+    prospect:  `<div class="pl-sep" aria-hidden="true"><span>Setter<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>`,
     call:      `<div class="pl-sep" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Setter</span><span>Closer<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>`,
     livraison: `<div class="pl-sep" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Closer</span></div>`,
     resultat:  `<div class="pl-sep" aria-hidden="true"><span>Closer<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>`
@@ -7559,8 +7563,7 @@ function viewPipeline(){
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
-    ${btnIhb("pImport", "Importer", "ihb-ghost")}
-    ${btnIhb("pNew", "Nouvelle fiche")}
+    ${isAdmin() ? btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
   </div>
   <div class="pl-filtres">
     <div class="search">
@@ -7591,8 +7594,8 @@ function wirePipeline(){
   };
   $("#pStatut").onchange = e => { state.pFiltre.statut = e.target.value; render(); };
   $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
-  $("#pNew").onclick = nouvelleFiche;
-  $("#pImport").onclick = ouvrirImport;
+  if ($("#pNew")) $("#pNew").onclick = nouvelleFiche;
+  if ($("#pImport")) $("#pImport").onclick = ouvrirImport;
 
   document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
     const k = b.dataset.toggle;
@@ -8358,9 +8361,6 @@ function entonnoirHTML(){
           <td class="ent-barre"><div class="bar"><i style="width:${Math.round(l.n / total * 100)}%"></i></div></td>
         </tr>`).join("")}</tbody>
     </table></div>
-    <p class="ent-note">Pour chaque étape : les fiches arrivées, puis celles passées plus loin, encore en
-      cours ou perdues ici (passées + en cours + perdues = arrivées). Une fiche remise en arrière compte
-      pour l'étape la plus avancée qu'elle a atteinte.</p>
   </div>`;
 }
 
@@ -11199,10 +11199,10 @@ function wireClients(){
    construction. Pour ouvrir un canal : actif:true dans CANAUX (et la branche
    correspondante dans le shader, uniform A). */
 const CANAUX = [
-  { cle:"haut",   nom:"COLD CALL",        actif:true },
-  { cle:"droite", nom:"EMAIL",            actif:false },
-  { cle:"bas",    nom:"RÉSEAUX SOCIAUX",  actif:false },
-  { cle:"gauche", nom:"LINKEDIN",         actif:false }
+  { cle:"haut",   nom:"COLD CALL",        statut:"actif" },
+  { cle:"droite", nom:"EMAIL",            statut:"construction" },
+  { cle:"bas",    nom:"RÉSEAUX SOCIAUX",  statut:"construction" },
+  { cle:"gauche", nom:"LINKEDIN",         statut:"encours" }
 ];
 function viewCanaux(){
   return `
@@ -11210,12 +11210,12 @@ function viewCanaux(){
   <div class="canaux-scene" id="floconScene">
     <canvas id="floconGlass" aria-label="Flocon des canaux d'acquisition"></canvas>
     <svg class="cn-svg" viewBox="-100 -100 200 200" aria-hidden="true">
-      ${CANAUX.map((c, i) => `<path class="${c.actif ? "actif" : ""}" transform="rotate(${[-90, 0, 90, 180][i]})"
+      ${CANAUX.map((c, i) => `<path class="${c.statut}" transform="rotate(${[-90, 0, 90, 180][i]})"
         d="M14 0H92M42 0l18 18M42 0l18-18M66 0l12 12M66 0l12-12"/>`).join("")}
       <circle r="14" fill="none" stroke="var(--muted)" stroke-width="5" opacity=".6"/>
     </svg>
-    ${CANAUX.map(c => `<div class="cn-lab ${c.cle} ${c.actif ? "actif" : ""}"><b>${c.nom}</b>
-      <small>${c.actif ? "Opérationnel" : "En construction"}</small></div>`).join("")}
+    ${CANAUX.map(c => `<div class="cn-lab ${c.cle} ${c.statut}"><b>${c.nom}</b>
+      <small>${{ actif:"Opérationnel", encours:"En cours", construction:"En construction" }[c.statut]}</small></div>`).join("")}
   </div>`;
 }
 
@@ -11316,7 +11316,8 @@ void main(){
   vec3 l=M*p;
   float r=length(l.xy);
   float actif=step(abs(l.x),l.y)*smoothstep(.16,.26,r);
-  float autre=(1.-step(abs(l.x),l.y))*smoothstep(.16,.26,r);
+  float gauche=step(abs(l.y),-l.x)*smoothstep(.16,.26,r);
+  float autre=(1.-step(abs(l.x),l.y))*smoothstep(.16,.26,r)*(1.-gauche);
   vec3 absorbe=exp(-s*(1.-mix(vec3(.93),tint,.22+.5*actif))*1.1);
   vec3 col=mix(refr*absorbe, refl, fres);
   col+=lum*.5*pow(clamp(1.-abs(dot(n,rd)),0.,1.),4.)*smoothstep(-.3,.6,n.y);
@@ -11325,6 +11326,8 @@ void main(){
   /* Les canaux en construction : grisés et plus discrets. */
   float g=dot(col,vec3(.299,.587,.114));
   col=mix(col, mix(bgc,vec3(g),.75), autre*.8);
+  /* LinkedIn, en cours : teinte orange, sans l'onde du canal opérationnel. */
+  col=mix(col, vec3(g)*vec3(1.,.55,.15)*1.6+vec3(.08,.03,0.), gauche*.75);
   O=vec4(col, 1.-.35*autre);
 }`;
 
@@ -12276,7 +12279,7 @@ function viewEquipe(){
     </table></div>
     <div class="tbl-foot">${isAdmin()
       ? "Un nouveau membre rejoint l'équipe en créant son compte depuis l'écran de connexion."
-      : "Seul l'administrateur peut modifier les rôles. Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages."}</div>
+      : "Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages."}</div>
   </div>`;
 }
 
