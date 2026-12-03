@@ -2444,6 +2444,16 @@ img,svg,video{max-width:100%}
   .fm .fm-grid{grid-template-columns:1fr 1fr;gap:0 10px}
 }
 
+/* Guide des commerciaux */
+.guide-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.guide-btn{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:18px 44px 18px 18px;
+  border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--text);cursor:pointer;
+  font:inherit;transition:border-color .2s ease,background .2s ease}
+.guide-btn:hover{border-color:var(--accent-dim);background:var(--surface-2)}
+.guide-btn b{font-size:15px;font-weight:600}
+.guide-btn small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.guide-btn svg{position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.guide-phrase{margin:4px 0;padding:6px 0 6px 18px;border-left:3px solid var(--accent);font-size:19px;line-height:1.5;font-weight:600;letter-spacing:-.01em}
 /* Calculateur VAQ */
 .vaq-intro{margin:-8px 0 18px;color:var(--text-2);font-size:14px;line-height:1.55;max-width:640px}
 .vaq-intro b{color:var(--text)}
@@ -2699,6 +2709,10 @@ tr.inactif{opacity:.65}
       <button data-view="vaq" id="navVaq">
         <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
         <span class="nav-label">Calculateur VAQ</span>
+      </button>
+      <button data-view="guide" id="navGuide">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+        <span class="nav-label">Guide commerciaux</span>
       </button>
       <button data-view="objectifs" class="hidden">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
@@ -8280,7 +8294,7 @@ function viewPilotage(){
 }
 
 function render(){
-  const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq,
+  const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide,
               dashboard:viewDashboard, prospects:viewProspects,
               paiement:viewPaiement, clients:viewClients,
               objectifs:viewObjectifs,
@@ -8289,7 +8303,7 @@ function render(){
               realisations:viewRealisations,
               reglages:viewReglages }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
-  const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq"];
+  const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide"];
   $("#main").innerHTML = (state.viewAs ? impersonationBar() : "") + v()
     + (SANS_FOOTER.includes(state.view) ? "" : siteFooter());
   paintChatBadge();
@@ -8300,6 +8314,7 @@ function render(){
   if (state.view === "pilotage") wirePilotage();
   if (state.view === "clients") wireClients();
   if (state.view === "vaq") wireVaq();
+  if (state.view === "guide") wireGuide();
   paintFlows();
 }
 
@@ -11016,6 +11031,31 @@ function viewClients(){
 
 function wireClients(){
   document.querySelectorAll("tr[data-fiche]").forEach(r => r.onclick = () => ouvrirFiche(r.dataset.fiche));
+}
+
+/* ---------- Guide des commerciaux ----------
+   Les repères communs de l'équipe, chacun derrière un bouton. Pour en
+   ajouter un : une entrée de plus dans GUIDE (titre, texte de la fenêtre). */
+const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de chantiers signés en corrigeant leur image en ligne.";
+const GUIDE = [
+  { id:"positionnement", titre:"Fiche de positionnement",
+    resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
+    corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` }
+];
+function viewGuide(){
+  return `
+  <div class="page-head"><h2>Guide commerciaux</h2></div>
+  <div class="guide-liste">${GUIDE.map(g => `
+    <button type="button" class="guide-btn" data-guide="${g.id}">
+      <b>${esc(g.titre)}</b><small>${esc(g.resume)}</small>
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>`).join("")}</div>`;
+}
+function wireGuide(){
+  document.querySelectorAll("[data-guide]").forEach(b => b.onclick = () => {
+    const g = GUIDE.find(x => x.id === b.dataset.guide);
+    if (g) modal({ title:g.titre, body:g.corps() });
+  });
 }
 
 /* ---------- Calculateur VAQ (administrateur) ----------
