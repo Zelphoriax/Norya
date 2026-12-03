@@ -1435,6 +1435,16 @@ button,.file-drop{touch-action:manipulation}
 .fm-prix .vise{border-color:var(--accent-dim)}
 .fm-prix .vise b{color:var(--accent)}
 .fm-prix p{grid-column:1 / -1;margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+/* Bandeau des données d'exemple */
+.alerte-exemple{margin:0 0 14px;padding:10px 14px;border-radius:var(--r-sm);background:var(--red-soft);
+  border:1px solid color-mix(in srgb,var(--red) 40%,transparent);color:var(--red);font-size:13px;font-weight:600}
+/* Simulation : choix du rôle */
+.sim-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 14px}
+.sim-roles button{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.sim-roles button b{font-size:13px;font-weight:600}
+.sim-roles button small{font-size:11.5px;color:var(--muted)}
+.sim-roles button.on{border-color:var(--accent);background:var(--accent-soft)}
 /* Entonnoir du tableau de bord */
 table.ent td,table.ent th{white-space:nowrap}
 table.ent td:not(:first-child),table.ent th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
@@ -2263,6 +2273,18 @@ img,svg,video{max-width:100%}
 }
 .pl-tel.off{color:var(--muted);font-weight:400;font-size:13px}
 .pl-next{display:block;font-size:12.5px;color:var(--text-2);line-height:1.4}
+.pl-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl-next-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text-2);font:500 12px/1.2 inherit;cursor:pointer;white-space:nowrap}
+.pl-next-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.pl-next-btn.retard{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.pl-next-btn.vide{cursor:default;color:var(--muted)}
+.pl-act .pl-puces{margin-top:0}
+/* Séparation setter / closer : un simple filet, avant l'étape Call. */
+.pl-sep{display:flex;align-items:center;gap:10px;margin:2px 0 14px;color:var(--muted);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.pl-sep::before,.pl-sep::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent)}
+.pl-sep span{display:inline-flex;align-items:center;gap:6px;opacity:.85}
+.pl-sep svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pl-puces{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .pl-top{display:flex;align-items:center;gap:11px;padding-right:48px;min-width:0}
 .pl-av{flex:none;display:block;width:44px;height:44px}
@@ -2347,6 +2369,7 @@ img,svg,video{max-width:100%}
   .modal:has(.fm) .modal-foot .ihb{width:100%;min-height:38px;padding:8px 10px;font-size:13px}
 }
 .fm .textarea{min-height:52px;line-height:1.4}
+.fm .textarea.auto{overflow:hidden;resize:none;min-height:0}
 .fm .kb-check{margin:2px 0 8px;font-size:13px}
 .fm .kb-check.full{grid-column:1 / -1}
 .fm-sec > summary{padding:9px 12px;font-size:13px}
@@ -2737,7 +2760,7 @@ tr.inactif{opacity:.65}
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
         <span class="nav-label">Équipe</span>
       </button>
-      <button data-view="messages" id="navChat">
+      <button data-view="messages" id="navChat" class="hidden">
         <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.7-.8L3 21l1.9-5.1A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/></svg>
         <span class="nav-label">Messages</span>
         <span class="nav-badge hidden" id="chatBadge"></span>
@@ -2746,7 +2769,7 @@ tr.inactif{opacity:.65}
         <svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.4 8.8-8 10-4.6-1.2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
         <span class="nav-label">Administrateur</span>
       </button>
-      <button data-view="inscriptions" id="navInscriptions">
+      <button data-view="inscriptions" id="navInscriptions" class="hidden">
         <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M14 3l5 5v4"/><path d="M14 3v5h5"/><path d="M18 15v6"/><path d="M15 18h6"/></svg>
         <span class="nav-label">Inscriptions</span>
         <span class="nav-badge hidden" id="candBadge"></span>
@@ -5044,6 +5067,14 @@ function presenceHTML(t){
 }
 
 /* Avatar d'un membre : sa photo si elle est visible, sinon ses initiales. */
+/* Prospect sans commercial (ou tenu par l'administrateur) : la sphère dorée.
+   Dès qu'un commercial prend la fiche, c'est sa photo qui s'affiche. */
+const AVATAR_OR = "data:image/jpeg;base64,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";
+function avatarProspect(f){
+  const r = membreDe(f && f.responsable_id);
+  return r && r.role !== "admin" ? memberAvatar(r)
+    : `<div class="avatar photo" style="background-image:url('${AVATAR_OR}')" role="img" aria-label="Norya"></div>`;
+}
 function memberAvatar(member, cls=""){
   if (!member) return `<div class="avatar ${cls}">?</div>`;
   if (member.avatar_url)
@@ -5063,6 +5094,9 @@ const isoDay = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")
 const today = () => isoDay(new Date());
 /* Le membre dont on regarde l'espace : soi-même, ou celui qu'un
    administrateur prévisualise. */
+/* « Vue commercial » : l'administrateur voit l'application avec les droits
+   d'un commercial, sur son propre profil, en lecture seule. */
+const VUE_COMMERCIAL = "__commercial";
 const viewer = () => state.viewAs
   ? (state.team.find(t => t.id === state.viewAs) || state.me)
   : state.me;
@@ -7192,6 +7226,7 @@ const ajouteJours = (iso, n) => {
   const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDay(d);
 };
 const joursDansEtape = f => Math.max(0, Math.floor((Date.now() - new Date(f.etape_depuis)) / JOUR_MS));
+const dateCourte = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day:"numeric", month:"short" });
 const rdvFR = v => new Date(v).toLocaleString("fr-FR",
   { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
 
@@ -7408,17 +7443,19 @@ function lignePipeline(f){
   if (al === "orange") puces.push(`<span class="kb-chip amber">Immobile ${joursDansEtape(f)} j</span>`);
   const jl = jourLivraison(f);
   if (jl) puces.push(`<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}" title="Jour de livraison">Jour ${jl}</span>`);
+  /* Prochaine action : un petit bouton daté ; un appui affiche l'action. */
+  const enRetard = f.prochaine_action_date && f.prochaine_action_date < today();
   const action = plein(f.prochaine_action)
-    ? esc(f.prochaine_action) + (f.prochaine_action_date ? " · " + dateFR(f.prochaine_action_date) : "")
-    : `<span class="dim">Aucune prochaine action</span>`;
+    ? `<button type="button" class="pl-next-btn ${enRetard ? "retard" : ""}" data-next-action="${f.id}" title="${esc(f.prochaine_action)}">
+         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${f.prochaine_action_date ? esc(dateCourte(f.prochaine_action_date)) : "Action"}</button>`
+    : `<span class="pl-next-btn vide" title="Aucune prochaine action">—</span>`;
   return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
     <div class="pl-top">
-      ${resp ? `<span class="pl-av" title="Responsable : ${esc(resp.full_name || resp.email)}">${memberAvatar(resp)}</span>`
-             : `<span class="pl-av vide" title="Personne n'est responsable de cette fiche"></span>`}
+      <span class="pl-av" title="${resp && resp.role !== "admin" ? "Responsable : " + esc(resp.full_name || resp.email) : "Norya"}">${avatarProspect(f)}</span>
       <div class="pl-id"><b class="pl-nom">${esc(f.entreprise)}</b><span class="pl-sub">${esc([f.metier, f.ville].filter(plein).join(" · "))}</span></div>
     </div>
     <div class="pl-tel-c">${tel}</div>
-    <div class="pl-act"><span class="pl-next">${action}</span>${puces.length ? `<span class="pl-puces">${puces.join("")}</span>` : ""}</div>
+    <div class="pl-act">${action}${puces.length ? `<span class="pl-puces">${puces.join("")}</span>` : ""}</div>
     ${f.etape === "a_verifier" && f.statut === "actif"
       ? `${liensHTML(f)}<div class="pl-verif">
            <button type="button" class="pl-non" data-non="${f.id}">Non</button>
@@ -7430,7 +7467,8 @@ function lignePipeline(f){
 
 function viewPipeline(){
   const fil = state.pFiltre, fiches = fichesFiltrees();
-  const etapes = etapesVisibles().map(e => {
+  const etapes = etapesVisibles().map(e => (e.key === "call"
+    ? `<div class="pl-sep" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Setter</span><span>Closer<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>` : "") + (() => {
     const liste = fiches.filter(f => f.etape === e.key);
     /* Une étape vide reste fermée tant qu'on ne l'ouvre pas : elle ne prend
        pas de place pour rien. Une étape remplie reste ouverte sauf choix contraire. */
@@ -7442,7 +7480,7 @@ function viewPipeline(){
       </button>
       <div class="pl-list">${liste.length ? liste.map(lignePipeline).join("") : `<div class="kb-vide">Aucune fiche</div>`}</div>
     </section>`;
-  }).join("");
+  })()).join("");
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
@@ -7495,6 +7533,11 @@ function wirePipeline(){
       r.classList.add("drag");
     };
     r.ondragend = () => r.classList.remove("drag");
+  });
+  document.querySelectorAll("[data-next-action]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const f = state.fiches.find(x => x.id === b.dataset.nextAction);
+    if (f) toast(f.prochaine_action + (f.prochaine_action_date ? " · " + dateFR(f.prochaine_action_date) : ""));
   });
   /* Appeler ou avancer ne doit pas ouvrir la fiche. */
   document.querySelectorAll(".pl-tel, .pl-lien").forEach(a => a.onclick = e => e.stopPropagation());
@@ -7644,7 +7687,7 @@ function ouvrirFiche(id){
         ${jl ? `<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}">Jour ${jl}${e.jours ? ` · prévu J${e.jours[0]}${e.jours[1] ? "-" + e.jours[1] : "+"}` : ""}</span>` : ""}
         <span class="fm-sauve" id="fmSauve" aria-live="polite"></span>
         <label class="fm-resp" title="Responsable">
-          <span id="fmRespAv">${memberAvatar(membreDe(f.responsable_id))}</span>
+          <span id="fmRespAv">${avatarProspect(f)}</span>
           <select data-c="responsable_id" aria-label="Responsable"><option value="">Personne</option>${state.team.map(t =>
             `<option value="${t.id}" ${f.responsable_id === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select>
         </label>
@@ -7668,8 +7711,8 @@ function ouvrirFiche(id){
         <div class="field"><label>Prochaine action</label><input class="input" data-c="prochaine_action" value="${esc(f.prochaine_action ?? "")}"></div>
         <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
         ${champs}
-        <div class="field"><label>Notes</label><textarea class="textarea" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
-        <div class="field"><label>Problème visible</label><textarea class="textarea" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
+        <div class="field full"><label>Notes</label><textarea class="textarea auto" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
+        <div class="field full"><label>Problème visible</label><textarea class="textarea auto" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
       </div>
       <div class="fm-onglets">
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
@@ -7785,6 +7828,10 @@ function ouvrirFiche(id){
   avantFermeture = enregistrer;
 
   cibleLiens(m);
+  /* Les zones de texte prennent la hauteur de leur contenu : tout se lit d'un coup d'œil. */
+  const ajuster = () => m.querySelectorAll(".textarea.auto").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
+  requestAnimationFrame(ajuster);
+  m.addEventListener("input", e => { if (e.target.classList.contains("auto")) ajuster(); });
   const maj = () => majFicheModal(m, f, planifier);
   m.addEventListener("input", () => { maj(); planifier(); });
   m.addEventListener("change", () => { maj(); planifier(150); });
@@ -7842,7 +7889,7 @@ function marquerPerdu(f, draft){
 function majFicheModal(m, f, planifier = () => {}){
   const draft = lireFormulaire(m, f);
   const av = m.querySelector("#fmRespAv");
-  if (av) av.innerHTML = memberAvatar(membreDe(draft.responsable_id));
+  if (av) av.innerHTML = avatarProspect(draft);
   const vs = m.querySelector("#fmVise");
   const v = valeurFiche(draft.metier, draft.donnees, draft.entreprise);
   const zp = m.querySelector("#fmPrix");
@@ -8149,14 +8196,16 @@ function wirePilotage(){
       const n = Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
       state.simN = n;
       champ.value = n;
-      $("#simTot").textContent = eur(n * PART_CLIENT);
-      $("#simDet").textContent = `${n} client${n > 1 ? "s" : ""} × ${eur(PART_CLIENT)}`;
+      const part = (PARTS_ROLE[state.simRole] || PARTS_ROLE.both).part;
+      $("#simTot").textContent = eur(n * part);
+      $("#simDet").textContent = `${n} client${n > 1 ? "s" : ""} × ${eur(part)}`;
     };
     champ.oninput = () => { if (champ.value !== "") maj(champ.value); };
     champ.onblur = () => maj(champ.value);
     $("#simMoins").onclick = () => maj(Number(champ.value) - 1);
     $("#simPlus").onclick = () => maj(Number(champ.value) + 1);
   }
+  document.querySelectorAll("[data-simrole]").forEach(b => b.onclick = () => { state.simRole = b.dataset.simrole; render(); });
 }
 
 /* ---------- Tableau de bord du pipeline ----------
@@ -8164,6 +8213,8 @@ function wirePilotage(){
    Le « palier 5 » est l'étape Paiement : un client y arrive quand il accepte
    la proposition, et c'est là que la part du commercial est acquise. */
 const PART_CLIENT = 750;
+/* Part par client selon le rôle tenu sur la vente. */
+const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Set + Close", part:750 } };
 const PALIER_PART = etapeIdx("paiement");
 
 /* Étape la plus avancée atteinte par chaque fiche, y compris si elle a
@@ -8194,7 +8245,9 @@ function etapesAtteintes(){
 function entonnoirHTML(){
   const max = etapeMaxParFiche();
   /* Un commercial voit l'entonnoir jusqu'au paiement ; la livraison est à l'admin. */
-  const lignes = etapesVisibles().map(e => {
+  /* « À vérifier » est un tri avant la prospection, pas une étape où l'on perd :
+     l'entonnoir commence à Prospect. */
+  const lignes = etapesVisibles().filter(e => e.key !== "a_verifier").map(e => {
     const i = etapeIdx(e.key);
     const arrivees = state.fiches.filter(f => (max.get(f.id) ?? -1) >= i);
     const passees = arrivees.filter(f => max.get(f.id) > i).length;
@@ -8251,6 +8304,7 @@ function viewPilotage(){
   /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
   const mesClients = F.filter(f => f.responsable_id === viewer().id && clientsDuMois.has(f.id)).length;
   const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
+  const role = PARTS_ROLE[state.simRole] ? state.simRole : "both", part = PARTS_ROLE[role].part;
 
   const urgentes = fichesUrgentes();
   const urgence = !urgentes.length ? "" : `
@@ -8295,15 +8349,17 @@ function viewPilotage(){
     <div class="card-head"><h3>Simulation de tes gains</h3></div>
     <div class="sim-body">
       <p class="sim-reel">Ce mois-ci, tu as <b>${mesClients}</b> client${mesClients > 1 ? "s" : ""} au palier 5,
-        soit <b>${eur(mesClients * PART_CLIENT)}</b>.</p>
+        soit <b>${eur(mesClients * part)}</b> en ${esc(PARTS_ROLE[role].label)}.</p>
+      <div class="sim-roles" role="group" aria-label="Rôle sur la vente">${Object.entries(PARTS_ROLE).map(([k, r]) =>
+        `<button type="button" data-simrole="${k}" class="${k === role ? "on" : ""}"><b>${r.label}</b><small>${eur(r.part)} / client</small></button>`).join("")}</div>
       <label class="sim-label" for="simN">Combien de clients au palier 5 ?</label>
       <div class="sim-step">
         <button type="button" id="simMoins" aria-label="Un client de moins">−</button>
         <input id="simN" type="number" inputmode="numeric" min="0" max="999" value="${n}">
         <button type="button" id="simPlus" aria-label="Un client de plus">+</button>
       </div>
-      <div class="sim-res"><b id="simTot">${eur(n * PART_CLIENT)}</b>
-        <span id="simDet">${n} client${n > 1 ? "s" : ""} × ${eur(PART_CLIENT)}</span></div>
+      <div class="sim-res"><b id="simTot">${eur(n * part)}</b>
+        <span id="simDet">${n} client${n > 1 ? "s" : ""} × ${eur(part)}</span></div>
     </div>
   </div>`;
 }
@@ -10382,6 +10438,7 @@ function viewAdmin(){
     ${(state.applications||[]).filter(c => c.status === "en_attente").length
       ? `<button class="ihb ihb-ghost" data-go="inscriptions"><span class="ihb-label">${(state.applications||[]).filter(c => c.status === "en_attente").length} dossier${(state.applications||[]).filter(c => c.status === "en_attente").length>1?"s":""} à traiter</span><span class="ihb-fly"><span>Voir les inscriptions</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
       : ""}
+    <button class="ihb ihb-ghost" data-viewas="${VUE_COMMERCIAL}"><span class="ihb-label">Vue commercial</span><span class="ihb-fly"><span>Vue commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
     <button class="ihb ihb-ghost" id="expActivity"><span class="ihb-label">Exporter l'activité</span><span class="ihb-fly"><span>Exporter l'activité</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
 
   ${carteCA(state.ca)}
@@ -11267,6 +11324,14 @@ function wireVaq(){
    Cette fonction est l'unique source de vérité : l'affichage de la page
    Équipe et l'export CSV l'appellent tous les deux, pour qu'ils ne
    puissent jamais afficher des chiffres différents. */
+/* Membres et chiffres d'exemple de la page Équipe, en attendant les vraies
+   ventes : un bandeau le signale, et tout repart à zéro au lancement. */
+const EQUIPE_EXEMPLE = [
+  { id:"ex-aksel",  full_name:"Aksel",  titre:"Social Media Manager", avatar_url:"data:image/jpeg;base64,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",  com:4820 },
+  { id:"ex-saif",   full_name:"Saif",   titre:"Graphic Designer",     avatar_url:"data:image/jpeg;base64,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",   com:3260 },
+  { id:"ex-samuel", full_name:"Samuel", titre:"Développeur web",      avatar_url:"data:image/jpeg;base64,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", com:6140 }
+];
+const CA_EXEMPLE_ADMIN = 14870;
 function teamCommissionRows(){
   const conclus = state.allProspects.filter(p => p.status === "conclu");
   return state.team.map(t => {
@@ -11288,14 +11353,21 @@ function viewEquipe(){
     ? rows.reduce((s,r) => s + r.com, 0)
     : (rows.find(r => r.t.id === viewer().id)?.com || 0);
 
+  /* Affichage : ventes à 0 pour tous, chiffre d'exemple pour l'administrateur,
+     puis les trois membres d'exemple. */
+  const lignes = [
+    ...rows.map(r => ({ ...r, n:0, com: r.t.role === "admin" ? CA_EXEMPLE_ADMIN : r.com })),
+    ...EQUIPE_EXEMPLE.map(x => ({ t:{ ...x, role:"exemple", is_active:true }, n:0, com:x.com, exemple:true }))
+  ];
   return `
+  <div class="alerte-exemple" role="note">Données d'exemple : elles seront supprimées au démarrage des nouvelles ventes.</div>
   <div class="page-head"><h2>Équipe</h2>
     ${isAdmin() ? `<button class="ihb ihb-ghost" id="exportCom"><span class="ihb-label">Exporter les commissions en CSV</span><span class="ihb-fly"><span>Exporter les commissions en CSV</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}</div>
 
   <div class="card">
     <div class="stats">
       <div class="stat"><div class="k">Commissions dues</div><div class="v">${eur(totalDu)}</div></div>
-      <div class="stat"><div class="k">Ventes conclues</div><div class="v">${totalVentes}</div></div>
+      <div class="stat"><div class="k">Ventes conclues</div><div class="v">0</div></div>
     </div>
   </div>
 
@@ -11306,8 +11378,18 @@ function viewEquipe(){
         <th>Membre</th><th class="opt-md">Rôle</th><th class="opt-sm">Présence</th>
         <th>Ventes</th><th>Commission</th><th class="opt-lg">Compte</th><th></th>
       </tr></thead>
-      <tbody>${rows.map(r => {
+      <tbody>${lignes.map(r => {
         const t = r.t;
+        if (r.exemple) return `
+        <tr>
+          <td><div class="cell-name">${memberAvatar(t,"sm")}<div><b>${esc(t.full_name)}</b></div></div></td>
+          <td class="opt-md"><span class="dim">${esc(t.titre)}</span></td>
+          <td class="opt-sm"><span class="dim">—</span></td>
+          <td class="num">0</td>
+          <td class="num"><b style="color:var(--accent)">${eur(r.com)}</b></td>
+          <td class="opt-lg"><span class="dim">Actif</span></td>
+          <td></td>
+        </tr>`;
         const masque = !isAdmin() && t.id !== viewer().id && t.hide_sales;
         /* Votre propre ligne ne se masque jamais à vous-même — sans quoi vous
            ne verriez plus vos chiffres. Mais un réglage de confidentialité qui
@@ -12464,7 +12546,7 @@ function impersonationBar(){
       <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
     </span>
     <div class="impers-txt">
-      <b>Vous voyez l'espace de ${esc(t.full_name || t.email)}</b>
+      <b>${state.viewAs === VUE_COMMERCIAL ? "Vous voyez l'application comme un commercial" : "Vous voyez l'espace de " + esc(t.full_name || t.email)}</b>
       <small>Aperçu en lecture seule — aucune modification n'est possible dans ce mode.</small>
     </div>
     <button class="ihb ihb-mini" id="exitViewAs"><span class="ihb-label">Revenir à mon espace</span><span class="ihb-fly"><span>Revenir à mon espace</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -12488,7 +12570,7 @@ async function setViewAs(id){
     x.classList.toggle("on", x.dataset.view === state.view));
   render();
   window.scrollTo({ top:0, behavior:"smooth" });
-  toast(id ? `Aperçu de l'espace de ${viewer().full_name}` : "Retour à votre espace");
+  toast(id === VUE_COMMERCIAL ? "Vue commercial" : id ? `Aperçu de l'espace de ${viewer().full_name}` : "Retour à votre espace");
 }
 
 /* Bascule vers une autre page en synchronisant la barre latérale. */
