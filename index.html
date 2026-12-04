@@ -2451,6 +2451,10 @@ img,svg,video{max-width:100%}
 .fm[data-mode="lecture"] .input::placeholder,.fm[data-mode="lecture"] .textarea::placeholder{color:transparent}
 /* Boutons qui ouvrent l'estimation et les détails. */
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.fm-tel{display:flex;align-items:center;gap:8px}
+.fm-tel .input{flex:1;min-width:0}
+.fm-appeler{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#16a34a;color:#fff;font-size:13px;font-weight:600;text-decoration:none}
+.fm-appeler svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dv-in{padding:10px 12px}
 .dv-st{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .dv-ligne{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px}
@@ -6796,6 +6800,7 @@ async function boot(){
   await refresh();
   render();
   retourStripe();
+  ouvrirAppelEntrant();
   maybeOnboarding();
   startHeartbeat();
   startChatStream();
@@ -6903,6 +6908,7 @@ async function bootDemoAs(id){
   await refresh();
   render();
   retourStripe();
+  ouvrirAppelEntrant();
   maybeOnboarding();
   startHeartbeat();
   startChatStream();
@@ -7420,6 +7426,53 @@ const btnIhb = (id, label, cls = "") =>
   `<button class="ihb ${cls}" id="${id}"><span class="ihb-label">${label}</span><span class="ihb-fly"><span>${label}</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`;
 
 /* ---------- Liste du pipeline ---------- */
+/* Numéro réduit à ses chiffres, format français : +33 6… et 06… donnent la même clé. */
+function telCle(t){
+  const brut = String(t || "").trim();
+  let d = brut.replace(/\D/g, "");
+  if (d.startsWith("0033")) d = "0" + d.slice(4);
+  else if (d.startsWith("33") && (brut.startsWith("+") || d.length === 11)) d = "0" + d.slice(2);
+  return d;
+}
+const ficheParTel = t => { const k = telCle(t).slice(-9); return k.length === 9 ? state.fiches.find(f => telCle(f.telephone).slice(-9) === k) : null; };
+
+/* Appel entrant : l'adresse …#appel=0612345678 ouvre directement la fiche
+   du numéro (utilisée par l'automatisation du téléphone, voir le guide). */
+function ouvrirAppelEntrant(){
+  const m = location.hash.match(/^#appel=([^&]+)/) || location.search.match(/[?&]appel=([^&]+)/);
+  if (!m) return;
+  const num = decodeURIComponent(m[1]);
+  history.replaceState(null, "", location.pathname);
+  const f = ficheParTel(num);
+  if (f){ state.view = "pipeline"; render(); ouvrirFiche(f.id); toast("Appel de " + f.entreprise); }
+  else toast("Numéro inconnu dans Norya : " + num, "err");
+}
+addEventListener("hashchange", () => { if (!$("#app").classList.contains("hidden")) ouvrirAppelEntrant(); });
+
+/* Fichier de contacts (.vcf) : une fois importé dans le téléphone, le nom
+   de l'entreprise s'affiche quand un prospect appelle. */
+function exporterContacts(){
+  const v = x => String(x || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  const liste = state.fiches.filter(f => plein(f.telephone) && f.statut !== "perdu");
+  if (!liste.length) return toast("Aucune fiche avec un numéro.", "err");
+  const cartes = liste.map(f => [
+    "BEGIN:VCARD", "VERSION:3.0",
+    `FN:${v(f.entreprise + " (Norya)")}`,
+    `N:${v(f.entreprise + " (Norya)")};;;;`,
+    `ORG:${v(f.entreprise)}`,
+    plein(f.contact_nom) ? `TITLE:${v(f.contact_nom)}` : "",
+    `TEL;TYPE=WORK,VOICE:${String(f.telephone).replace(/[^\d+]/g, "")}`,
+    plein(f.email) ? `EMAIL:${v(f.email)}` : "",
+    `NOTE:${v([ETAPES[etapeIdx(f.etape)]?.label, f.metier, f.ville, f.probleme_visible].filter(plein).join(" · "))}`,
+    "END:VCARD"].filter(Boolean).join("\r\n")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([cartes], { type:"text/vcard" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "Contacts Norya.vcf";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(liste.length + " contacts exportés. Ouvre le fichier sur ton téléphone pour les ajouter.");
+}
+
 function fichesFiltrees(){
   const { statut, resp, q } = state.pFiltre;
   const aiguille = q.trim().toLocaleLowerCase("fr-FR");
@@ -7431,7 +7484,8 @@ function fichesFiltrees(){
     if (aiguille){
       const texte = [f.entreprise, f.metier, f.ville, f.contact_nom, f.telephone, f.email]
         .join(" ").toLocaleLowerCase("fr-FR");
-      if (!texte.includes(aiguille)) return false;
+      const chiffres = telCle(aiguille);
+      if (!texte.includes(aiguille) && !(chiffres.length >= 4 && telCle(f.telephone).includes(chiffres))) return false;
     }
     return true;
   });
@@ -7583,7 +7637,9 @@ function viewPipeline(){
     resultat:  `<div class="pl-sep" aria-hidden="true"><span>Closer<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>`
   };
   const etapes = etapesVisibles().map(e => (SEP[e.key] || "") + (() => {
-    const liste = fiches.filter(f => f.etape === e.key);
+    /* La fiche arrivée le plus récemment dans l'étape passe en tête. */
+    const liste = fiches.filter(f => f.etape === e.key)
+      .sort((a, b) => String(b.etape_depuis || b.created_at || "").localeCompare(String(a.etape_depuis || a.created_at || "")));
     /* Une étape vide reste fermée tant qu'on ne l'ouvre pas : elle ne prend
        pas de place pour rien. Une étape remplie reste ouverte sauf choix contraire. */
     const ferme = state.pFerme.has(e.key) || (!liste.length && !state.pOuvert.has(e.key));
@@ -7598,7 +7654,7 @@ function viewPipeline(){
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
-    ${isAdmin() ? btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
+    ${btnIhb("pContacts", "Contacts téléphone", "ihb-ghost")}${isAdmin() ? btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
   </div>
   <div class="pl-filtres">
     <div class="search">
@@ -7631,6 +7687,7 @@ function wirePipeline(){
   $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
   if ($("#pNew")) $("#pNew").onclick = nouvelleFiche;
   if ($("#pImport")) $("#pImport").onclick = ouvrirImport;
+  $("#pContacts").onclick = exporterContacts;
 
   document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
     const k = b.dataset.toggle;
@@ -7818,7 +7875,8 @@ function ouvrirFiche(id){
       <div class="fm-liens">${liensHTML(f)}</div>
       <div class="fm-grid">
         <div class="field"><label>Entreprise *</label><input class="input" data-c="entreprise" value="${esc(f.entreprise)}"></div>
-        <div class="field"><label>Téléphone</label><input class="input" data-c="telephone" type="tel" inputmode="tel" value="${esc(f.telephone ?? "")}"></div>
+        <div class="field"><label>Téléphone</label><div class="fm-tel"><input class="input" data-c="telephone" type="tel" inputmode="tel" value="${esc(f.telephone ?? "")}">
+          ${plein(f.telephone) ? `<a class="fm-appeler" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}" title="Appeler ${esc(f.telephone)}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Appeler</a>` : ""}</div></div>
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
         <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
         <div class="field"><label>Statut de suivi</label><select class="select" data-c="prochaine_action">
