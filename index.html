@@ -2311,6 +2311,12 @@ img,svg,video{max-width:100%}
 .pl-next-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .pl-next-btn.retard{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .pl-next-btn.vide{cursor:default;color:var(--muted)}
+.pl-pt{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.pl-next-btn.appeler{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.pl-next-btn.relancer{color:#f59e0b;border-color:color-mix(in srgb,#f59e0b 40%,var(--line))}
+.pl-next-btn.silence{color:var(--muted)}
+.pl-next-btn.rdv{color:#22c55e;border-color:color-mix(in srgb,#22c55e 40%,var(--line))}
+.pl-next-btn.retard{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .pl-act .pl-puces{margin-top:0}
 /* Séparation setter / closer : un simple filet, avant l'étape Call. */
 .pl-sep{display:flex;align-items:center;gap:10px;margin:2px 0 14px;color:var(--muted);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
@@ -7354,13 +7360,21 @@ async function pauseAuto(){
   }
 }
 
+/* Statut de suivi d'un prospect : choisi dans une liste plutôt qu'écrit.
+   Une ancienne action en texte libre reste affichée telle quelle. */
+const STATUTS_SUIVI = {
+  "À appeler":      "appeler",
+  "À relancer":     "relancer",
+  "Pas de réponse": "silence",
+  "Prochain RDV":   "rdv"
+};
 const ACTION_DEFAUT = {
   a_verifier:["Vérifier la fiche", 0],
-  prospect:["Premier contact", 0],
-  contact:["Relancer", 2],
-  call:["Mener le diagnostic", 0],
-  proposition:["Envoyer la proposition", 0],
-  paiement:["Encaisser le paiement", 2],
+  prospect:["À appeler", 0],
+  contact:["À relancer", 2],
+  call:["Prochain RDV", 0],
+  proposition:["À relancer", 2],
+  paiement:["À relancer", 2],
   onboarding:["Récupérer photos, accès et objectif", 1],
   livraison:["Suivre délais et qualité des prestataires", 7],
   resultat:["Réunion de validation (15 min)", 1],
@@ -7517,10 +7531,11 @@ function lignePipeline(f){
   if (jl) puces.push(`<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}" title="Jour de livraison">Jour ${jl}</span>`);
   /* Prochaine action : un petit bouton daté ; un appui affiche l'action. */
   const enRetard = f.prochaine_action_date && f.prochaine_action_date < today();
+  const suivi = STATUTS_SUIVI[f.prochaine_action] || "";
   const action = plein(f.prochaine_action)
-    ? `<button type="button" class="pl-next-btn ${enRetard ? "retard" : ""}" data-next-action="${f.id}" title="${esc(f.prochaine_action)}">
-         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${f.prochaine_action_date ? esc(dateCourte(f.prochaine_action_date)) : "Action"}</button>`
-    : `<span class="pl-next-btn vide" title="Aucune prochaine action">—</span>`;
+    ? `<button type="button" class="pl-next-btn ${suivi} ${enRetard ? "retard" : ""}" data-next-action="${f.id}" title="${esc(f.prochaine_action)}">
+         <i class="pl-pt"></i>${esc(suivi ? f.prochaine_action : "Action")}${f.prochaine_action_date ? ` · ${esc(dateCourte(f.prochaine_action_date))}` : ""}</button>`
+    : `<span class="pl-next-btn vide" title="Aucun statut de suivi">—</span>`;
   return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
     <div class="pl-top">
       <span class="pl-av" title="${resp && resp.role !== "admin" ? "Responsable : " + esc(resp.full_name || resp.email) : "Norya"}">${avatarProspect(f)}</span>
@@ -7786,7 +7801,9 @@ function ouvrirFiche(id){
         <div class="field"><label>Téléphone</label><input class="input" data-c="telephone" type="tel" inputmode="tel" value="${esc(f.telephone ?? "")}"></div>
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
         <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
-        <div class="field"><label>Prochaine action</label><input class="input" data-c="prochaine_action" value="${esc(f.prochaine_action ?? "")}"></div>
+        <div class="field"><label>Statut de suivi</label><select class="select" data-c="prochaine_action">
+          <option value="">—</option>${Object.keys(STATUTS_SUIVI).map(l => `<option ${f.prochaine_action === l ? "selected" : ""}>${l}</option>`).join("")}
+          ${plein(f.prochaine_action) && !(f.prochaine_action in STATUTS_SUIVI) ? `<option selected>${esc(f.prochaine_action)}</option>` : ""}</select></div>
         <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
         ${champs}
         <div class="field full"><label>Notes</label><textarea class="textarea auto" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
@@ -7996,16 +8013,16 @@ function majFicheModal(m, f, planifier = () => {}){
   const rel = relanceSuggeree({ ...draft, statut:"actif" });
   const zone = m.querySelector("#fmSugg");
   zone.innerHTML = rel ? `<div class="fm-note info"><span><b>${esc(rel.label)}</b> · ${dateFR(rel.date)}</span>
-    <button type="button" data-rel="use">Mettre en prochaine action</button>
+    <button type="button" data-rel="use">Passer en « À relancer »</button>
     <button type="button" data-rel="done">Relancé aujourd'hui</button></div>` : "";
   zone.querySelectorAll("[data-rel]").forEach(b => b.onclick = () => {
     if (b.dataset.rel === "done"){
       m.querySelector('[data-d="dernier_contact"]').value = today();
       const suite = relanceSuggeree({ ...lireFormulaire(m, f), statut:"actif" });
-      m.querySelector('[data-c="prochaine_action"]').value = suite ? suite.label : "Attendre la réponse";
+      m.querySelector('[data-c="prochaine_action"]').value = suite ? "À relancer" : "Pas de réponse";
       m.querySelector('[data-c="prochaine_action_date"]').value = suite ? suite.date : "";
     } else {
-      m.querySelector('[data-c="prochaine_action"]').value = rel.label;
+      m.querySelector('[data-c="prochaine_action"]').value = "À relancer";
       m.querySelector('[data-c="prochaine_action_date"]').value = rel.date;
     }
     majFicheModal(m, f, planifier);
