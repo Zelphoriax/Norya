@@ -5234,10 +5234,14 @@ function avatarProspect(f){
   return r && r.role !== "admin" ? memberAvatar(r)
     : `<div class="avatar photo" style="background-image:url('${AVATAR_OR}')" role="img" aria-label="Norya"></div>`;
 }
+/* Image venue de la base (photo, signature) : seule une image encodée ou une
+   adresse https passe, rien qui puisse s'injecter dans la page. */
+const imageSure = u => typeof u === "string"
+  && (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u) || /^https:\/\/[^"'<>\s()]+$/.test(u)) ? u : "";
 function memberAvatar(member, cls=""){
   if (!member) return `<div class="avatar ${cls}">?</div>`;
-  if (member.avatar_url)
-    return `<div class="avatar ${cls} photo" style="background-image:url('${esc(member.avatar_url)}')"
+  if (imageSure(member.avatar_url))
+    return `<div class="avatar ${cls} photo" style="background-image:url('${esc(imageSure(member.avatar_url))}')"
                  role="img" aria-label="${esc(member.full_name||"")}"></div>`;
   return `<div class="avatar ${cls}">${esc(initials(member.full_name || member.email))}</div>`;
 }
@@ -5338,9 +5342,9 @@ async function confirmDialog(text){
 function paintMe(){
   const who = viewer();
   const el = $("#meAvatar");
-  if (who.avatar_url){
+  if (imageSure(who.avatar_url)){
     el.classList.add("photo");
-    el.style.backgroundImage = `url('${who.avatar_url}')`;
+    el.style.backgroundImage = `url('${imageSure(who.avatar_url)}')`;
     el.textContent = "";
   } else {
     el.classList.remove("photo");
@@ -12254,7 +12258,7 @@ async function ouvrirDevis(id){
     if (!dv.auteur_id){ dv.auteur_id = auteur?.id || null; dv.auteur_nom = auteur?.full_name || auteur?.email || ""; }
     const signataire = state.team.find(t => t.id === dv.auteur_id) || (state.me?.id === dv.auteur_id ? state.me : null);
     if (!signataire?.signature) toast("Astuce : dessine ta signature dans Réglages, elle s'ajoutera aux devis.");
-    ouvrirDocument(documentDevisHTML(dv, em, signataire?.signature || ""), `Devis ${dv.numero} ${dv.client.entreprise}`);
+    ouvrirDocument(documentDevisHTML(dv, em, imageSure(signataire?.signature)), `Devis ${dv.numero} ${dv.client.entreprise}`);
     sauver();
   };
 }
@@ -12753,7 +12757,7 @@ function viewReglages(){
         Profil de ${esc(me.full_name||me.email)} — consultation seule.</p>` : ""}
       <div class="photo-row">
         <div class="avatar xl ${me.avatar_url?"photo":""}" id="pvPhoto"
-             ${me.avatar_url?`style="background-image:url('${esc(me.avatar_url)}')"`:""}>${
+             ${imageSure(me.avatar_url)?`style="background-image:url('${esc(imageSure(me.avatar_url))}')"`:""}>${
              me.avatar_url ? "" : esc(initials(me.full_name))}</div>
         <div>
           <button class="ihb ihb-ghost" id="pickPhoto" ${state.viewAs?"disabled":""}><span class="ihb-label">${me.avatar_url ? "Changer la photo" : "Ajouter une photo"}</span><span class="ihb-fly"><span>${me.avatar_url ? "Changer la photo" : "Ajouter une photo"}</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -12920,7 +12924,7 @@ function viewReglages(){
     <div class="card-head"><h3>Ma signature</h3></div>
     <div style="padding:18px">
       <p style="margin:0 0 14px;color:var(--muted);font-size:12.5px">Elle s'ajoute automatiquement, avec la date, sur chaque devis que vous générez.</p>
-      <div class="sig-apercu">${me.signature ? `<img src="${me.signature}" alt="Votre signature">` : `<span>Aucune signature enregistrée</span>`}</div>
+      <div class="sig-apercu">${imageSure(me.signature) ? `<img src="${imageSure(me.signature)}" alt="Votre signature">` : `<span>Aucune signature enregistrée</span>`}</div>
       ${btnIhb("maSignature", me.signature ? "Refaire ma signature" : "Ma signature")}
     </div>
   </div>`;
