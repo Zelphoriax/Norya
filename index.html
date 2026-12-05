@@ -1224,6 +1224,7 @@ tbody tr:last-child td{border-bottom:none}
 .pill.contacte{background:rgba(63,111,181,.16);color:#7ba7e8}
 .pill.conclu{background:rgba(36,217,122,.2);color:#5ce89f;border-color:rgba(36,217,122,.3)}
 .pill.refuse{background:var(--red-soft);color:var(--red)}
+.pill.hors-ligne{background:var(--surface-3);color:var(--text-2);border-color:var(--line)}
 /* Vente signée mais pas encore encaissée */
 .pill.attente{background:var(--violet-soft);color:var(--violet);border-color:rgba(167,139,250,.32)}
 select.pill{
@@ -5197,7 +5198,7 @@ function presenceHTML(t){
   // La présence n'affiche jamais l'heure de dernière connexion.
   const cache = t.invisible && !isAdmin() && t.id !== viewer().id;
   if (!cache && isOnline(t)) return `<span class="pill conclu">En ligne</span>`;
-  return `<span class="dim">Hors ligne</span>`;
+  return `<span class="pill hors-ligne">Hors ligne</span>`;
 }
 
 /* Avatar d'un membre : sa photo si elle est visible, sinon ses initiales. */
@@ -7492,6 +7493,8 @@ addEventListener("hashchange", () => { if (!$("#app").classList.contains("hidden
 /* Fichier de contacts (.vcf) : une fois importé dans le téléphone, le nom
    de l'entreprise s'affiche quand un prospect appelle. */
 function exporterContacts(){
+  /* Réservé à l'administrateur : un commercial ne repart pas avec le fichier prospects. */
+  if (!isAdmin()) return;
   const v = x => String(x || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
   const liste = state.fiches.filter(f => plein(f.telephone) && f.statut !== "perdu" && (isAdmin() || !ETAPES[etapeIdx(f.etape)]?.admin));
   if (!liste.length) return toast("Aucune fiche avec un numéro.", "err");
@@ -7694,7 +7697,7 @@ function viewPipeline(){
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
-    ${btnIhb("pContacts", "Contacts téléphone", "ihb-ghost")}${isAdmin() ? btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
+    ${isAdmin() ? btnIhb("pContacts", "Contacts téléphone", "ihb-ghost") + btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
   </div>
   <div class="pl-filtres">
     <div class="search">
@@ -7727,7 +7730,7 @@ function wirePipeline(){
   $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
   if ($("#pNew")) $("#pNew").onclick = nouvelleFiche;
   if ($("#pImport")) $("#pImport").onclick = ouvrirImport;
-  $("#pContacts").onclick = exporterContacts;
+  if ($("#pContacts")) $("#pContacts").onclick = exporterContacts;
 
   document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
     const k = b.dataset.toggle;
@@ -12451,7 +12454,7 @@ function exempleEnLigne(id, maintenant = Date.now()){
   return false;
 }
 const presenceExempleHTML = id => exempleEnLigne(id)
-  ? `<span class="pill conclu">En ligne</span>` : `<span class="dim">Hors ligne</span>`;
+  ? `<span class="pill conclu">En ligne</span>` : `<span class="pill hors-ligne">Hors ligne</span>`;
 /* La page Équipe ouverte suit les changements sans rechargement. */
 setInterval(() => document.querySelectorAll("[data-presence-ex]").forEach(td =>
   td.innerHTML = presenceExempleHTML(td.dataset.presenceEx)), 60e3);
@@ -12498,7 +12501,7 @@ function viewEquipe(){
     <div class="card-head"><h3>Équipe & commissions</h3></div>
     <div class="tbl-wrap"><table>
       <thead><tr>
-        <th>Membre</th><th class="opt-md">Rôle</th><th class="opt-sm">Présence</th>
+        <th>Membre</th><th class="opt-md">Rôle</th><th>Présence</th>
         <th>Ventes</th><th>Commission</th><th class="opt-lg">Compte</th><th></th>
       </tr></thead>
       <tbody>${lignes.map(r => {
@@ -12507,7 +12510,7 @@ function viewEquipe(){
         <tr>
           <td><div class="cell-name">${memberAvatar(t,"sm")}<div><b>${esc(t.full_name)}</b></div></div></td>
           <td class="opt-md"><span class="dim">${esc(t.titre)}</span></td>
-          <td class="opt-sm" data-presence-ex="${esc(t.id)}">${presenceExempleHTML(t.id)}</td>
+          <td data-presence-ex="${esc(t.id)}">${presenceExempleHTML(t.id)}</td>
           <td class="num">0</td>
           <td class="num"><b style="color:var(--accent)">${eur(r.com)}</b></td>
           <td class="opt-lg"><span class="dim">Actif</span></td>
@@ -12526,7 +12529,7 @@ function viewEquipe(){
               t.invisible && (isAdmin() || t.id === viewer().id)
                 ? `<small>Mode invisible</small>` : ""}</div></div></td>
           <td class="opt-md">${t.role === "admin" ? `<span class="tag">Administrateur</span>` : `<span class="dim">Commercial</span>`}</td>
-          <td class="opt-sm">${presenceHTML(t)}</td>
+          <td>${presenceHTML(t)}</td>
           <td class="num">${masque ? `<span class="dim">Masqué</span>` : r.n}</td>
           <td class="num">${masque ? `<span class="dim">—</span>` : `<b style="color:var(--accent)">${eur(r.com)}</b>${
             moi && t.hide_sales ? `<small class="row-note">Ventes et commission masquées pour l'équipe</small>` : ""}`}</td>
