@@ -5302,17 +5302,17 @@ function toast(text, kind="ok"){
   setTimeout(dismiss, 4500);
 }
 
-function modal({ title, body, footer, wide }){
+function modal({ title, body, footer, wide, bloquant }){
   viderAvantFermeture();
   ficheOuverteId = null;
   const root = $("#modalRoot");
-  root.innerHTML = `<div class="overlay" data-close>
+  root.innerHTML = `<div class="overlay" ${bloquant ? "" : "data-close"}>
     <div class="modal" ${wide?'style="max-width:680px"':""} role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="modal-head">
         <h3>${esc(title)}</h3>
-        <button class="icon-btn" data-close aria-label="Fermer">
+        ${bloquant ? "" : `<button class="icon-btn" data-close aria-label="Fermer">
           <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
+        </button>`}
       </div>
       <div class="modal-body">${body}</div>
       ${footer ? `<div class="modal-foot">${footer}</div>` : ""}
@@ -5326,7 +5326,7 @@ function modal({ title, body, footer, wide }){
       el.addEventListener("click", e => { e.stopPropagation(); closeModal(); });
     }
   });
-  document.addEventListener("keydown", escClose);
+  if (!bloquant) document.addEventListener("keydown", escClose);
   const first = root.querySelector("input,select,textarea");
   if (first) first.focus();
   return root.querySelector(".modal");
@@ -13896,6 +13896,7 @@ async function noterMindset(index, extra = {}){
 function maybeOnboarding(){
   const me = state.me;
   if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
+  if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
   if (!me.onboarded_at){ onbStep = 0; onboardingModal(); return; }
 
   const dernier = me.mindset_at ? new Date(me.mindset_at).getTime() : 0;
@@ -13904,6 +13905,64 @@ function maybeOnboarding(){
   if (!autres.length) return;
   const i = autres[Math.floor(Math.random() * autres.length)];
   mindsetDuJour(i);
+}
+
+/* Avant tout le reste : nom et photo obligatoires. La fenêtre ne se ferme
+   qu'une fois les deux enregistrés ; l'équipe reconnaît ainsi chacun
+   sur les prospects et dans la messagerie. */
+function profilObligatoire(){
+  const me = state.me;
+  let photo = imageSure(me.avatar_url) || "";
+  const m = modal({
+    title:"Bienvenue chez Norya", bloquant:true,
+    body:`<p style="margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.55">
+        Avant de commencer, indique ton nom et ajoute une photo de toi.
+        Elle s'affichera sur les prospects que tu travailles.</p>
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+        <div class="avatar xl" id="poAv" style="flex:none;background-size:cover;background-position:center"></div>
+        <div><button type="button" class="ihb ihb-ghost" id="poPick"><span class="ihb-label">Ajouter une photo</span><span class="ihb-fly"><span>Ajouter une photo</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <input type="file" id="poFile" accept="image/*" hidden></div>
+      </div>
+      <div class="field"><label for="poNom">Prénom et nom</label>
+        <input class="input" id="poNom" autocomplete="name" maxlength="80" value="${esc(me.full_name || "")}" placeholder="Ex. Julie Martin"></div>
+      <div id="poErr" style="color:#ef4444;font-size:13px;margin-top:10px;min-height:18px"></div>`,
+    footer:btnIhb("poGo", "Continuer")
+  });
+  const av = m.querySelector("#poAv"), nom = m.querySelector("#poNom"), err = m.querySelector("#poErr");
+  const peindre = () => {
+    av.classList.toggle("photo", !!photo);
+    av.style.backgroundImage = photo ? `url('${photo}')` : "";
+    av.textContent = photo ? "" : initials(nom.value.trim() || "?");
+    btnLabel(m.querySelector("#poPick"), photo ? "Changer la photo" : "Ajouter une photo");
+  };
+  peindre();
+  nom.oninput = peindre;
+  m.querySelector("#poPick").onclick = () => m.querySelector("#poFile").click();
+  m.querySelector("#poFile").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (!f.type.startsWith("image/")){ err.textContent = "Choisis un fichier image."; return; }
+    try { photo = imageSure(await resizeImage(f, 256)); err.textContent = ""; peindre(); }
+    catch { err.textContent = "Cette image n'a pas pu être lue, essaie une autre."; }
+  };
+  const go = m.querySelector("#poGo");
+  go.onclick = async () => {
+    const n = nom.value.trim().replace(/\s+/g, " ");
+    if (n.length < 3 || !/\s/.test(n)){ err.textContent = "Indique ton prénom et ton nom."; nom.focus(); return; }
+    if (!photo){ err.textContent = "Ajoute une photo de toi pour continuer."; return; }
+    go.disabled = true;
+    try {
+      const patch = { full_name:n, avatar_url:photo };
+      await store.updateProfile(me.id, patch);
+      Object.assign(me, patch);
+      const moi = state.team.find(t => t.id === me.id);
+      if (moi) Object.assign(moi, patch);
+      const garde = sessionStorage.getItem("novaDemoProfile");
+      if (garde) sessionStorage.setItem("novaDemoProfile", JSON.stringify({ ...JSON.parse(garde), ...patch }));
+      closeModal(); paintMe(); render();
+      maybeOnboarding();
+    } catch (e2) { err.textContent = "Échec : " + e2.message; go.disabled = false; }
+  };
 }
 
 function mindsetDuJour(i){
