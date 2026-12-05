@@ -2494,6 +2494,8 @@ img,svg,video{max-width:100%}
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .fm-tel{display:flex;align-items:center;gap:8px}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
+.pl-averif .pl-head{cursor:default}
+.pl-verif-txt{margin-left:auto;margin-right:8px;font-size:12.5px;color:var(--muted)}
 .ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
 .ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
 .ct-texte p{margin:0 0 6px;color:var(--text-2)}
@@ -4258,6 +4260,10 @@ const store = {
     const { data, error } = await sb.from("contrats_commerciaux").select("id")
       .eq("profile_id", id).eq("version", version).maybeSingle();
     if (error) throw error; return data;
+  },
+  async nbAVerifier(){
+    const { data, error } = await sb.rpc("nb_a_verifier");
+    if (error) throw error; return Number(data) || 0;
   },
   async signerContrat(row){
     const { error } = await sb.from("contrats_commerciaux").insert(row);
@@ -7070,7 +7076,12 @@ async function refresh(){
   try { state.reactions = await store.reactions(); } catch { state.reactions = []; }
   try { state.fiches = await store.fiches(); } catch { state.fiches = []; }
   /* « À vérifier » est le tri de l'administrateur : un commercial ne le voit pas. */
-  if (!realAdmin()) state.fiches = state.fiches.filter(f => f.etape !== "a_verifier");
+  if (!realAdmin()){
+    const locales = state.fiches.filter(f => f.etape === "a_verifier" && f.statut === "actif").length;
+    state.fiches = state.fiches.filter(f => f.etape !== "a_verifier");
+    /* Il en voit seulement le nombre, pour savoir ce qui arrive. */
+    try { state.nbAVerifier = DEMO ? locales : await store.nbAVerifier(); } catch { state.nbAVerifier = 0; }
+  }
   try { state.ficheEvents = await store.ficheEvents(); } catch { state.ficheEvents = []; }
   /* Hypothèses du calculateur VAQ : celles de l'administrateur, pour tout le monde. */
   try {
@@ -7765,6 +7776,14 @@ function viewPipeline(){
       <div class="pl-list">${liste.length ? liste.map(lignePipeline).join("") : `<div class="kb-vide">Aucune fiche</div>`}</div>
     </section>`;
   })()).join("");
+  /* Un commercial ne voit pas les fiches « À vérifier », seulement combien arrivent. */
+  const nbV = state.nbAVerifier ?? state.fiches.filter(f => f.etape === "a_verifier" && f.statut === "actif").length;
+  const verif = isAdmin() ? "" : `
+    <section class="pl-etape ferme pl-averif" aria-label="À vérifier">
+      <div class="pl-head"><span class="kb-n">0</span><b>À vérifier</b>
+        <span class="pl-verif-txt">${nbV} prospect${nbV > 1 ? "s" : ""} en cours de vérification</span>
+        <span class="kb-count">${nbV}</span></div>
+    </section>`;
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
@@ -7786,7 +7805,7 @@ function viewPipeline(){
       ${state.team.map(t => `<option value="${t.id}" ${fil.resp === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}
     </select>
   </div>
-  <div class="pl">${etapes}</div>`;
+  <div class="pl">${verif}${etapes}</div>`;
 }
 
 function wirePipeline(){
@@ -12381,32 +12400,62 @@ const CONTRATS = {
       ["Objet", [
         "Norya confie au Partenaire, qui l'accepte, la mission de présenter ses offres d'accompagnement digital aux entreprises du bâtiment et artisans, et de les accompagner jusqu'à l'acceptation du devis Norya.",
         "Le Partenaire agit en apporteur d'affaires. Il ne s'engage pas au nom de Norya autrement qu'en transmettant le devis officiel généré par l'outil Norya, aux prix et conditions qui y figurent."]],
-      ["Indépendance", [
-        "Le Partenaire exerce en travailleur indépendant, immatriculé sous le numéro SIRET indiqué ci-dessus. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination avec Norya.",
-        "Le contrat n'est pas exclusif. Le Partenaire s'acquitte seul de ses obligations sociales, fiscales et d'assurance."]],
-      ["Outils fournis", [
-        "Norya met à disposition du Partenaire, sans frais : un accès personnel au CRM, des prospects vérifiés, les scripts, l'audit et le devis générés automatiquement. Ces outils restent la propriété de Norya."]],
+      ["Statut et indépendance", [
+        "Le Partenaire exerce en travailleur indépendant, immatriculé sous le numéro SIRET indiqué ci-dessus. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination avec Norya. Il se présente aux prospects comme partenaire commercial de Norya, et non comme salarié.",
+        "Le contrat n'est pas exclusif. Le Partenaire s'acquitte seul de ses cotisations sociales, de ses impôts et de ses assurances.",
+        "Conformément à l'article L8222-1 du Code du travail, le Partenaire remet à Norya, à la signature, un justificatif d'immatriculation (avis de situation SIRENE ou extrait Kbis), puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année."]],
+      ["Durée et démarrage", [
+        "Le contrat prend effet à sa signature, pour une durée indéterminée.",
+        "Pendant le premier mois, chaque partie peut y mettre fin sans préavis, par simple e-mail."]],
+      ["Outils et prospects fournis", [
+        "Norya met à disposition du Partenaire, sans frais : un accès personnel au CRM, des prospects vérifiés, les scripts, l'audit et le devis générés automatiquement.",
+        "Une fiche sans action du Partenaire pendant 14 jours peut être confiée à un autre membre de l'équipe. Ces outils et ces fiches restent la propriété de Norya."]],
       ["Engagements du Partenaire", [
-        "Présenter les offres avec honnêteté, sans promettre de résultat que Norya ne garantit pas.",
-        "Appliquer les prix et conditions de Norya, sans remise qui n'a pas été validée par écrit.",
+        "Présenter les offres avec honnêteté, sans promettre de résultat que Norya ne garantit pas, et sans dénigrer un concurrent.",
+        "Appliquer les prix et conditions de Norya, sans remise ni avantage qui n'a pas été validé par écrit.",
         "N'encaisser aucune somme : tout paiement du client se fait par virement, directement sur le compte de Norya.",
-        "Tenir à jour les fiches prospects dans le CRM et rester courtois et professionnel avec chaque prospect."]],
+        "Tenir à jour les fiches dans le CRM (appels, rendez-vous, notes) le jour même.",
+        "Respecter les prospects : appels à des heures raisonnables, courtoisie, arrêt immédiat des relances à la demande du prospect."]],
+      ["Engagements de Norya", [
+        "Fournir les outils et des prospects vérifiés, réaliser les prestations vendues aux clients, et informer le Partenaire de tout changement de prix ou d'offre avant qu'il ne s'applique.",
+        "Tenir dans le CRM le suivi des ventes du Partenaire et lui verser ses commissions dans les délais prévus."]],
       ["Rémunération", [
         "Pour chaque client dont le devis est accepté et le paiement encaissé par Norya, le Partenaire perçoit une commission forfaitaire selon son rôle sur la vente : Setter (prise de rendez-vous) 250 €, Closer (conclusion de la vente) 350 €, Set + Close (les deux) 750 €.",
-        "La commission est versée par virement dans les 15 jours suivant l'encaissement, sur facture du Partenaire. Les montants s'entendent hors TVA ; le Partenaire facture selon son régime fiscal.",
-        "Aucune commission n'est due tant que le client n'a pas payé, ni si le client est remboursé."]],
-      ["Données et confidentialité", [
-        "Les données des prospects et des clients appartiennent à Norya. Le Partenaire les utilise uniquement pour sa mission, ne les copie ni ne les extrait, et respecte le RGPD.",
-        "Il garde confidentiels les prix internes, les méthodes, les prestataires et les documents de Norya, pendant le contrat et deux ans après. Ses identifiants sont personnels et ne se partagent pas."]],
+        "Le rôle de chacun est établi par le journal du CRM (qui a obtenu le rendez-vous, qui a conclu). Si plusieurs membres de l'équipe sont intervenus et ne s'accordent pas, Norya tranche sur la base de ce journal.",
+        "Aucune commission n'est due tant que le client n'a pas payé. Si le client est remboursé dans les 30 jours suivant son paiement, la commission correspondante est déduite des commissions suivantes.",
+        "La commission est la seule rémunération du Partenaire : pas de fixe, pas de minimum garanti, pas d'avance."]],
+      ["Facturation et paiement", [
+        "Le Partenaire adresse à Norya une facture par mois, reprenant les ventes encaissées du mois et comportant les mentions légales obligatoires. Les montants s'entendent hors TVA : le Partenaire facture selon son régime fiscal (par exemple « TVA non applicable, article 293 B du CGI » en micro-entreprise).",
+        "Norya règle par virement dans les 15 jours suivant la réception de la facture."]],
+      ["Frais", [
+        "Les frais du Partenaire (téléphone, internet, déplacements, matériel) restent à sa charge, sauf accord écrit préalable de Norya."]],
+      ["Données personnelles", [
+        "Les données des prospects et des clients appartiennent à Norya, responsable de leur traitement. Le Partenaire les utilise uniquement pour sa mission et selon les instructions de Norya, dans le respect du RGPD.",
+        "Il ne les copie, ne les exporte ni ne les transmet à quiconque. Il signale à Norya toute perte ou fuite de données dans les 48 heures, et supprime toute donnée qu'il détiendrait à la fin du contrat."]],
+      ["Confidentialité", [
+        "Le Partenaire garde confidentiels les prix internes, les marges, les méthodes, les prestataires, les scripts et les documents de Norya, pendant le contrat et deux ans après sa fin.",
+        "Ses identifiants sont personnels : il ne les partage pas et ne laisse personne utiliser son accès."]],
+      ["Marque et supports", [
+        "Le nom, le logo, les scripts et les documents de Norya restent sa propriété. Le Partenaire les utilise uniquement pour sa mission.",
+        "Il ne crée ni page, ni annonce, ni compte au nom de Norya sans son accord écrit."]],
       ["Non-détournement", [
-        "Pendant le contrat et douze mois après sa fin, le Partenaire s'interdit de proposer, directement ou par un tiers, des prestations concurrentes de celles de Norya aux prospects et clients qu'il a connus par Norya."]],
-      ["Durée et fin du contrat", [
-        "Le contrat prend effet à sa signature, pour une durée indéterminée. Chaque partie peut y mettre fin à tout moment par e-mail, avec un préavis de 7 jours, ou sans préavis en cas de manquement grave de l'autre partie.",
-        "Les commissions sur les ventes encaissées avant la fin restent dues. L'accès au CRM est fermé à la fin du contrat."]],
-      ["Droit applicable", [
-        "Le contrat est soumis au droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable ; à défaut, le litige est porté devant les tribunaux compétents du siège de Norya."]],
-      ["Signature électronique", [
-        "Le Partenaire signe depuis son espace personnel sécurisé. Sa signature, avec la date et l'heure enregistrées par le serveur, vaut consentement au sens des articles 1366 et 1367 du Code civil."]]
+        "Pendant le contrat et douze mois après sa fin, le Partenaire s'interdit de proposer, directement ou par un tiers, des prestations concurrentes de celles de Norya aux prospects et clients qu'il a connus par Norya, et de détourner un client vers un autre prestataire."]],
+      ["Responsabilité", [
+        "Chaque partie répond de ses propres fautes. Le Partenaire est seul responsable des engagements qu'il prendrait en dehors du cadre de ce contrat, et en garantit Norya."]],
+      ["Fin du contrat", [
+        "Après le premier mois, chaque partie peut mettre fin au contrat à tout moment par e-mail, avec un préavis de 7 jours.",
+        "Le contrat peut prendre fin sans préavis en cas de manquement grave, notamment : encaissement d'une somme par le Partenaire, fausses déclarations, extraction ou transmission de données, dénigrement de Norya, ou non-respect répété des prix.",
+        "À la fin du contrat, l'accès au CRM est fermé. Les commissions sur les ventes encaissées avant la fin restent dues et sont payées selon l'article 8."]],
+      ["Caractère personnel", [
+        "Le contrat est conclu en considération de la personne du Partenaire. Il ne peut être cédé, ni confié en tout ou partie à un tiers, sans l'accord écrit de Norya."]],
+      ["Modification du contrat", [
+        "Norya peut proposer une nouvelle version du contrat. Elle est présentée au Partenaire dans son espace et ne s'applique qu'après sa signature. S'il refuse, chacun peut mettre fin au contrat selon l'article 15."]],
+      ["Droit applicable et litiges", [
+        "Le contrat est soumis au droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable pendant 30 jours ; à défaut, le litige est porté devant les tribunaux compétents du siège de Norya.",
+        "Si une clause est jugée non valable, les autres restent applicables."]],
+      ["Signature électronique et preuve", [
+        "Le Partenaire signe depuis son espace personnel sécurisé. Sa signature, avec la date et l'heure enregistrées par le serveur, vaut consentement au sens des articles 1366 et 1367 du Code civil.",
+        "Les échanges par e-mail et le journal du CRM font foi entre les parties."]]
     ]
   }
 };
@@ -12439,7 +12488,7 @@ const contratArticlesHTML = v => (CONTRATS[v] || CONTRATS[CONTRAT_VERSION]).arti
 const siretLisible = s => String(s || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
 
 /* Le document imprimable, reconstruit depuis une ligne de contrats_commerciaux. */
-function documentContratHTML(c, em, sigNorya = ""){
+function documentContratHTML(c, em, sigNorya = "", nomNorya = ""){
   const v = CONTRATS[c.version] || CONTRATS[CONTRAT_VERSION];
   const quand = new Date(c.signe_le || Date.now());
   const date = quand.toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
@@ -12455,8 +12504,9 @@ h1{margin:6mm 0 1mm;font-size:17pt;text-align:center}
 .parties div{padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e5e7eb;font-size:9.6pt}
 .parties small{display:block;font-size:7.8pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;margin-bottom:4px}
 .parties b{font-size:10.5pt}
-h3{margin:4mm 0 1mm;font-size:10.5pt;color:#2563eb;break-after:avoid}
-p{margin:0 0 2mm;text-align:justify}
+body{font-size:9.8pt;line-height:1.45}
+h3{margin:3mm 0 .8mm;font-size:10pt;color:#2563eb;break-after:avoid}
+p{margin:0 0 1.4mm;text-align:justify}
 .sign{margin-top:6mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
 .sign div{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;min-height:30mm;font-size:9pt;color:#4b5563}
 .sign img{display:block;height:16mm;max-width:100%;object-fit:contain;object-position:left;margin:4px 0}
@@ -12472,17 +12522,19 @@ ${docBarre}
 </div>
 ${contratArticlesHTML(c.version)}
 <div class="sign">
-  <div>Pour Norya<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}</div>
+  <div>Pour Norya${plein(nomNorya) ? ", " + esc(nomNorya) : ""}<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}Le ${date}</div>
   <div>Le Partenaire, ${esc(c.nom)}<br>${imageSure(c.signature) ? `<img src="${imageSure(c.signature)}" alt="">` : ""}Signé électroniquement le ${date} à ${heure}</div>
 </div>
 </div></body></html>`;
 }
 
 /* Signature du dirigeant de Norya, ajoutée sur chaque contrat. */
-const signatureNorya = () => (state.team.find(t => t.role === "admin" && imageSure(t.signature)) || {}).signature || "";
+const signataireNorya = () => state.team.find(t => t.role === "admin" && imageSure(t.signature))
+  || state.team.find(t => t.role === "admin") || {};
 
 async function ouvrirContrat(c){
-  ouvrirDocument(documentContratHTML(c, await lireEmetteur(), signatureNorya()), "Contrat " + c.nom);
+  const s = signataireNorya();
+  ouvrirDocument(documentContratHTML(c, await lireEmetteur(), s.signature || "", s.full_name || ""), "Contrat " + c.nom);
 }
 
 /* À la première connexion d'un commercial, après son nom et sa photo :
