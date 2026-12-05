@@ -8510,6 +8510,13 @@ function etapesAtteintes(){
    perd le plus (sur au moins 3 arrivées) est mise en avant. */
 function entonnoirHTML(){
   const max = etapeMaxParFiche();
+  /* Une fiche perdue avant la prise de contact (à vérifier, prospect) compte
+     comme perdue à la Prise de contact : c'est là que le prospect a été
+     écarté. Elle passe donc l'étape Prospect et s'arrête à la Prise de contact. */
+  const iContact = etapeIdx("contact");
+  const perdueAvant = f => f.statut === "perdu" && (max.get(f.id) ?? -1) < iContact;
+  state.fiches.forEach(f => { if (perdueAvant(f)) max.set(f.id, iContact); });
+  const etapeDe = f => f.statut === "perdu" && etapeIdx(f.etape) < iContact ? iContact : etapeIdx(f.etape);
   /* Un commercial voit l'entonnoir jusqu'au paiement ; la livraison est à l'admin. */
   /* « À vérifier » est un tri avant la prospection, pas une étape où l'on perd :
      l'entonnoir commence à Prospect. */
@@ -8517,7 +8524,7 @@ function entonnoirHTML(){
     const i = etapeIdx(e.key);
     const arrivees = state.fiches.filter(f => (max.get(f.id) ?? -1) >= i);
     const passees = arrivees.filter(f => max.get(f.id) > i).length;
-    const ici = arrivees.filter(f => etapeIdx(f.etape) === i && max.get(f.id) === i);
+    const ici = arrivees.filter(f => etapeDe(f) === i && max.get(f.id) === i);
     const perdues = ici.filter(f => f.statut === "perdu").length;
     const enCours = ici.length - perdues;
     const n = arrivees.length;
