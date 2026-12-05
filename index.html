@@ -12596,8 +12596,7 @@ const MISSIONS = {
 };
 function conditionsHTML(c){
   const mi = MISSIONS[c.mission] || MISSIONS.both;
-  const taux = Number(c.commission_taux ?? COMMERCIAL_RATE);
-  const exemples = PALIERS.map(p => eur(Math.round(p * taux / 100))).join(", ");
+  const part = (PARTS_ROLE[c.mission] || PARTS_ROLE.both).part;
   const lignes = [
     ["Intitulé de la mission", `Apporteur d'affaires indépendant, rôle ${mi.label}`],
     ["Description", mi.texte],
@@ -12605,7 +12604,8 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission de ${taux} % du prix du site vendu, soit ${exemples} selon la formule (${PALIERS.map(p => p + " €").join(", ")}). L'abonnement mensuel reste à Norya. Aucun fixe.`],
+    ["Rémunération", `Commission forfaitaire de ${part} € par client dont le paiement est encaissé par Norya. Aucun fixe.`],
+    ["Barème de l'équipe", `${Object.values(PARTS_ROLE).map(x => `${x.label} ${x.part} €`).join(", ")} par client`],
     ["Versement", "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
@@ -15006,7 +15006,7 @@ function userForm(id){
           </select></div>
         <div class="field"><label for="u_mission">Mission (contrat)</label>
           <select class="select" id="u_mission">${Object.entries(MISSIONS).map(([k, x]) =>
-            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
+            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${PARTS_ROLE[k].part} € par client</option>`).join("")}</select></div>
         <div class="field"><label for="u_debut">Date de début (contrat)</label>
           <input class="input" type="date" id="u_debut" value="${esc(u.date_debut || "")}"></div>
       </div>
