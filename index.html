@@ -2487,6 +2487,10 @@ img,svg,video{max-width:100%}
 /* Boutons qui ouvrent l'estimation et les détails. */
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .fm-tel{display:flex;align-items:center;gap:8px}
+.sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
+.sig-apercu{display:flex;align-items:center;justify-content:center;height:96px;margin-bottom:14px;border-radius:var(--r-sm);background:#fff;border:1px solid var(--line)}
+.sig-apercu img{max-height:80px;max-width:90%}
+.sig-apercu span{color:#6b7280;font-size:13px}
 .fm-tel .input{flex:1;min-width:0}
 .fm-appeler{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#16a34a;color:#fff;font-size:13px;font-weight:600;text-decoration:none}
 .fm-appeler svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -11987,7 +11991,7 @@ const dureeProgramme = sel => sel.includes("suivi") ? DUREE_OFFRE : "2 semaines 
 const DELAIS_AUTO = ["", "1 mois", "2 semaines de réalisation, puis 3 semaines d'accompagnement", "2 semaines de réalisation"];
 const delaiAuto = sel => sel.includes("suivi") ? DELAIS_AUTO[2] : DELAIS_AUTO[3];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
-const EMETTEUR_DEF = { nom:"Norya", adresse:"", siret:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
+const EMETTEUR_DEF = { nom:"Norya", forme:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
 const ibanLisible = i => String(i || "").replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
 /* Coordonnées de Norya : les mêmes sur tous les devis, réglées par
    l'administrateur (table parametres, clé « entreprise »). */
@@ -12069,6 +12073,7 @@ async function ouvrirDevis(id){
         ${champ("Date", 'data-dv="date"', dv.date, "date")}
         <div class="field"><label>Validité</label><select class="select" data-dv="validite">${[15, 30, 60].map(j => `<option value="${j}" ${+dv.validite === j ? "selected" : ""}>${j} jours</option>`).join("")}</select></div>
         ${champ("Délai de réalisation", 'data-dv="delai"', dv.delai)}
+        ${champ("Début de la prestation", 'data-dv="debut"', dv.debut ?? "À réception du devis signé et de l'acompte")}
       </div></details>
 
       <details class="au-cat" open style="--cc:#16a34a"><summary><span class="au-pastille"></span>Prestations</summary><div class="dv-in">
@@ -12105,7 +12110,10 @@ async function ouvrirDevis(id){
 
       ${realAdmin() ? `<details class="au-cat" style="--cc:#64748b"><summary><span class="au-pastille"></span>Coordonnées de Norya <small>communes à tous les devis</small></summary><div class="dv-in fm-grid">
         ${champ("Nom", 'data-em="nom"', em.nom)}
+        ${champ("Forme juridique", 'data-em="forme"', em.forme, "text", 'placeholder="EI, SASU, SARL…"')}
         ${champ("SIRET", 'data-em="siret"', em.siret)}
+        ${champ("RCS ou RM", 'data-em="rcs"', em.rcs, "text", 'placeholder="Si immatriculé, ex : RCS Brest 123 456 789"')}
+        ${champ("N° TVA intracommunautaire", 'data-em="tva_intra"', em.tva_intra, "text", 'placeholder="Seulement si assujetti à la TVA"')}
         ${champ("Adresse", 'data-em="adresse"', em.adresse)}
         ${champ("Téléphone", 'data-em="tel"', em.tel, "tel")}
         ${champ("Email", 'data-em="email"', em.email, "email")}
@@ -12131,7 +12139,7 @@ async function ouvrirDevis(id){
   const lire = () => {
     m.querySelectorAll("[data-cl]").forEach(el => dv.client[el.dataset.cl] = el.value.trim());
     const val = k => m.querySelector(`[data-dv="${k}"]`);
-    ["numero", "date", "delai", "notes"].forEach(k => dv[k] = val(k).value.trim());
+    ["numero", "date", "delai", "debut", "notes"].forEach(k => dv[k] = val(k).value.trim());
     dv.validite = +val("validite").value;
     dv.piliers = val("piliers").checked;
     dv.piliersSel = PILIERS.map(p => p.k).filter(k => m.querySelector(`[data-pil="${k}"]`).checked);
@@ -12240,16 +12248,50 @@ async function ouvrirDevis(id){
     if (!plein(dv.client.entreprise)) return toast("Indique le nom de l'entreprise cliente.", "err");
     /* Libellé du virement : NoryaLead et le commercial qui a fait le devis,
        pour savoir sur le relevé bancaire à qui revient la vente. */
-    if (!plein(dv.reference)){
-      const auteur = viewer();
-      dv.reference = ("NoryaLead " + (auteur?.full_name || auteur?.email || "")).trim();
-    }
-    ouvrirDocument(documentDevisHTML(dv, em), `Devis ${dv.numero} ${dv.client.entreprise}`);
+    const auteur = viewer();
+    if (!plein(dv.reference)) dv.reference = ("NoryaLead " + (auteur?.full_name || auteur?.email || "")).trim();
+    /* Le devis est signé par le commercial qui l'a fait, une fois pour toutes. */
+    if (!dv.auteur_id){ dv.auteur_id = auteur?.id || null; dv.auteur_nom = auteur?.full_name || auteur?.email || ""; }
+    const signataire = state.team.find(t => t.id === dv.auteur_id) || (state.me?.id === dv.auteur_id ? state.me : null);
+    if (!signataire?.signature) toast("Astuce : dessine ta signature dans Réglages, elle s'ajoutera aux devis.");
+    ouvrirDocument(documentDevisHTML(dv, em, signataire?.signature || ""), `Devis ${dv.numero} ${dv.client.entreprise}`);
     sauver();
   };
 }
 
-function documentDevisHTML(dv, em){
+/* Signature dessinée au doigt ou à la souris, gardée sur le profil. */
+function dessinerSignature(){
+  const m = modal({ title:"Ma signature",
+    body:`<p class="au-intro">Signez dans le cadre, au doigt ou à la souris.</p>
+      <canvas id="sigZone" class="sig-zone" width="1200" height="400"></canvas>`,
+    footer:`${btnIhb("sigEffacer", "Effacer", "ihb-ghost")}${btnIhb("sigOk", "Enregistrer")}` });
+  const cv = m.querySelector("#sigZone"), cx = cv.getContext("2d");
+  cx.lineWidth = 5; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0f172a";
+  let trace = false, vide = true, der = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); trace = true; der = pt(e); cx.beginPath(); cx.arc(der[0], der[1], 2.5, 0, 7); cx.fillStyle = "#0f172a"; cx.fill(); vide = false; };
+  cv.onpointermove = e => {
+    if (!trace) return;
+    const p = pt(e);
+    cx.beginPath(); cx.moveTo(der[0], der[1]);
+    cx.quadraticCurveTo(der[0], der[1], (der[0] + p[0]) / 2, (der[1] + p[1]) / 2); cx.lineTo(p[0], p[1]); cx.stroke();
+    der = p;
+  };
+  cv.onpointerup = cv.onpointercancel = () => { trace = false; };
+  $("#sigEffacer").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); vide = true; };
+  $("#sigOk").onclick = async () => {
+    if (vide) return toast("Dessinez votre signature avant d'enregistrer.", "err");
+    const url = cv.toDataURL("image/png");
+    try {
+      await store.updateProfile(state.me.id, { signature:url });
+      state.me.signature = url;
+      const moi = state.team.find(t => t.id === state.me.id); if (moi) moi.signature = url;
+      closeModal(); render(); toast("Signature enregistrée. Elle sera sur vos prochains devis.");
+    } catch (err){ toast("Signature non enregistrée : " + err.message, "err"); }
+  };
+}
+
+function documentDevisHTML(dv, em, signature = ""){
   const c = devisCalcul(dv), cl = dv.client;
   const moyens = { virement:"virement", carte:"carte bancaire", cheque:"chèque" };
   const ligneAdr = (...x) => x.filter(plein).map(esc).join("<br>");
@@ -12262,7 +12304,7 @@ function documentDevisHTML(dv, em){
 .titre{text-align:right}
 .titre h1{margin:0;font-size:24pt;letter-spacing:.04em;color:#2563eb}
 .titre p{margin:2px 0 0;color:#4b5563;font-size:9.5pt}
-.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6mm 0 5mm}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:5mm 0 4mm}
 .parties div{padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e5e7eb;font-size:9.8pt}
 .parties div.cl{background:#eff6ff;border-color:#bfdbfe}
 .parties small{display:block;font-size:7.8pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;margin-bottom:4px}
@@ -12277,19 +12319,21 @@ tr.sous td{padding:3px 10px 3px 26px;border-bottom:0;font-size:9pt;color:#4b5563
 tr.sous td.n{padding-left:10px;color:#6b7280}
 tr.sous + tr:not(.sous) td{border-top:1px solid #eef0f3}
 .bas{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:6mm;break-inside:avoid}
-.cond{font-size:9.3pt;color:#374151}
+.cond{font-size:8.9pt;line-height:1.4;color:#374151}
 .cond h3,.sign h3{margin:0 0 4px;font-size:9pt;text-transform:uppercase;letter-spacing:.1em;color:#6b7280}
 .cond ul{margin:0 0 8px;padding-left:16px}
 .tot div{display:flex;justify-content:space-between;padding:5px 12px;font-size:10pt}
 .tot .grand{margin:4px 0;padding:10px 12px;border-radius:10px;background:#2563eb;color:#fff;font-size:12pt;font-weight:800}
 .tot .min{color:#4b5563}
-.rib{margin-top:4mm;display:flex;align-items:center;gap:18px;padding:12px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;break-inside:avoid;font-size:9.6pt}
+.rib{margin-top:3mm;display:flex;align-items:center;gap:18px;padding:12px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;break-inside:avoid;font-size:9.6pt}
 .rib h3{margin:0;font-size:9pt;text-transform:uppercase;letter-spacing:.1em;color:#2563eb;white-space:nowrap}
 .rib b{font-size:11.5pt;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .rib span{color:#4b5563}
-.sign{margin-top:4mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
-.sign div{border:1px dashed #cbd5e1;border-radius:12px;padding:10px 14px;height:26mm;font-size:9pt;color:#6b7280}
-.pied{margin-top:3mm;font-size:8pt;color:#9ca3af;text-align:center}
+.sign{margin-top:3mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
+.sign div{border:1px dashed #cbd5e1;border-radius:12px;padding:8px 14px;min-height:22mm;font-size:9pt;color:#6b7280}
+.sign img{display:block;height:12mm;max-width:100%;object-fit:contain;object-position:left;margin:2px 0}
+.sign .signe{border-style:solid;border-color:#bfdbfe;background:#f8fbff}
+.pied{margin-top:2mm;font-size:8pt;color:#9ca3af;text-align:center}
 </style></head><body>
 ${docBarre}
 <div class="doc">
@@ -12298,7 +12342,7 @@ ${docBarre}
   <div class="titre"><h1>DEVIS</h1><p>N° ${esc(dv.numero)}</p><p>Du ${dateLongue(dv.date)}</p><p>Valable jusqu'au ${dateLongue(ajouterJours(dv.date, dv.validite))}</p></div>
 </div>
 <div class="parties">
-  <div><small>Émetteur</small><b>${esc(em.nom || "Norya")}</b><br>${ligneAdr(em.adresse, em.tel, em.email, em.siret ? "SIRET " + em.siret : "")}</div>
+  <div><small>Émetteur</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b><br>${ligneAdr(em.adresse, em.tel, em.email, em.siret ? "SIRET " + em.siret : "", em.rcs, em.tva_intra ? "TVA " + em.tva_intra : "")}</div>
   <div class="cl"><small>Client</small><b>${esc(cl.entreprise)}</b><br>${ligneAdr(cl.contact, cl.adresse, cl.ville, cl.tel, cl.email)}</div>
 </div>
 <table>
@@ -12311,12 +12355,14 @@ ${docBarre}
   <div class="cond">
     <h3>Conditions</h3>
     <ul>
+      ${plein(dv.debut) ? `<li>Début de la prestation : ${esc(dv.debut.replace(/\.$/, ""))}.</li>` : ""}
       ${plein(dv.delai) ? `<li>Délai de réalisation : ${esc(dv.delai)}.</li>` : ""}
       ${c.acompte ? `<li>Acompte de ${dv.acompte} % à la signature, soit ${eur2(c.acompte)}.</li>` : ""}
       ${reste > 0 ? `<li>${c.acompte ? "Le solde" : "Le montant"} de ${eur2(reste)} ${c.ech > 1 ? `en ${c.ech} paiements de ${eur2(c.parEch)}, un par mois` : "à la fin du programme"}.</li>` : ""}
       ${dv.moyens.length ? `<li>Paiement par ${dv.moyens.map(k => moyens[k]).join(", ")}.</li>` : ""}
       ${dv.tva === "franchise" ? `<li>${DEVIS_TVA.franchise}.</li>` : ""}
-      <li>En cas de retard de paiement, indemnité forfaitaire de 40 € pour frais de recouvrement.</li>
+      <li>En cas de retard de paiement : pénalités au taux de trois fois l'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement.</li>
+      <li>Devis gratuit.</li>
     </ul>
     ${plein(dv.notes) ? `<h3>Conditions particulières</h3><p style="margin:0">${esc(dv.notes)}</p>` : ""}
   </div>
@@ -12333,10 +12379,12 @@ ${plein(em.iban) && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virem
   <span>IBAN : </span><b>${esc(ibanLisible(em.iban))}</b><br>
   <span>Libellé du virement : </span><b>${esc(dv.reference)}</b></div></div>` : ""}
 <div class="sign">
-  <div><b>${esc(em.nom || "Norya")}</b><br>Date et signature</div>
-  <div><b>Bon pour accord</b><br>Date, signature et cachet du client, précédés de la mention « Bon pour accord ».</div>
+  <div class="${signature ? "signe" : ""}"><b>${esc(em.nom || "Norya")}</b>${signature ? `<img src="${signature}" alt="Signature">` : "<br><br>"}
+    ${plein(dv.auteur_nom) ? `Signé par ${esc(dv.auteur_nom)}, ` : ""}le ${dateLongue(dv.date)}</div>
+  <div><b>Bon pour accord</b><br>Date, signature et cachet du client, précédés de la mention « Bon pour accord ».
+    Le devis peut aussi être accepté par e-mail, en répondant « Bon pour accord ».</div>
 </div>
-<p class="pied">${esc(em.nom || "Norya")}${em.siret ? " · SIRET " + esc(em.siret) : ""}${em.email ? " · " + esc(em.email) : ""}</p>
+<p class="pied">${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}${em.siret ? " · SIRET " + esc(em.siret) : ""}${em.email ? " · " + esc(em.email) : ""}</p>
 </div>
 ${docImpression}
 </body></html>`;
@@ -12867,7 +12915,16 @@ function viewReglages(){
       ${btnIhb("mdpGo", "Changer le mot de passe")}
     </div>
   </div>`;
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${motDePasse}${apparence}${guide}${donnees}`;
+  const maSignature = state.viewAs ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Ma signature</h3></div>
+    <div style="padding:18px">
+      <p style="margin:0 0 14px;color:var(--muted);font-size:12.5px">Elle s'ajoute automatiquement, avec la date, sur chaque devis que vous générez.</p>
+      <div class="sig-apercu">${me.signature ? `<img src="${me.signature}" alt="Votre signature">` : `<span>Aucune signature enregistrée</span>`}</div>
+      ${btnIhb("maSignature", me.signature ? "Refaire ma signature" : "Ma signature")}
+    </div>
+  </div>`;
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${maSignature}${motDePasse}${apparence}${guide}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -13420,6 +13477,7 @@ function wire(){
     majEtatReglages();
   }
 
+  if ($("#maSignature")) $("#maSignature").onclick = dessinerSignature;
   const sm = $("#saveMe"); if (sm) sm.onclick = async () => {
     const name  = $("#myName").value.trim();
     const email = $("#myEmail").value.trim();
