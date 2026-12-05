@@ -788,6 +788,21 @@ th.act-col,td.act-col{width:1%;white-space:nowrap;padding-right:14px}
   transform:scaleX(0);animation:lok-bar linear forwards}
 @keyframes lok-bar{to{transform:scaleX(1)}}
 @media (max-width:520px){.lok-card{padding:28px 20px 24px}}
+/* Annonce de mise à jour : couvre l'écran le temps d'enregistrer et de recharger. */
+.maj-voile{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;
+  background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  animation:lok-in .3s ease both}
+.maj-carte{width:100%;max-width:400px;padding:26px 28px 22px;border-radius:20px;text-align:center;
+  background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.9);animation:lok-card .5s cubic-bezier(.22,1,.36,1) both}
+.maj-ico{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:var(--accent-soft)}
+.maj-ico svg{width:26px;height:26px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+  animation:maj-tour 1.4s linear infinite}
+@keyframes maj-tour{to{transform:rotate(360deg)}}
+.maj-carte h3{margin:0;font-size:19px}
+.maj-carte p{margin:8px 0 0;font-size:13.5px;color:var(--text-2);line-height:1.45}
+.maj-etat{display:block;margin-top:14px;font-size:12.5px;color:var(--accent);font-weight:600}
+.maj-carte .lok-bar{margin-top:12px}
 @media (prefers-reduced-motion:reduce){
   .login-ok,.login-ok.out{animation-duration:.2s}
   .lok-paths path{animation:none;stroke-dasharray:none}
@@ -5241,6 +5256,7 @@ function toast(text, kind="ok"){
 
 function modal({ title, body, footer, wide }){
   viderAvantFermeture();
+  ficheOuverteId = null;
   const root = $("#modalRoot");
   root.innerHTML = `<div class="overlay" data-close>
     <div class="modal" ${wide?'style="max-width:680px"':""} role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -5271,8 +5287,9 @@ function escClose(e){ if (e.key === "Escape") closeModal(); }
 /* Fiche ouverte en édition : sa sauvegarde en attente part avant fermeture
    ou remplacement de la fenêtre, pour ne rien perdre de ce qui a été tapé. */
 let avantFermeture = null;
+let ficheOuverteId = null;   /* fiche affichée, pour y revenir après une mise à jour */
 function viderAvantFermeture(){ const fn = avantFermeture; avantFermeture = null; if (fn) fn(); }
-function closeModal(){ viderAvantFermeture(); $("#modalRoot").innerHTML = ""; document.removeEventListener("keydown", escClose); }
+function closeModal(){ viderAvantFermeture(); ficheOuverteId = null; $("#modalRoot").innerHTML = ""; document.removeEventListener("keydown", escClose); }
 
 async function confirmDialog(text){
   return new Promise(res => {
@@ -6767,7 +6784,7 @@ async function boot(){
   if (sessionStorage.getItem("noryaLoginOk")){
     sessionStorage.removeItem("noryaLoginOk");
     accueil = loginSuccessFx(null);
-  }
+  } else if (majEnAttente()) accueil = loginSuccessFx(null, true);
 
   try {
     state.me = await store.me(s.user.id);
@@ -6818,7 +6835,7 @@ async function boot(){
   render();
   retourStripe();
   ouvrirAppelEntrant();
-  maybeOnboarding();
+  if (!reprendreApresMaj()) maybeOnboarding();
   startHeartbeat();
   startChatStream();
 }
@@ -6846,13 +6863,14 @@ function infinityLayer(sens){
     : `<svg viewBox="0 0 696 316" fill="none" focusable="false">${paths}</svg>`;
 }
 
-function loginSuccessFx(member){
+function loginSuccessFx(member, reconnexion = false){
   document.querySelector(".login-ok")?.remove();
   let sobre = false;
   try { sobre = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch {}
   const duree = sobre ? 1500 : 2900;
 
-  const titre = "Connexion réussie".split(" ").map((mot, w) =>
+  const texte = reconnexion ? "Reconnexion en cours" : "Connexion réussie";
+  const titre = texte.split(" ").map((mot, w) =>
     `<span class="lok-word">${[...mot].map((l, j) =>
       `<span class="lok-l" style="animation-delay:${(0.35 + w * 0.1 + j * 0.03).toFixed(2)}s">${esc(l)}</span>`
     ).join("")}</span>`).join("");
@@ -6868,7 +6886,7 @@ function loginSuccessFx(member){
       <div class="lok-dots" aria-hidden="true">${points}</div>
       <span class="lok-badge" aria-hidden="true"><svg viewBox="0 0 52 52">
         <circle cx="26" cy="26" r="23" pathLength="1"/><path d="M16 27l7 7 14-15" pathLength="1"/></svg></span>
-      <h2 class="lok-title" aria-label="Connexion réussie">${titre}</h2>
+      <h2 class="lok-title" aria-label="${texte}">${titre}</h2>
       <p class="lok-sub"></p>
       <p class="lok-role"></p>
       <span class="lok-bar" aria-hidden="true"><i style="animation-duration:${duree}ms"></i></span>
@@ -6878,7 +6896,9 @@ function loginSuccessFx(member){
      une fois la page rechargée), d'où ce petit accès en écriture. */
   const accueillir = m => {
     const prenom = String(m?.full_name || "").trim().split(/\s+/)[0];
-    el.querySelector(".lok-sub").textContent = prenom ? `Bienvenue, ${prenom}` : "Bienvenue";
+    el.querySelector(".lok-sub").textContent = reconnexion
+      ? (prenom ? `Mise à jour installée. Bon retour, ${prenom}` : "Mise à jour installée")
+      : prenom ? `Bienvenue, ${prenom}` : "Bienvenue";
     el.querySelector(".lok-role").textContent = !m ? "" :
       (m.role === "admin" ? "Espace administrateur" : "Espace commercial") + (DEMO ? " · démonstration" : "");
   };
@@ -6910,6 +6930,7 @@ async function bootDemoAs(id){
   $("#landing")?.classList.add("hidden");
   $("#app").classList.remove("hidden");
   state.me = await store.me(id);
+  if (majEnAttente()) loginSuccessFx(state.me, true);
   /* Même verrou qu'en ligne : un dossier pas encore accepté n'ouvre rien. */
   if (state.me && state.me.is_active === false){ showCompteInactif(); return; }
   applyTheme(preferredTheme(state.me.theme));
@@ -6926,7 +6947,7 @@ async function bootDemoAs(id){
   render();
   retourStripe();
   ouvrirAppelEntrant();
-  maybeOnboarding();
+  if (!reprendreApresMaj()) maybeOnboarding();
   startHeartbeat();
   startChatStream();
 }
@@ -7993,6 +8014,7 @@ function ouvrirFiche(id){
     </div>`
   });
 
+  ficheOuverteId = f.id;
   const fm = m.querySelector(".fm");
   const champsEditables = () => fm.querySelectorAll(".input, .select, .textarea, .kb-check input, .fm-resp select");
   const sauve = m.querySelector("#fmSauve");
@@ -14311,6 +14333,103 @@ function exportCommissions(){
    10. Lancement
    ========================================================= */
 if (!DEMO) sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.reload(); });
+
+/* =========================================================
+   Mise à jour du site
+   Toutes les minutes (et au retour sur l'onglet), on compare la page en
+   ligne à celle chargée. Si elle a changé : annonce à l'écran, sauvegarde
+   de la fiche en cours, mémorisation de la page et de la fiche ouvertes,
+   puis rechargement forcé. Au redémarrage, l'animation de connexion
+   s'affiche en « Reconnexion en cours » et l'on revient au même endroit.
+   ========================================================= */
+const MAJ_CLE = "noryaMaj";
+let majEmpreinte = null, majLancee = false;
+
+async function empreintePage(){
+  const url = location.origin + location.pathname;
+  try {
+    const h = await fetch(url, { method:"HEAD", cache:"no-store" });
+    const etag = h.ok && (h.headers.get("etag") || h.headers.get("last-modified"));
+    if (etag) return etag;
+  } catch { return null; }
+  try {
+    const r = await fetch(url, { cache:"no-store" });
+    if (!r.ok) return null;
+    const t = await r.text();
+    let x = 2166136261;
+    for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); }
+    return t.length + ":" + (x >>> 0);
+  } catch { return null; }
+}
+
+async function verifierMaj(){
+  if (majLancee || !/^https?:/.test(location.protocol)) return;
+  const e = await empreintePage();
+  if (!e) return;
+  if (majEmpreinte === null){ majEmpreinte = e; return; }
+  if (e !== majEmpreinte) annoncerMaj();
+}
+
+function majEnAttente(){
+  try {
+    const v = JSON.parse(sessionStorage.getItem(MAJ_CLE) || "null");
+    return v && Date.now() - v.t < 5 * 60000 ? v : null;
+  } catch { return null; }
+}
+
+async function annoncerMaj(){
+  if (majLancee) return;
+  majLancee = true;
+  const voile = document.createElement("div");
+  voile.className = "maj-voile";
+  voile.setAttribute("role", "alertdialog");
+  voile.innerHTML = `<div class="maj-carte">
+    <span class="maj-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></span>
+    <h3>Mise à jour disponible</h3>
+    <p>Une nouvelle version de Norya vient d'être publiée. La page va se recharger, vous reviendrez exactement où vous étiez.</p>
+    <span class="maj-etat" aria-live="polite">Enregistrement de votre travail…</span>
+    <span class="lok-bar" aria-hidden="true"><i style="animation-duration:3000ms"></i></span></div>`;
+  document.body.append(voile);
+  const etat = voile.querySelector(".maj-etat");
+  const debut = Date.now();
+
+  /* Sauvegarde : la fiche ouverte enregistre ce qui a été tapé. */
+  try {
+    const fn = avantFermeture;
+    if (fn) await Promise.race([fn(), new Promise(r => setTimeout(r, 6000))]);
+    etat.textContent = "Travail enregistré. Rechargement…";
+  } catch {
+    etat.textContent = "Rechargement…";
+  }
+  try {
+    if (state.me) sessionStorage.setItem(MAJ_CLE, JSON.stringify({
+      t:Date.now(), view:state.view, fiche:ficheOuverteId, y:Math.round(scrollY) }));
+  } catch { /* stockage indisponible : on recharge quand même */ }
+  await new Promise(r => setTimeout(r, Math.max(0, 3000 - (Date.now() - debut))));
+  location.reload();
+}
+
+/* Appelée une fois l'application affichée : remet la page, le défilement
+   et la fiche d'avant la mise à jour. Retourne vrai si une reprise a eu lieu. */
+function reprendreApresMaj(){
+  const v = majEnAttente();
+  try { sessionStorage.removeItem(MAJ_CLE); } catch {}
+  if (!v) return false;
+  const bouton = v.view && document.querySelector(`#nav button[data-view="${CSS.escape(v.view)}"]`);
+  if (bouton && !bouton.classList.contains("hidden") && v.view !== state.view){
+    state.view = v.view;
+    paintNav();
+    render();
+  }
+  requestAnimationFrame(() => window.scrollTo(0, v.y || 0));
+  if (v.fiche && state.fiches?.some(x => x.id === v.fiche)) ouvrirFiche(v.fiche);
+  return true;
+}
+
+verifierMaj();
+setInterval(verifierMaj, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierMaj(); });
+window.addEventListener("focus", verifierMaj);
 
 boot().catch(e => {
   console.error(e);
