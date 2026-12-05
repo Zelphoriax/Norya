@@ -8580,6 +8580,11 @@ function etapesAtteintes(){
    étape où rien n'a encore été décidé n'affiche aucune perte. L'étape qui
    perd le plus (sur au moins 3 arrivées) est mise en avant. */
 function entonnoirHTML(F = state.fiches){
+  /* Une fiche écartée à la vérification n'a jamais été un prospect :
+     elle ne compte ni en arrivée ni en perte. */
+  const iProspect = etapeIdx("prospect");
+  const maxBrut = etapeMaxParFiche(F);
+  F = F.filter(f => (maxBrut.get(f.id) ?? -1) >= iProspect);
   const max = etapeMaxParFiche(F);
   /* Une fiche perdue avant la prise de contact (à vérifier, prospect) compte
      comme perdue à la Prise de contact : c'est là que le prospect a été
