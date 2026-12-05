@@ -8465,9 +8465,9 @@ function ouvrirImport(){
    rien de prévu, prochaine action dépassée, relance due ou fiche immobile.
    Les prospects tout neufs (étape 1) ne comptent pas, sinon une liste de
    50 contacts froids noierait le reste. */
-function fichesUrgentes(){
+function fichesUrgentes(F = state.fiches){
   const auj = today();
-  return state.fiches.filter(f => f.statut === "actif").map(f => {
+  return F.filter(f => f.statut === "actif").map(f => {
     const al = alerteFiche(f), rel = relanceSuggeree(f), avance = etapeIdx(f.etape) > etapeIdx("prospect");
     const raisons = []; let score = 0;
     if (al === "rouge"){ raisons.push(["red", "Sans prochaine action"]); score += 3; }
@@ -8500,6 +8500,8 @@ function wirePilotage(){
     $("#simPlus").onclick = () => maj(Number(champ.value) + 1);
   }
   document.querySelectorAll("[data-simrole]").forEach(b => b.onclick = () => { state.simRole = b.dataset.simrole; render(); });
+  const pm = $("#pilMembre");
+  if (pm) pm.onchange = () => { state.pilotageMembre = pm.value; state.simN = null; render(); };
   const vaq = $("#ouvrirVaq");
   if (vaq) vaq.onclick = () => { state.view = "vaq"; render(); };
 }
@@ -8515,8 +8517,8 @@ const PALIER_PART = etapeIdx("paiement");
 
 /* Étape la plus avancée atteinte par chaque fiche, y compris si elle a
    été remise en arrière depuis : le journal fait foi, pas la seule étape actuelle. */
-function etapeMaxParFiche(){
-  const max = new Map(state.fiches.map(f => [f.id, etapeIdx(f.etape)]));
+function etapeMaxParFiche(F = state.fiches){
+  const max = new Map(F.map(f => [f.id, etapeIdx(f.etape)]));
   state.ficheEvents.forEach(ev => {
     if (!ev.vers_etape || !max.has(ev.fiche_id)) return;
     const i = etapeIdx(ev.vers_etape);
@@ -8538,21 +8540,21 @@ function etapesAtteintes(){
    Passage et perte sont rapportés aux arrivées : la somme fait 100 %, et une
    étape où rien n'a encore été décidé n'affiche aucune perte. L'étape qui
    perd le plus (sur au moins 3 arrivées) est mise en avant. */
-function entonnoirHTML(){
-  const max = etapeMaxParFiche();
+function entonnoirHTML(F = state.fiches){
+  const max = etapeMaxParFiche(F);
   /* Une fiche perdue avant la prise de contact (à vérifier, prospect) compte
      comme perdue à la Prise de contact : c'est là que le prospect a été
      écarté. Elle passe donc l'étape Prospect et s'arrête à la Prise de contact. */
   const iContact = etapeIdx("contact");
   const perdueAvant = f => f.statut === "perdu" && (max.get(f.id) ?? -1) < iContact;
-  state.fiches.forEach(f => { if (perdueAvant(f)) max.set(f.id, iContact); });
+  F.forEach(f => { if (perdueAvant(f)) max.set(f.id, iContact); });
   const etapeDe = f => f.statut === "perdu" && etapeIdx(f.etape) < iContact ? iContact : etapeIdx(f.etape);
   /* Un commercial voit l'entonnoir jusqu'au paiement ; la livraison est à l'admin. */
   /* « À vérifier » est un tri avant la prospection, pas une étape où l'on perd :
      l'entonnoir commence à Prospect. */
   const lignes = etapesVisibles().filter(e => e.key !== "a_verifier").map(e => {
     const i = etapeIdx(e.key);
-    const arrivees = state.fiches.filter(f => (max.get(f.id) ?? -1) >= i);
+    const arrivees = F.filter(f => (max.get(f.id) ?? -1) >= i);
     const passees = arrivees.filter(f => max.get(f.id) > i).length;
     const ici = arrivees.filter(f => etapeDe(f) === i && max.get(f.id) === i);
     const perdues = ici.filter(f => f.statut === "perdu").length;
@@ -8584,8 +8586,23 @@ function entonnoirHTML(){
   </div>`;
 }
 
+/* Périmètre du tableau de bord : un commercial ne voit que ses fiches,
+   l'administrateur voit toute l'équipe ou un membre choisi. */
+function pilotageCible(){
+  if (!isAdmin()) return viewer().id;
+  const id = state.pilotageMembre || "";
+  return state.team.some(t => t.id === id) ? id : "";
+}
 function viewPilotage(){
-  const F = state.fiches, E = state.ficheEvents, auj = today(), mois = auj.slice(0, 7);
+  const cible = pilotageCible();
+  const F = cible ? state.fiches.filter(f => f.responsable_id === cible) : state.fiches;
+  const ids = new Set(F.map(f => f.id));
+  const E = state.ficheEvents.filter(ev => ids.has(ev.fiche_id)), auj = today(), mois = auj.slice(0, 7);
+  const membre = cible ? state.team.find(t => t.id === cible) : null;
+  const choixMembre = !isAdmin() ? "" : `
+    <select class="select" id="pilMembre" aria-label="Statistiques de" style="width:auto;min-width:200px">
+      <option value="">Toute l'équipe</option>${state.team.filter(t => !t.deleted_at).map(t =>
+        `<option value="${t.id}" ${t.id === cible ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select>`;
   const jourDe = ev => isoDay(new Date(ev.created_at));
   /* Tout se compte sur le mois en cours, pour que les chiffres se recoupent. */
   const rdvMois = F.filter(f => String(dn(f).rdv_date || "").startsWith(mois)).length;
@@ -8602,11 +8619,11 @@ function viewPilotage(){
   const valeurPipeline = enProposition.reduce((t, f) => t + (Number(dn(f).offre_montant) || prixVise(f)), 0);
 
   /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
-  const mesClients = F.filter(f => f.responsable_id === viewer().id && clientsDuMois.has(f.id)).length;
+  const mesClients = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id)).length;
   const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
   const role = PARTS_ROLE[state.simRole] ? state.simRole : "both", part = PARTS_ROLE[role].part;
 
-  const urgentes = fichesUrgentes();
+  const urgentes = fichesUrgentes(F);
   const urgence = !urgentes.length ? "" : `
   <div class="card">
     <div class="card-head"><h3>À traiter maintenant</h3><span class="tag warn">${urgentes.length}</span></div>
@@ -8629,7 +8646,8 @@ function viewPilotage(){
       <div class="bar" style="margin-top:9px"><i style="width:${valeur === null ? 0 : pct(valeur, cible)}%"></i></div></div>`;
 
   return `
-  <div class="page-head"><h2>Tableau de bord</h2>
+  <div class="page-head"><h2>Tableau de bord${membre ? ` · ${esc(membre.full_name || membre.email)}` : ""}</h2>
+    ${choixMembre}
     ${isAdmin() ? `<button class="ihb ihb-ghost" id="ouvrirVaq"><span class="ihb-label">Calculateur VAQ</span><span class="ihb-fly"><span>Calculateur VAQ</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}
   </div>
   ${urgence}
@@ -8645,12 +8663,12 @@ function viewPilotage(){
       <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
   </div></div>
 
-  ${entonnoirHTML()}
+  ${entonnoirHTML(F)}
 
   <div class="card sim">
-    <div class="card-head"><h3>Simulation de tes gains</h3></div>
+    <div class="card-head"><h3>Simulation ${membre && membre.id !== viewer().id ? "des" : "de tes"} gains</h3></div>
     <div class="sim-body">
-      <p class="sim-reel">Ce mois-ci, tu as <b>${mesClients}</b> client${mesClients > 1 ? "s" : ""} au palier 5,
+      <p class="sim-reel">Ce mois-ci, ${membre && membre.id !== viewer().id ? esc(membre.full_name || membre.email) + " a" : "tu as"} <b>${mesClients}</b> client${mesClients > 1 ? "s" : ""} au palier 5,
         soit <b>${eur(mesClients * part)}</b> en ${esc(PARTS_ROLE[role].label)}.</p>
       <div class="sim-roles" role="group" aria-label="Rôle sur la vente">${Object.entries(PARTS_ROLE).map(([k, r]) =>
         `<button type="button" data-simrole="${k}" class="${k === role ? "on" : ""}"><b>${r.label}</b><small>${eur(r.part)} / client</small></button>`).join("")}</div>
