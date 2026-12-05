@@ -12123,6 +12123,12 @@ async function ouvrirDevis(id){
   $("#dvPdf").onclick = () => {
     lire();
     if (!plein(dv.client.entreprise)) return toast("Indique le nom de l'entreprise cliente.", "err");
+    /* Libellé du virement : NoryaLead et le commercial qui a fait le devis,
+       pour savoir sur le relevé bancaire à qui revient la vente. */
+    if (!plein(dv.reference)){
+      const auteur = viewer();
+      dv.reference = ("NoryaLead " + (auteur?.full_name || auteur?.email || "")).trim();
+    }
     ouvrirDocument(documentDevisHTML(dv, em), `Devis ${dv.numero} ${dv.client.entreprise}`);
     sauver();
   };
@@ -12206,7 +12212,7 @@ ${docBarre}
 ${plein(em.iban) && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
   <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${em.bic ? ` <span>· BIC : </span>${esc(em.bic)}` : ""}<br>
   <span>IBAN : </span><b>${esc(ibanLisible(em.iban))}</b><br>
-  <span>Référence à indiquer : </span>${esc(dv.numero)}</div></div>` : ""}
+  <span>Libellé du virement : </span><b>${esc(dv.reference)}</b></div></div>` : ""}
 <div class="sign">
   <div><b>${esc(em.nom || "Norya")}</b><br>Date et signature</div>
   <div><b>Bon pour accord</b><br>Date, signature et cachet du client, précédés de la mention « Bon pour accord ».</div>
