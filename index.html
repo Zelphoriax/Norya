@@ -2494,6 +2494,10 @@ img,svg,video{max-width:100%}
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .fm-tel{display:flex;align-items:center;gap:8px}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
+.ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
+.ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
+.ct-texte p{margin:0 0 6px;color:var(--text-2)}
+.ct-ok{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:13.5px;cursor:pointer}
 .sig-apercu{display:flex;align-items:center;justify-content:center;height:96px;margin-bottom:14px;border-radius:var(--r-sm);background:#fff;border:1px solid var(--line)}
 .sig-apercu img{max-height:80px;max-width:90%}
 .sig-apercu span{color:#6b7280;font-size:13px}
@@ -4249,6 +4253,20 @@ const store = {
     const { data, error } = await sb.from("fiche_events").insert(row).select().single();
     if (error) throw error; return data;
   },
+  /* Contrats des commerciaux : le sien (version en cours), ou tous pour l'admin. */
+  async monContrat(id, version){
+    const { data, error } = await sb.from("contrats_commerciaux").select("id")
+      .eq("profile_id", id).eq("version", version).maybeSingle();
+    if (error) throw error; return data;
+  },
+  async signerContrat(row){
+    const { error } = await sb.from("contrats_commerciaux").insert(row);
+    if (error) throw error;
+  },
+  async contrats(){
+    const { data, error } = await sb.from("contrats_commerciaux").select("*").order("signe_le", { ascending:false });
+    if (error) throw error; return data || [];
+  },
 
   /* Dossiers d'inscription déposés depuis l'écran public.
      Le mot de passe n'est jamais stocké ici : il appartient au service
@@ -4765,6 +4783,10 @@ const demoStore = {
 
   async me(id){ return this._team.find(t => t.id === id) || this._team[0]; },
   async team(){ return this._team; },
+  _contrats: [],
+  async monContrat(id, version){ return this._contrats.find(c => c.profile_id === id && c.version === version) || null; },
+  async signerContrat(row){ this._contrats.unshift({ ...row, id:"ct" + this._contrats.length, signe_le:new Date().toISOString() }); },
+  async contrats(){ return this._contrats; },
   async deleteMember(id){
     const t = this._team.find(x => x.id === id);
     if (!t) throw new Error("Compte introuvable.");
@@ -10808,6 +10830,7 @@ function viewAdmin(){
       ? `<button class="ihb ihb-ghost" data-go="inscriptions"><span class="ihb-label">${(state.applications||[]).filter(c => c.status === "en_attente").length} dossier${(state.applications||[]).filter(c => c.status === "en_attente").length>1?"s":""} à traiter</span><span class="ihb-fly"><span>Voir les inscriptions</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
       : ""}
     <button class="ihb ihb-ghost" data-viewas="${VUE_COMMERCIAL}"><span class="ihb-label">Vue commercial</span><span class="ihb-fly"><span>Vue commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+    ${btnIhb("voirContrats", "Contrats", "ihb-ghost")}
     <button class="ihb ihb-ghost" id="expActivity"><span class="ihb-label">Exporter l'activité</span><span class="ihb-fly"><span>Exporter l'activité</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
 
   ${carteCA(state.ca)}
@@ -12330,7 +12353,67 @@ function dessinerSignature(){
     body:`<p class="au-intro">Signez dans le cadre, au doigt ou à la souris.</p>
       <canvas id="sigZone" class="sig-zone" width="1200" height="400"></canvas>`,
     footer:`${btnIhb("sigEffacer", "Effacer", "ihb-ghost")}${btnIhb("sigOk", "Enregistrer")}` });
-  const cv = m.querySelector("#sigZone"), cx = cv.getContext("2d");
+  const pad = padSignature(m.querySelector("#sigZone"));
+  $("#sigEffacer").onclick = () => pad.effacer();
+  $("#sigOk").onclick = async () => {
+    if (pad.vide()) return toast("Dessinez votre signature avant d'enregistrer.", "err");
+    const url = pad.image();
+    try {
+      await store.updateProfile(state.me.id, { signature:url });
+      state.me.signature = url;
+      const moi = state.team.find(t => t.id === state.me.id); if (moi) moi.signature = url;
+      closeModal(); render(); toast("Signature enregistrée. Elle sera sur vos prochains devis.");
+    } catch (err){ toast("Signature non enregistrée : " + err.message, "err"); }
+  };
+}
+
+/* ---------- Contrat des commerciaux ----------
+   Signé une fois, à la première connexion, avant d'accéder au CRM. Le texte
+   de chaque version reste ici tel quel : la base ne garde que les données
+   saisies et la signature, et le document est reconstruit à l'identique.
+   Pour changer le contrat : ajouter une version, ne jamais modifier une
+   version déjà signée. Tout le monde resignera la nouvelle à sa connexion. */
+const CONTRAT_VERSION = "2026-12-05";
+const CONTRATS = {
+  "2026-12-05": {
+    titre:"Contrat de partenariat commercial indépendant",
+    articles:[
+      ["Objet", [
+        "Norya confie au Partenaire, qui l'accepte, la mission de présenter ses offres d'accompagnement digital aux entreprises du bâtiment et artisans, et de les accompagner jusqu'à l'acceptation du devis Norya.",
+        "Le Partenaire agit en apporteur d'affaires. Il ne s'engage pas au nom de Norya autrement qu'en transmettant le devis officiel généré par l'outil Norya, aux prix et conditions qui y figurent."]],
+      ["Indépendance", [
+        "Le Partenaire exerce en travailleur indépendant, immatriculé sous le numéro SIRET indiqué ci-dessus. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination avec Norya.",
+        "Le contrat n'est pas exclusif. Le Partenaire s'acquitte seul de ses obligations sociales, fiscales et d'assurance."]],
+      ["Outils fournis", [
+        "Norya met à disposition du Partenaire, sans frais : un accès personnel au CRM, des prospects vérifiés, les scripts, l'audit et le devis générés automatiquement. Ces outils restent la propriété de Norya."]],
+      ["Engagements du Partenaire", [
+        "Présenter les offres avec honnêteté, sans promettre de résultat que Norya ne garantit pas.",
+        "Appliquer les prix et conditions de Norya, sans remise qui n'a pas été validée par écrit.",
+        "N'encaisser aucune somme : tout paiement du client se fait par virement, directement sur le compte de Norya.",
+        "Tenir à jour les fiches prospects dans le CRM et rester courtois et professionnel avec chaque prospect."]],
+      ["Rémunération", [
+        "Pour chaque client dont le devis est accepté et le paiement encaissé par Norya, le Partenaire perçoit une commission forfaitaire selon son rôle sur la vente : Setter (prise de rendez-vous) 250 €, Closer (conclusion de la vente) 350 €, Set + Close (les deux) 750 €.",
+        "La commission est versée par virement dans les 15 jours suivant l'encaissement, sur facture du Partenaire. Les montants s'entendent hors TVA ; le Partenaire facture selon son régime fiscal.",
+        "Aucune commission n'est due tant que le client n'a pas payé, ni si le client est remboursé."]],
+      ["Données et confidentialité", [
+        "Les données des prospects et des clients appartiennent à Norya. Le Partenaire les utilise uniquement pour sa mission, ne les copie ni ne les extrait, et respecte le RGPD.",
+        "Il garde confidentiels les prix internes, les méthodes, les prestataires et les documents de Norya, pendant le contrat et deux ans après. Ses identifiants sont personnels et ne se partagent pas."]],
+      ["Non-détournement", [
+        "Pendant le contrat et douze mois après sa fin, le Partenaire s'interdit de proposer, directement ou par un tiers, des prestations concurrentes de celles de Norya aux prospects et clients qu'il a connus par Norya."]],
+      ["Durée et fin du contrat", [
+        "Le contrat prend effet à sa signature, pour une durée indéterminée. Chaque partie peut y mettre fin à tout moment par e-mail, avec un préavis de 7 jours, ou sans préavis en cas de manquement grave de l'autre partie.",
+        "Les commissions sur les ventes encaissées avant la fin restent dues. L'accès au CRM est fermé à la fin du contrat."]],
+      ["Droit applicable", [
+        "Le contrat est soumis au droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable ; à défaut, le litige est porté devant les tribunaux compétents du siège de Norya."]],
+      ["Signature électronique", [
+        "Le Partenaire signe depuis son espace personnel sécurisé. Sa signature, avec la date et l'heure enregistrées par le serveur, vaut consentement au sens des articles 1366 et 1367 du Code civil."]]
+    ]
+  }
+};
+
+/* Zone de signature au doigt ou à la souris, partagée par le contrat et les devis. */
+function padSignature(cv){
+  const cx = cv.getContext("2d");
   cx.lineWidth = 5; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0f172a";
   let trace = false, vide = true, der = null;
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
@@ -12343,17 +12426,130 @@ function dessinerSignature(){
     der = p;
   };
   cv.onpointerup = cv.onpointercancel = () => { trace = false; };
-  $("#sigEffacer").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); vide = true; };
-  $("#sigOk").onclick = async () => {
-    if (vide) return toast("Dessinez votre signature avant d'enregistrer.", "err");
-    const url = cv.toDataURL("image/png");
-    try {
-      await store.updateProfile(state.me.id, { signature:url });
-      state.me.signature = url;
-      const moi = state.team.find(t => t.id === state.me.id); if (moi) moi.signature = url;
-      closeModal(); render(); toast("Signature enregistrée. Elle sera sur vos prochains devis.");
-    } catch (err){ toast("Signature non enregistrée : " + err.message, "err"); }
+  return {
+    vide:() => vide,
+    effacer:() => { cx.clearRect(0, 0, cv.width, cv.height); vide = true; },
+    image:() => cv.toDataURL("image/png")
   };
+}
+
+/* Les articles du contrat, en HTML, pour l'écran comme pour le document. */
+const contratArticlesHTML = v => (CONTRATS[v] || CONTRATS[CONTRAT_VERSION]).articles.map(([t, ps], i) =>
+  `<h3>Article ${i + 1}. ${esc(t)}</h3>${ps.map(p => `<p>${esc(p)}</p>`).join("")}`).join("");
+const siretLisible = s => String(s || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
+
+/* Le document imprimable, reconstruit depuis une ligne de contrats_commerciaux. */
+function documentContratHTML(c, em, sigNorya = ""){
+  const v = CONTRATS[c.version] || CONTRATS[CONTRAT_VERSION];
+  const quand = new Date(c.signe_le || Date.now());
+  const date = quand.toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
+  const heure = quand.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+  const ligne = (...x) => x.filter(plein).map(esc).join("<br>");
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrat ${esc(c.nom)}</title>
+<style>${DOC_CSS}
+h1{margin:6mm 0 1mm;font-size:17pt;text-align:center}
+.ver{text-align:center;color:#6b7280;font-size:9pt;margin-bottom:5mm}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:5mm}
+.parties div{padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e5e7eb;font-size:9.6pt}
+.parties small{display:block;font-size:7.8pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;margin-bottom:4px}
+.parties b{font-size:10.5pt}
+h3{margin:4mm 0 1mm;font-size:10.5pt;color:#2563eb;break-after:avoid}
+p{margin:0 0 2mm;text-align:justify}
+.sign{margin-top:6mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
+.sign div{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;min-height:30mm;font-size:9pt;color:#4b5563}
+.sign img{display:block;height:16mm;max-width:100%;object-fit:contain;object-position:left;margin:4px 0}
+</style></head><body>
+${docBarre}
+<div class="doc">
+<div class="marque"><i>N</i>${esc(em.nom || "Norya")}</div>
+<h1>${esc(v.titre)}</h1>
+<div class="ver">Version du ${dateLongue(c.version)}</div>
+<div class="parties">
+  <div><small>Norya</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b><br>${ligne(em.adresse, em.siret ? "SIRET " + siretLisible(em.siret) : "", em.email)}</div>
+  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.email, c.telephone)}</div>
+</div>
+${contratArticlesHTML(c.version)}
+<div class="sign">
+  <div>Pour Norya<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}</div>
+  <div>Le Partenaire, ${esc(c.nom)}<br>${imageSure(c.signature) ? `<img src="${imageSure(c.signature)}" alt="">` : ""}Signé électroniquement le ${date} à ${heure}</div>
+</div>
+</div></body></html>`;
+}
+
+/* Signature du dirigeant de Norya, ajoutée sur chaque contrat. */
+const signatureNorya = () => (state.team.find(t => t.role === "admin" && imageSure(t.signature)) || {}).signature || "";
+
+async function ouvrirContrat(c){
+  ouvrirDocument(documentContratHTML(c, await lireEmetteur(), signatureNorya()), "Contrat " + c.nom);
+}
+
+/* À la première connexion d'un commercial, après son nom et sa photo :
+   le contrat à lire et signer. La fenêtre ne se ferme qu'une fois signé. */
+function contratObligatoire(){
+  const me = state.me;
+  const m = modal({
+    title:"Ton contrat de partenariat", wide:true, bloquant:true,
+    body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55">Lis le contrat, complète tes informations et signe pour accéder au CRM.</p>
+      <div class="ct-texte">${contratArticlesHTML(CONTRAT_VERSION)}</div>
+      <div class="fm-grid" style="margin-top:14px">
+        <div class="field"><label>Nom</label><input class="input" value="${esc(me.full_name || "")}" disabled></div>
+        <div class="field"><label for="ctSiret">SIRET (14 chiffres)</label><input class="input" id="ctSiret" inputmode="numeric" maxlength="17" placeholder="123 456 789 00012"></div>
+        <div class="field full"><label for="ctAdr">Adresse</label><input class="input" id="ctAdr" autocomplete="street-address" maxlength="300" placeholder="12 rue des Lilas, 35000 Rennes"></div>
+        <div class="field"><label for="ctTel">Téléphone</label><input class="input" id="ctTel" type="tel" autocomplete="tel" maxlength="30"></div>
+        <div class="field"><label>E-mail</label><input class="input" value="${esc(me.email || "")}" disabled></div>
+      </div>
+      <label style="display:block;margin:14px 0 6px;font-size:13px;font-weight:600">Ta signature</label>
+      <canvas id="ctSig" class="sig-zone" width="1200" height="400"></canvas>
+      <label class="ct-ok"><input type="checkbox" id="ctLu"> J'ai lu le contrat et je l'accepte.</label>
+      <div id="ctErr" style="color:#ef4444;font-size:13px;min-height:18px"></div>`,
+    footer:btnIhb("ctEff", "Effacer la signature", "ihb-ghost") + btnIhb("ctGo", "Signer le contrat")
+  });
+  const pad = padSignature(m.querySelector("#ctSig")), err = m.querySelector("#ctErr");
+  m.querySelector("#ctEff").onclick = () => pad.effacer();
+  const go = m.querySelector("#ctGo");
+  go.onclick = async () => {
+    const siret = m.querySelector("#ctSiret").value.replace(/\D/g, "");
+    const adresse = m.querySelector("#ctAdr").value.trim();
+    const tel = m.querySelector("#ctTel").value.trim();
+    if (siret.length !== 14) return err.textContent = "Le SIRET doit contenir 14 chiffres.";
+    if (adresse.length < 5) return err.textContent = "Indique ton adresse complète.";
+    if (pad.vide()) return err.textContent = "Signe dans le cadre blanc.";
+    if (!m.querySelector("#ctLu").checked) return err.textContent = "Coche la case pour accepter le contrat.";
+    err.textContent = ""; go.disabled = true; btnLabel(go, "Signature…");
+    try {
+      const sig = pad.image();
+      await store.signerContrat({ profile_id:me.id, version:CONTRAT_VERSION, nom:me.full_name, adresse, siret,
+        telephone:tel || null, email:me.email || null, signature:sig });
+      state.contratOk = true;
+      /* Sa signature sert aussi sur ses devis, s'il n'en avait pas. */
+      if (!imageSure(me.signature)){
+        try { await store.updateProfile(me.id, { signature:sig }); me.signature = sig; } catch {}
+      }
+      closeModal(); render(); toast("Contrat signé. Bienvenue dans l'équipe !");
+      maybeOnboarding();
+    } catch (e){ err.textContent = "Échec : " + e.message; go.disabled = false; btnLabel(go, "Signer le contrat"); }
+  };
+}
+
+/* Administrateur : tous les contrats signés. */
+async function voirContrats(){
+  let liste = [];
+  try { liste = await store.contrats(); } catch (e){ return toast("Contrats illisibles : " + e.message, "err"); }
+  const nomDe = c => (state.team.find(t => t.id === c.profile_id)?.full_name) || c.nom;
+  const sans = state.team.filter(t => t.role !== "admin" && t.is_active && !t.deleted_at
+    && !liste.some(c => c.profile_id === t.id && c.version === CONTRAT_VERSION));
+  const m = modal({ title:"Contrats des commerciaux", wide:true,
+    body:`${liste.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Commercial</th><th>Signé le</th><th class="opt-sm">SIRET</th><th></th></tr></thead>
+      <tbody>${liste.map((c, i) => `<tr><td><b>${esc(nomDe(c))}</b>${c.version !== CONTRAT_VERSION ? `<br><small class="dim">Ancienne version</small>` : ""}</td>
+        <td class="num">${dateTimeFR(c.signe_le)}</td><td class="num opt-sm">${esc(siretLisible(c.siret))}</td>
+        <td style="text-align:right"><button class="fm-retirer" data-ct="${i}">Ouvrir</button></td></tr>`).join("")}</tbody>
+      </table></div>` : `<p class="dim">Aucun contrat signé pour l'instant.</p>`}
+      ${sans.length ? `<p style="margin:14px 0 0;font-size:13px;color:var(--muted)">Pas encore signé : ${sans.map(t => esc(t.full_name || t.email)).join(", ")}. Le contrat leur sera demandé à leur prochaine connexion.</p>` : ""}`
+  });
+  m.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => ouvrirContrat(liste[Number(b.dataset.ct)]));
 }
 
 function documentDevisHTML(dv, em, signature = ""){
@@ -12978,7 +13174,15 @@ function viewReglages(){
       ${btnIhb("maSignature", me.signature ? "Refaire ma signature" : "Ma signature")}
     </div>
   </div>`;
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${maSignature}${motDePasse}${apparence}${donnees}`;
+  const monContrat = state.viewAs || me.role === "admin" || !state.contratOk ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Mon contrat</h3></div>
+    <div style="padding:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <p style="margin:0;flex:1;min-width:200px;color:var(--muted);font-size:13px">Ton contrat de partenariat signé, à garder en PDF.</p>
+      ${btnIhb("monContrat", "Voir mon contrat", "ihb-ghost")}
+    </div>
+  </div>`;
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${maSignature}${monContrat}${motDePasse}${apparence}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -13532,6 +13736,15 @@ function wire(){
   }
 
   if ($("#maSignature")) $("#maSignature").onclick = dessinerSignature;
+  if ($("#monContrat")) $("#monContrat").onclick = async () => {
+    try {
+      const liste = await store.contrats();
+      const c = liste.find(x => x.profile_id === state.me.id && x.version === CONTRAT_VERSION) || liste.find(x => x.profile_id === state.me.id);
+      if (!c) return toast("Contrat introuvable.", "err");
+      ouvrirContrat(c);
+    } catch (e){ toast("Échec : " + e.message, "err"); }
+  };
+  if ($("#voirContrats")) $("#voirContrats").onclick = voirContrats;
   const sm = $("#saveMe"); if (sm) sm.onclick = async () => {
     const name  = $("#myName").value.trim();
     const email = $("#myEmail").value.trim();
@@ -13882,6 +14095,16 @@ function maybeOnboarding(){
   const me = state.me;
   if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
   if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
+  /* Puis le contrat, pour chaque commercial (l'administrateur n'en signe pas). */
+  if (me.role !== "admin"){
+    if (state.contratPour !== me.id){
+      store.monContrat(me.id, CONTRAT_VERSION)
+        .then(c => { state.contratPour = me.id; state.contratOk = !!c; maybeOnboarding(); })
+        .catch(() => {});
+      return;
+    }
+    if (!state.contratOk){ contratObligatoire(); return; }
+  }
   /* Première connexion : pas de mindset, le premier viendra le lendemain. */
   if (!me.onboarded_at){ noterMindset(null, { onboarded_at:new Date().toISOString() }); return; }
 
