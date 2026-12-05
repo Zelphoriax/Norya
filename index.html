@@ -2274,7 +2274,7 @@ img,svg,video{max-width:100%}
 .pl-etape{
   display:grid;grid-template-columns:170px minmax(0,1fr);
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  margin-bottom:40px;overflow:hidden;transition:border-color .13s;
+  margin-bottom:64px;overflow:hidden;transition:border-color .13s;
 }
 .pl-etape.over{border-color:var(--accent-dim)}
 .pl-head{
@@ -2336,7 +2336,7 @@ img,svg,video{max-width:100%}
 .pl-next-btn.retard{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .pl-act .pl-puces{margin-top:0}
 /* Séparation setter / closer : un simple filet, avant l'étape Call. */
-.pl-sep{display:flex;align-items:center;gap:10px;margin:-14px 0 26px;color:var(--muted);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.pl-sep{display:flex;align-items:center;gap:10px;margin:-26px 0 38px;color:var(--muted);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
 .pl-sep::before,.pl-sep::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent)}
 .pl-sep span{display:inline-flex;align-items:center;gap:6px;opacity:.85}
 .pl-sep svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -2494,8 +2494,7 @@ img,svg,video{max-width:100%}
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .fm-tel{display:flex;align-items:center;gap:8px}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
-.pl-averif .pl-head{cursor:default}
-.pl-verif-txt{margin-left:auto;margin-right:8px;font-size:12.5px;color:var(--muted)}
+.pl-averif{margin:6px 0 54px;text-align:center;font-size:14px;font-weight:600;color:#22c55e}
 .ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
 .ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
 .ct-texte p{margin:0 0 6px;color:var(--text-2)}
@@ -7123,8 +7122,10 @@ async function refresh(){
     state.fiches = state.fiches.filter(f => f.etape !== "a_verifier");
     /* Il en voit seulement le nombre, pour savoir ce qui arrive. */
     try { state.nbAVerifier = DEMO ? locales : await store.nbAVerifier(); } catch { state.nbAVerifier = 0; }
-    try { state.monRib = await store.monRib(state.me.id); } catch { state.monRib = null; }
   }
+  try { state.monRib = await store.monRib(state.me.id); } catch { state.monRib = null; }
+  try { state.contratOk = !!(await store.monContrat(state.me.id, CONTRAT_VERSION)); state.contratPour = state.me.id; }
+  catch { state.contratOk = false; }
   try { state.ficheEvents = await store.ficheEvents(); } catch { state.ficheEvents = []; }
   /* Hypothèses du calculateur VAQ : celles de l'administrateur, pour tout le monde. */
   try {
@@ -7822,11 +7823,7 @@ function viewPipeline(){
   /* Un commercial ne voit pas les fiches « À vérifier », seulement combien arrivent. */
   const nbV = state.nbAVerifier ?? state.fiches.filter(f => f.etape === "a_verifier" && f.statut === "actif").length;
   const verif = isAdmin() ? "" : `
-    <section class="pl-etape ferme pl-averif" aria-label="À vérifier">
-      <div class="pl-head"><span class="kb-n">0</span><b>À vérifier</b>
-        <span class="pl-verif-txt">${nbV} prospect${nbV > 1 ? "s" : ""} en cours de vérification</span>
-        <span class="kb-count">${nbV}</span></div>
-    </section>`;
+    <p class="pl-averif">${nbV} prospect${nbV > 1 ? "s" : ""} en cours de vérification</p>`;
   return `
   <div class="page-head">
     <h2>Pipeline</h2>
@@ -8116,9 +8113,6 @@ function ouvrirFiche(id){
         <div class="field full"><label>Notes</label><textarea class="textarea auto" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
         <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
         <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
-        <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([k, l]) =>
-          `<option value="${k}" ${f.source === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="field"><label>Lien (site, réseau…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
         <div class="field full fm-probleme"><label>Problème visible</label><textarea class="textarea auto" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
       </div>
       <div class="fm-onglets">
@@ -12523,6 +12517,7 @@ async function voirRib(profileId, nom){
    Pour changer le contrat : ajouter une version, ne jamais modifier une
    version déjà signée. Tout le monde resignera la nouvelle à sa connexion. */
 const CONTRAT_VERSION = "2026-12-05";
+const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
     titre:"Contrat de partenariat commercial indépendant",
@@ -12669,10 +12664,10 @@ async function ouvrirContrat(c){
 
 /* À la première connexion d'un commercial, après son nom et sa photo :
    le contrat à lire et signer. La fenêtre ne se ferme qu'une fois signé. */
-function contratObligatoire(){
+function contratObligatoire(libre = false){
   const me = state.me;
   const m = modal({
-    title:"Ton contrat de partenariat", wide:true, bloquant:true,
+    title:"Ton contrat de partenariat", wide:true, bloquant:!libre,
     body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55">Lis le contrat, complète tes informations et signe pour accéder au CRM.</p>
       <div class="ct-texte">${contratArticlesHTML(CONTRAT_VERSION)}</div>
       <div class="fm-grid" style="margin-top:14px">
@@ -13362,16 +13357,18 @@ function viewReglages(){
       ${btnIhb("maSignature", me.signature ? "Refaire ma signature" : "Ma signature")}
     </div>
   </div>`;
-  const monContrat = state.viewAs || me.role === "admin" || !state.contratOk ? "" : `
+  const monContrat = state.viewAs ? "" : `
   <div class="card">
-    <div class="card-head"><h3>Mon contrat</h3></div>
+    <div class="card-head"><h3>Mon contrat</h3>${state.contratOk ? `<span class="tag">Signé</span>` : `<span class="tag warn">À signer</span>`}</div>
     <div style="padding:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <p style="margin:0;flex:1;min-width:200px;color:var(--muted);font-size:13px">Ton contrat de partenariat signé, à garder en PDF.</p>
-      ${btnIhb("monContrat", "Voir mon contrat", "ihb-ghost")}
+      <p style="margin:0;flex:1;min-width:200px;color:var(--muted);font-size:13px">${state.contratOk
+        ? "Ton contrat de partenariat signé, à garder en PDF."
+        : "Le contrat de partenariat avec Norya, à lire et signer en ligne."}</p>
+      ${state.contratOk ? btnIhb("monContrat", "Voir mon contrat", "ihb-ghost") : btnIhb("signerContrat", "Lire et signer")}
     </div>
   </div>`;
   const rb = state.monRib;
-  const monRib = state.viewAs || me.role === "admin" ? "" : `
+  const monRib = state.viewAs ? "" : `
   <div class="card">
     <div class="card-head"><h3>Mon RIB</h3>${rb ? `<span class="tag">Fourni</span>` : `<span class="tag warn">À fournir</span>`}</div>
     <div style="padding:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -13951,6 +13948,7 @@ function wire(){
   };
   if ($("#voirContrats")) $("#voirContrats").onclick = voirContrats;
   if ($("#monRib")) $("#monRib").onclick = ouvrirRib;
+  if ($("#signerContrat")) $("#signerContrat").onclick = () => contratObligatoire(true);
   const sm = $("#saveMe"); if (sm) sm.onclick = async () => {
     const name  = $("#myName").value.trim();
     const email = $("#myEmail").value.trim();
@@ -14301,8 +14299,9 @@ function maybeOnboarding(){
   const me = state.me;
   if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
   if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
-  /* Puis le contrat, pour chaque commercial (l'administrateur n'en signe pas). */
-  if (me.role !== "admin"){
+  /* Puis le contrat. Désactivé tant que l'administrateur le teste :
+     passer CONTRAT_OBLIGATOIRE à true pour le demander à la connexion. */
+  if (CONTRAT_OBLIGATOIRE && me.role !== "admin"){
     if (state.contratPour !== me.id){
       store.monContrat(me.id, CONTRAT_VERSION)
         .then(c => { state.contratPour = me.id; state.contratOk = !!c; maybeOnboarding(); })
