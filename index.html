@@ -2498,6 +2498,10 @@ img,svg,video{max-width:100%}
 .ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
 .ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
 .ct-texte p{margin:0 0 6px;color:var(--text-2)}
+.ct-texte .ct-prec p{margin:0 0 8px}
+.ct-texte .ct-prec b{color:var(--text)}
+.ct-texte .ct-rgpd{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.ct-texte .ct-rgpd > b{display:block;margin-bottom:6px}
 .ct-texte .ct-cond{width:100%;border-collapse:collapse;font-size:12.5px}
 .ct-texte .ct-cond th{width:36%;text-align:left;vertical-align:top;padding:6px 10px 6px 0;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line-soft)}
 .ct-texte .ct-cond td{padding:6px 0;color:var(--text-2);border-bottom:1px solid var(--line-soft)}
@@ -4638,7 +4642,7 @@ const store = {
    Aucune donnée n'est envoyée au serveur.
    ========================================================= */
 const DEMO_TEAM = [
-  { id:"u1", email:"zel@norya.fr",   full_name:"Zel",          role:"admin",
+  { id:"u1", email:"aksel@norya.fr", full_name:"Aksel Duval",  role:"admin",
     commission_rate:40, recurring_commission_rate:0, current_city:"Rennes", current_city_public:true, is_active:true,
     avatar_url:null, avatar_public:false, invisible:false,
     last_seen_at:new Date().toISOString(),
@@ -4838,7 +4842,8 @@ const demoStore = {
   async signerContrat(row){
     const p = this._team.find(t => t.id === row.profile_id) || {};
     this._contrats.unshift({ ...row, id:"ct" + this._contrats.length, signe_le:new Date().toISOString(),
-      mission:p.mission || "both", date_debut:p.date_debut || new Date().toISOString().slice(0, 10) });
+      mission:p.mission || "both", date_debut:p.date_debut || new Date().toISOString().slice(0, 10),
+      commission_taux:p.commission_rate ?? COMMERCIAL_RATE });
   },
   async contrats(){ return this._contrats; },
   async deleteMember(id){
@@ -12144,7 +12149,7 @@ const dureeProgramme = sel => sel.includes("suivi") ? DUREE_OFFRE : "2 semaines 
 const DELAIS_AUTO = ["", "1 mois", "2 semaines de réalisation, puis 3 semaines d'accompagnement", "2 semaines de réalisation"];
 const delaiAuto = sel => sel.includes("suivi") ? DELAIS_AUTO[2] : DELAIS_AUTO[3];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
-const EMETTEUR_DEF = { nom:"Norya", forme:"", capital:"", representant:"", qualite:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
+const EMETTEUR_DEF = { nom:"Norya", forme:"", capital:"", representant:"", qualite:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"06 58 98 31 62", titulaire:"", iban:"", bic:"" };
 const ibanLisible = i => String(i || "").replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
 /* Coordonnées de Norya : les mêmes sur tous les devis, réglées par
    l'administrateur (table parametres, clé « entreprise »). */
@@ -12531,67 +12536,22 @@ const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
     titre:"Contrat d'apporteur d'affaires indépendant",
-    articles:[
-      ["Objet", [
-        "Norya confie au Partenaire, qui l'accepte, la mission de présenter ses offres d'accompagnement digital aux entreprises du bâtiment et artisans, et de les accompagner jusqu'à l'acceptation du devis Norya.",
-        "Le Partenaire agit en apporteur d'affaires. Il ne s'engage pas au nom de Norya autrement qu'en transmettant le devis officiel généré par l'outil Norya, aux prix et conditions qui y figurent."]],
-      ["Statut et indépendance", [
-        "Le Partenaire exerce en travailleur indépendant, immatriculé sous le numéro SIRET indiqué ci-dessus. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination avec Norya. Il se présente aux prospects comme partenaire commercial de Norya, et non comme salarié.",
-        "Le contrat n'est pas exclusif. Le Partenaire s'acquitte seul de ses cotisations sociales, de ses impôts et de ses assurances.",
-        "Conformément à l'article L8222-1 du Code du travail, le Partenaire remet à Norya, à la signature, un justificatif d'immatriculation (avis de situation SIRENE ou extrait Kbis), puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année."]],
-      ["Durée et démarrage", [
-        "Le contrat prend effet à sa signature, pour une durée indéterminée.",
-        "Pendant le premier mois, chaque partie peut y mettre fin sans préavis, par simple e-mail."]],
-      ["Outils et prospects fournis", [
-        "Norya met à disposition du Partenaire, sans frais : un accès personnel au CRM, des prospects vérifiés, les scripts, l'audit et le devis générés automatiquement.",
-        "Une fiche sans action du Partenaire pendant 14 jours peut être confiée à un autre membre de l'équipe. Ces outils et ces fiches restent la propriété de Norya."]],
-      ["Engagements du Partenaire", [
-        "Présenter les offres avec honnêteté, sans promettre de résultat que Norya ne garantit pas, et sans dénigrer un concurrent.",
-        "Appliquer les prix et conditions de Norya, sans remise ni avantage qui n'a pas été validé par écrit.",
-        "N'encaisser aucune somme : tout paiement du client se fait par virement, directement sur le compte de Norya.",
-        "Tenir à jour les fiches dans le CRM (appels, rendez-vous, notes) le jour même.",
-        "Respecter les prospects : appels à des heures raisonnables, courtoisie, arrêt immédiat des relances à la demande du prospect."]],
-      ["Engagements de Norya", [
-        "Fournir les outils et des prospects vérifiés, réaliser les prestations vendues aux clients, et informer le Partenaire de tout changement de prix ou d'offre avant qu'il ne s'applique.",
-        "Tenir dans le CRM le suivi des ventes du Partenaire et lui verser ses commissions dans les délais prévus."]],
-      ["Rémunération", [
-        "Pour chaque client dont le devis est accepté et le paiement encaissé par Norya, le Partenaire perçoit la commission forfaitaire prévue aux conditions particulières, selon son rôle sur la vente : Setter (prise de rendez-vous) 250 € HT, Closer (conclusion de la vente) 350 € HT, Set + Close (les deux) 750 € HT.",
-        "Le rôle de chacun est établi par le journal du CRM (qui a obtenu le rendez-vous, qui a conclu). Si plusieurs membres de l'équipe sont intervenus et ne s'accordent pas, Norya tranche sur la base de ce journal.",
-        "Aucune commission n'est due tant que le client n'a pas payé. Si le client est remboursé dans les 30 jours suivant son paiement, la commission correspondante est déduite des commissions suivantes.",
-        "La commission est la seule rémunération du Partenaire : pas de fixe, pas de minimum garanti, pas d'avance."]],
-      ["Facturation et paiement", [
-        "Le Partenaire adresse à Norya une facture par mois, reprenant les ventes encaissées du mois et comportant les mentions légales obligatoires. Les montants s'entendent hors TVA : le Partenaire facture selon son régime fiscal (par exemple « TVA non applicable, article 293 B du CGI » en micro-entreprise).",
-        "Norya règle par virement dans les 15 jours suivant la réception de la facture, sur le compte dont le Partenaire a fourni le RIB dans son espace.",
-        "Tout retard de paiement fait courir, de plein droit, des pénalités égales à trois fois le taux d'intérêt légal, ainsi que l'indemnité forfaitaire pour frais de recouvrement de 40 € (articles L441-10 et D441-5 du Code de commerce)."]],
-      ["Frais", [
-        "Les frais du Partenaire (téléphone, internet, déplacements, matériel) restent à sa charge, sauf accord écrit préalable de Norya."]],
-      ["Données personnelles", [
-        "Les données des prospects et des clients appartiennent à Norya, responsable de leur traitement. Le Partenaire les utilise uniquement pour sa mission et selon les instructions de Norya, dans le respect du RGPD.",
-        "Il ne les copie, ne les exporte ni ne les transmet à quiconque. Il signale à Norya toute perte ou fuite de données dans les 48 heures, et supprime toute donnée qu'il détiendrait à la fin du contrat."]],
-      ["Confidentialité", [
-        "Le Partenaire garde confidentiels les prix internes, les marges, les méthodes, les prestataires, les scripts et les documents de Norya, pendant le contrat et deux ans après sa fin.",
-        "Ses identifiants sont personnels : il ne les partage pas et ne laisse personne utiliser son accès."]],
-      ["Marque et supports", [
-        "Le nom, le logo, les scripts et les documents de Norya restent sa propriété. Le Partenaire les utilise uniquement pour sa mission.",
-        "Il ne crée ni page, ni annonce, ni compte au nom de Norya sans son accord écrit."]],
-      ["Non-détournement", [
-        "Pendant le contrat et douze mois après sa fin, le Partenaire s'interdit de proposer, directement ou par un tiers, des prestations concurrentes de celles de Norya aux prospects et clients qu'il a connus par Norya, et de détourner un client vers un autre prestataire."]],
-      ["Responsabilité", [
-        "Chaque partie répond de ses propres fautes. Le Partenaire est seul responsable des engagements qu'il prendrait en dehors du cadre de ce contrat, et en garantit Norya."]],
-      ["Fin du contrat", [
-        "Après le premier mois, chaque partie peut mettre fin au contrat à tout moment par e-mail, avec un préavis de 7 jours.",
-        "Le contrat peut prendre fin sans préavis en cas de manquement grave, notamment : encaissement d'une somme par le Partenaire, fausses déclarations, extraction ou transmission de données, dénigrement de Norya, ou non-respect répété des prix.",
-        "À la fin du contrat, l'accès au CRM est fermé. Les commissions sur les ventes encaissées avant la fin restent dues et sont payées selon l'article 8."]],
-      ["Caractère personnel", [
-        "Le contrat est conclu en considération de la personne du Partenaire. Il ne peut être cédé, ni confié en tout ou partie à un tiers, sans l'accord écrit de Norya."]],
-      ["Modification du contrat", [
-        "Norya peut proposer une nouvelle version du contrat. Elle est présentée au Partenaire dans son espace et ne s'applique qu'après sa signature. S'il refuse, chacun peut mettre fin au contrat selon l'article 15."]],
-      ["Droit applicable et litiges", [
-        "Le contrat est soumis au droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable pendant 30 jours ; à défaut, le litige est porté devant les tribunaux compétents du siège de Norya.",
-        "Si une clause est jugée non valable, les autres restent applicables."]],
-      ["Signature électronique et preuve", [
-        "Le Partenaire signe depuis son espace personnel sécurisé. Sa signature, avec la date et l'heure enregistrées par le serveur, vaut consentement au sens des articles 1366 et 1367 du Code civil.",
-        "Les échanges par e-mail et le journal du CRM font foi entre les parties."]]
+    motif:"Norya accompagne les entreprises du bâtiment et artisans dans leur présence en ligne (site, fiche Google, image, avis). Par ce contrat, Norya confie au Partenaire, qui l'accepte, une mission d'apport d'affaires : présenter les offres de Norya à ces entreprises et les accompagner jusqu'à l'acceptation du devis et au paiement.",
+    precisions:[
+      ["Statut du Partenaire", "Le Partenaire est un travailleur indépendant immatriculé. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination ni exclusivité, et gère seul ses cotisations, impôts et assurances. Il remet à Norya un justificatif d'immatriculation à la signature, puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année (article L8222-1 du Code du travail)."],
+      ["Cadre de la mission", "Le Partenaire présente les offres aux prix de Norya, au moyen du devis officiel généré par le CRM. Il ne prend aucun engagement au nom de Norya, n'accorde aucune remise sans accord écrit et n'encaisse aucune somme : le client paie toujours Norya directement."],
+      ["Commission", "La commission est due uniquement lorsque le paiement du client est encaissé par Norya. Elle est versée automatiquement par virement, dans les heures qui suivent ce paiement. Si le client est remboursé, la commission correspondante est déduite des suivantes. Lorsque plusieurs membres interviennent sur une même vente, la répartition suit le journal du CRM. Le Partenaire établit une facture pour chaque commission, selon son régime fiscal."],
+      ["Outils et frais", "Le CRM, les prospects vérifiés, les scripts, l'audit et le devis sont fournis sans frais et restent la propriété de Norya. Une fiche sans action pendant 14 jours peut être confiée à un autre membre. Les frais du Partenaire (téléphone, internet, déplacements) restent à sa charge."],
+      ["Bonne conduite", "Le Partenaire présente les offres avec honnêteté, sans promettre de résultat non garanti, reste courtois, cesse toute relance à la demande du prospect et tient ses fiches à jour dans le CRM le jour même."],
+      ["Confidentialité et non-détournement", "Les prix internes, méthodes, prestataires, scripts et documents de Norya sont confidentiels pendant le contrat et deux ans après. Pendant le contrat et douze mois après, le Partenaire ne propose pas d'offre concurrente aux prospects et clients connus par Norya. Le nom et le logo de Norya ne servent qu'à la mission ; les identifiants du CRM sont personnels."],
+      ["Durée et fin", "Le contrat est à durée indéterminée. Pendant le premier mois, chacun peut y mettre fin sans préavis ; ensuite, avec un préavis de 7 jours par e-mail. Il prend fin sans préavis en cas de faute grave : encaissement d'une somme, fausse déclaration, extraction de données ou dénigrement de Norya. Les commissions des ventes encaissées avant la fin restent dues ; l'accès au CRM est fermé."],
+      ["Dispositions générales", "Le contrat est personnel et ne peut être cédé. Toute nouvelle version doit être signée par le Partenaire pour s'appliquer. Il est soumis au droit français : en cas de désaccord, les parties cherchent une solution amiable pendant 30 jours, puis saisissent les tribunaux du siège de Norya. La signature électronique, horodatée par le serveur, vaut consentement (articles 1366 et 1367 du Code civil)."]
+    ],
+    rgpd:[
+      "Norya, responsable du traitement, utilise les données du Partenaire (identité, coordonnées, SIRET, RIB, signature, activité dans le CRM) pour gérer ce contrat, verser les commissions et respecter ses obligations comptables et sociales. Base légale : l'exécution du contrat et les obligations légales de Norya.",
+      "Ces données sont réservées à Norya et à ses prestataires techniques (hébergement, paiement), tenus à la confidentialité. Elles sont conservées pendant le contrat puis 5 ans, et 10 ans pour les pièces comptables.",
+      "Le Partenaire dispose d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de ses données (articles 15 à 21 du RGPD). Il l'exerce en écrivant à {EMAIL}. Il peut aussi adresser une réclamation à la CNIL (cnil.fr).",
+      "Les données des prospects et des clients appartiennent à Norya. Le Partenaire ne les utilise que pour sa mission, ne les copie ni ne les transmet, signale toute fuite sous 48 heures et les supprime à la fin du contrat."
     ]
   }
 };
@@ -12618,40 +12578,47 @@ function padSignature(cv){
   };
 }
 
-/* Les articles du contrat, en HTML, pour l'écran comme pour le document. */
-const contratArticlesHTML = v => (CONTRATS[v] || CONTRATS[CONTRAT_VERSION]).articles.map(([t, ps], i) =>
-  `<h3>Article ${i + 1}. ${esc(t)}</h3>${ps.map(p => `<p>${esc(p)}</p>`).join("")}`).join("");
+const contratVersion = v => CONTRATS[v] || CONTRATS[CONTRAT_VERSION];
 const siretLisible = s => String(s || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
+
+/* Page 2 : précisions et conditions contractuelles, puis la protection des données. */
+function precisionsHTML(v, email){
+  const x = contratVersion(v);
+  return `<div class="ct-prec">${x.precisions.map(([t, p]) => `<p><b>${esc(t)}.</b> ${esc(p)}</p>`).join("")}</div>
+    <div class="ct-rgpd"><b>Protection de vos données personnelles</b>${x.rgpd.map(p => `<p>${esc(p.replace("{EMAIL}", email || "contact.noryalead@gmail.com"))}</p>`).join("")}</div>`;
+}
 
 /* Conditions particulières : ce qui est propre à chaque commercial. */
 const MISSIONS = {
-  setter:{ label:"Setter", part:250, texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, qualifier leur besoin et obtenir un rendez-vous diagnostic, mené ensuite par un closer." },
-  closer:{ label:"Closer", part:350, texte:"Mener les rendez-vous diagnostic, présenter l'offre Norya et accompagner le prospect jusqu'à l'acceptation du devis et au paiement." },
-  both:{ label:"Set + Close", part:750, texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, obtenir le rendez-vous diagnostic, le mener, puis accompagner le prospect jusqu'à l'acceptation du devis et au paiement." }
+  setter:{ label:"Setter", texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, qualifier leur besoin et obtenir un rendez-vous diagnostic, mené ensuite par un closer." },
+  closer:{ label:"Closer", texte:"Mener les rendez-vous diagnostic, présenter l'offre Norya et accompagner le prospect jusqu'à l'acceptation du devis et au paiement." },
+  both:{ label:"Set + Close", texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, obtenir le rendez-vous diagnostic, le mener, puis accompagner le prospect jusqu'à l'acceptation du devis et au paiement." }
 };
 function conditionsHTML(c){
   const mi = MISSIONS[c.mission] || MISSIONS.both;
-  const debut = c.date_debut ? dateLongue(c.date_debut) : "à la date de signature";
+  const taux = Number(c.commission_taux ?? COMMERCIAL_RATE);
+  const exemples = PALIERS.map(p => eur(Math.round(p * taux / 100))).join(", ");
   const lignes = [
     ["Intitulé de la mission", `Apporteur d'affaires indépendant, rôle ${mi.label}`],
     ["Description", mi.texte],
-    ["Date de début", debut],
-    ["Durée", "Indéterminée, avec un premier mois de démarrage (article 3)"],
+    ["Date de début", c.date_debut ? dateLongue(c.date_debut) : "À la date de signature"],
+    ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${mi.part} € HT par client dont le paiement est encaissé par Norya. Aucun fixe, aucun minimum garanti.`],
-    ["Facturation et paiement", "Une facture par mois, réglée par virement sous 15 jours après réception"],
-    ["Retard de paiement", "Pénalités de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 €"],
-    ["Outils fournis", "Accès personnel au CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
+    ["Rémunération", `Commission de ${taux} % du prix du site vendu, soit ${exemples} selon la formule (${PALIERS.map(p => p + " €").join(", ")}). L'abonnement mensuel reste à Norya. Aucun fixe.`],
+    ["Versement", "Automatique, par virement, dans les heures qui suivent le paiement du client"],
+    ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
   ];
   return `<table class="ct-cond">${lignes.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`;
 }
 
-/* Le document imprimable, reconstruit depuis une ligne de contrats_commerciaux. */
+/* Le document imprimable, reconstruit depuis une ligne de contrats_commerciaux.
+   Page 1 : les parties, le motif, les conditions particulières et les signatures.
+   Page 2 : les précisions contractuelles et la protection des données. */
 function documentContratHTML(c, em, sigNorya = "", nomNorya = ""){
+  const v = contratVersion(c.version);
   const dirigeant = plein(em.representant) ? em.representant : nomNorya;
-  const v = CONTRATS[c.version] || CONTRATS[CONTRAT_VERSION];
   const quand = new Date(c.signe_le || Date.now());
   const date = quand.toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
   const heure = quand.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
@@ -12660,25 +12627,30 @@ function documentContratHTML(c, em, sigNorya = "", nomNorya = ""){
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Contrat ${esc(c.nom)}</title>
 <style>${DOC_CSS}
-h1{margin:6mm 0 1mm;font-size:17pt;text-align:center}
-.ver{text-align:center;color:#6b7280;font-size:9pt;margin-bottom:5mm}
-.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:5mm}
-.parties div{padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e5e7eb;font-size:9.6pt}
-.parties small{display:block;font-size:7.8pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;margin-bottom:4px}
-.parties b{font-size:10.5pt}
-body{font-size:9.8pt;line-height:1.45}
-h3{margin:3mm 0 .8mm;font-size:10pt;color:#2563eb;break-after:avoid}
-p{margin:0 0 1.4mm;text-align:justify}
-.entre{margin:2mm 0}
-.parties i{color:#6b7280;font-style:normal;font-size:8.8pt}
-h2{margin:5mm 0 2mm;font-size:11.5pt;text-transform:uppercase;letter-spacing:.08em;color:#0f172a;border-bottom:1px solid #e5e7eb;padding-bottom:1.5mm}
-.ct-cond{width:100%;border-collapse:collapse;font-size:9.4pt}
-.ct-cond th{width:34%;text-align:left;vertical-align:top;padding:5px 10px 5px 0;color:#4b5563;font-weight:600;border-bottom:1px solid #f1f5f9}
-.ct-cond td{padding:5px 0;border-bottom:1px solid #f1f5f9}
-.fait{margin-top:5mm;font-size:9.2pt;color:#4b5563}
-.sign{margin-top:3mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
-.sign div{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;min-height:30mm;font-size:9pt;color:#4b5563}
-.sign img{display:block;height:16mm;max-width:100%;object-fit:contain;object-position:left;margin:4px 0}
+body{font-size:9.4pt;line-height:1.42}
+h1{margin:3mm 0 0;font-size:16pt;text-align:center}
+.ver{text-align:center;color:#6b7280;font-size:8.6pt;margin-bottom:3mm}
+.entre{margin:1.5mm 0}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:2mm}
+.parties div{padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb;font-size:9pt}
+.parties small{display:block;font-size:7.6pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7280;margin-bottom:3px}
+.parties b{font-size:10pt}
+.parties i{color:#6b7280;font-style:normal;font-size:8.4pt}
+h2{margin:3.5mm 0 1.5mm;font-size:10pt;text-transform:uppercase;letter-spacing:.08em;color:#0f172a;border-bottom:1px solid #e5e7eb;padding-bottom:1mm}
+.motif{margin:0;text-align:justify}
+.ct-cond{width:100%;border-collapse:collapse;font-size:8.9pt}
+.ct-cond th{width:30%;text-align:left;vertical-align:top;padding:3.5px 10px 3.5px 0;color:#4b5563;font-weight:600;border-bottom:1px solid #f1f5f9}
+.ct-cond td{padding:3.5px 0;border-bottom:1px solid #f1f5f9}
+.fait{margin:3mm 0 1.5mm;font-size:8.8pt;color:#4b5563}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:12px;break-inside:avoid}
+.sign div{border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px;min-height:26mm;font-size:8.8pt;color:#4b5563}
+.sign img{display:block;height:13mm;max-width:100%;object-fit:contain;object-position:left;margin:3px 0}
+.saut{break-before:page;page-break-before:always}
+.ct-prec p{margin:0 0 2.2mm;text-align:justify;font-size:9.1pt}
+.ct-prec b{color:#2563eb}
+.ct-rgpd{margin-top:3mm;padding:10px 13px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb;font-size:8.6pt}
+.ct-rgpd > b{display:block;margin-bottom:1.5mm;font-size:9.4pt;color:#0f172a}
+.ct-rgpd p{margin:0 0 1.5mm;text-align:justify}
 </style></head><body>
 ${docBarre}
 <div class="doc">
@@ -12688,19 +12660,22 @@ ${docBarre}
 <p class="entre">Entre les soussignés :</p>
 <div class="parties">
   <div><small>Norya</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b>${plein(em.capital) ? `<br>Au capital de ${esc(em.capital)}` : ""}<br>${ligne(
-    em.adresse ? "Siège : " + em.adresse : "", em.siret ? "SIRET " + siretLisible(em.siret) : "", em.rcs, em.tva_intra ? "TVA " + em.tva_intra : "", em.email, em.tel)}${
+    em.adresse ? "Siège : " + em.adresse : "", em.siret ? "SIRET " + siretLisible(em.siret) : "", em.rcs, em.tva_intra ? "TVA " + em.tva_intra : "", em.tel ? "Tél. " + em.tel : "", em.email)}${
     plein(dirigeant) ? `<br>Représentée par ${esc(dirigeant)}${plein(em.qualite) ? ", " + esc(em.qualite) : ""}` : ""}<br><i>ci-après « Norya »</i></div>
-  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>Entrepreneur indépendant<br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.email, c.telephone)}<br><i>ci-après « le Partenaire »</i></div>
+  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>Entrepreneur indépendant<br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.telephone ? "Tél. " + c.telephone : "", c.email)}<br><i>ci-après « le Partenaire »</i></div>
 </div>
-<p class="entre">Il a été convenu ce qui suit.</p>
+<h2>Motif du contrat</h2>
+<p class="motif">${esc(v.motif)}</p>
 <h2>Conditions particulières</h2>
 ${conditionsHTML(c)}
-<h2>Conditions générales</h2>
-${contratArticlesHTML(c.version)}
-<p class="fait">Fait par voie électronique le ${date}. Chaque partie peut télécharger à tout moment un exemplaire de ce contrat depuis son espace.</p>
+<p class="fait">Le Partenaire reconnaît avoir lu les précisions et conditions contractuelles de la page 2, qui font partie du contrat. Fait par voie électronique le ${date} ; chaque partie peut en télécharger un exemplaire depuis son espace.</p>
 <div class="sign">
   <div>Pour Norya${plein(dirigeant) ? ", " + esc(dirigeant) : ""}<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}Le ${date}</div>
   <div>Le Partenaire, ${esc(c.nom)}<br>${imageSure(c.signature) ? `<img src="${imageSure(c.signature)}" alt="">` : ""}Signé électroniquement le ${date} à ${heure}</div>
+</div>
+<div class="saut">
+<h2>Précisions sur le contenu de votre contrat et conditions contractuelles</h2>
+${precisionsHTML(c.version, em.email)}
 </div>
 </div></body></html>`;
 }
@@ -12721,7 +12696,7 @@ function contratObligatoire(libre = false){
   const m = modal({
     title:"Ton contrat", wide:true, bloquant:!libre,
     body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55">Lis le contrat, complète tes informations et signe${libre ? "" : " pour accéder au CRM"}.</p>
-      <div class="ct-texte"><h3>Conditions particulières</h3>${conditionsHTML({ mission:me.mission, date_debut:me.date_debut })}<h3 style="margin-top:18px">Conditions générales</h3>${contratArticlesHTML(CONTRAT_VERSION)}</div>
+      <div class="ct-texte"><h3>Motif du contrat</h3><p>${esc(contratVersion(CONTRAT_VERSION).motif)}</p><h3>Conditions particulières</h3>${conditionsHTML({ mission:me.mission, date_debut:me.date_debut, commission_taux:me.commission_rate })}<h3 style="margin-top:18px">Précisions et conditions contractuelles</h3>${precisionsHTML(CONTRAT_VERSION, (state.emetteur || {}).email)}</div>
       <div class="fm-grid" style="margin-top:14px">
         <div class="field"><label>Nom</label><input class="input" value="${esc(me.full_name || "")}" disabled></div>
         <div class="field"><label for="ctSiret">SIRET (14 chiffres)</label><input class="input" id="ctSiret" inputmode="numeric" maxlength="17" placeholder="123 456 789 00012"></div>
@@ -15031,7 +15006,7 @@ function userForm(id){
           </select></div>
         <div class="field"><label for="u_mission">Mission (contrat)</label>
           <select class="select" id="u_mission">${Object.entries(MISSIONS).map(([k, x]) =>
-            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${x.part} € par client</option>`).join("")}</select></div>
+            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
         <div class="field"><label for="u_debut">Date de début (contrat)</label>
           <input class="input" type="date" id="u_debut" value="${esc(u.date_debut || "")}"></div>
       </div>
