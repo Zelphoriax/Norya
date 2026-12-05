@@ -803,6 +803,8 @@ th.act-col,td.act-col{width:1%;white-space:nowrap;padding-right:14px}
 .maj-carte p{margin:8px 0 0;font-size:13.5px;color:var(--text-2);line-height:1.45}
 .maj-etat{display:block;margin-top:14px;font-size:12.5px;color:var(--accent);font-weight:600}
 .maj-carte .lok-bar{margin-top:12px}
+.maj-btn{margin-top:16px;padding:10px 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.maj-btn:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){
   .login-ok,.login-ok.out{animation-duration:.2s}
   .lok-paths path{animation:none;stroke-dasharray:none}
@@ -2947,6 +2949,15 @@ tr.inactif{opacity:.65}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+/* Empreinte de la version chargée : styles et code tels que livrés.
+   Comparée à la page en ligne pour savoir si une mise à jour est sortie. */
+function empreinteCode(doc){
+  const t = [...doc.querySelectorAll("style, script:not([src])")].map(e => e.textContent).join("\u0000");
+  let x = 2166136261;
+  for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); }
+  return t.length + ":" + (x >>> 0);
+}
+const EMPREINTE_LOCALE = (() => { try { return empreinteCode(document); } catch { return null; } })();
 /* =========================================================
    1. Configuration
    ========================================================= */
@@ -7973,6 +7984,7 @@ function ouvrirFiche(id){
           ${plein(f.telephone) ? `<a class="fm-appeler" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}" title="Appeler ${esc(f.telephone)}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Appeler</a>` : ""}</div></div>
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
         <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
+        <div class="field full"><label>Adresse</label><input class="input" data-d="adresse" value="${esc(adresseFiche(f))}" placeholder="12 rue de la Paix, 35000 Rennes" autocomplete="off"></div>
         <div class="field"><label>Statut de suivi</label><select class="select" data-c="prochaine_action">
           <option value="">—</option>${Object.keys(STATUTS_SUIVI).map(l => `<option ${f.prochaine_action === l ? "selected" : ""}>${l}</option>`).join("")}
           ${plein(f.prochaine_action) && !(f.prochaine_action in STATUTS_SUIVI) ? `<option selected>${esc(f.prochaine_action)}</option>` : ""}</select></div>
@@ -8298,6 +8310,7 @@ const IMPORT_COLONNES = {
   metier:      ["metier","activite","categorie","type","profession","secteur"],
   contact_nom: ["contact","nomducontact","interlocuteur","gerant"],
   email:       ["email","mail","courriel","adressemail"],
+  adresse:     ["adresse","address","adressepostale","rue","adresseentreprise"],
   probleme_visible:["probleme","problemevisible","constat"],
   notes:       ["notes","note","commentaire","remarque"],
   lien_site:      ["site","siteweb","website","siteinternet","url"],
@@ -8313,6 +8326,7 @@ const IMPORT_COLONNES = {
 function donneesImport(p){
   const d = {};
   if (p.notes) d.notes = p.notes;
+  if (p.adresse) d.adresse = String(p.adresse).trim();
   const sources = [p.lien_maps, p.lien_linkedin, p.lien_instagram, p.lien_facebook, p.lien_autre]
     .map(u => (u ? lienSur(u) : null)).filter(Boolean);
   const site = p.lien_site ? lienSur(p.lien_site) : null;
@@ -11810,7 +11824,7 @@ function documentAuditHTML(f, audit){
   const trie = items => ordre.flatMap(g => items.filter(it => it.g === g));
   const auteur = viewer();
   const date = new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
-  const lieu = [f.metier, f.ville].filter(plein).map(esc).join(" · ");
+  const lieu = [f.metier, adresseFiche(f) || f.ville].filter(plein).map(esc).join(" · ");
   const priorites = trie(tous).slice(0, 3);
   const C = 2 * Math.PI * 44, arc = C * score / 100;
   const forts = AUDIT_FORTS.filter(([k]) => audit.forts.includes(k)).map(([, l]) => l);
@@ -11928,12 +11942,12 @@ ${docImpression}
    fiches.donnees.devis. Les coordonnées de Norya sont communes à tous.
    ========================================================= */
 const DEVIS_OPTIONS = [
-  { k:"suivi",   t:"Suivi mensuel de l'image",       d:"Mise à jour des photos, des avis et des informations chaque mois.", prix:290, mensuel:true },
-  { k:"photos",  t:"Séance photo des chantiers",     d:"Un photographe sur 2 chantiers et l'équipe.", prix:390 },
-  { k:"logo",    t:"Logo et identité visuelle",      d:"Logo, couleurs et modèles prêts pour vos supports.", prix:450 },
-  { k:"avis",    t:"Campagne de demandes d'avis",    d:"Relance de vos anciens clients pour obtenir des avis.", prix:190 },
-  { k:"pages",   t:"Page service supplémentaire",    d:"Une page dédiée à un service ou une ville en plus.", prix:120, qte:true },
-  { k:"cartes",  t:"Cartes de visite et flyers",     d:"Création des fichiers prêts à imprimer.", prix:150 }
+  { k:"suivi",       t:"Suivi mensuel de l'image",          d:"Mise à jour des photos, des avis et des informations chaque mois.", prix:290, mensuel:true },
+  { k:"logo",        t:"Logo et identité visuelle",         d:"Logo et couleurs appliqués au site, à la fiche Google et aux réseaux.", prix:450 },
+  { k:"pages",       t:"Page service supplémentaire",       d:"Une page dédiée à un service ou une ville en plus.", prix:120, qte:true },
+  { k:"realisations",t:"Page Réalisations",                 d:"Vos chantiers présentés en avant / après, à partir de vos propres photos.", prix:250 },
+  { k:"reseaux",     t:"Profils réseaux harmonisés",        d:"Facebook, Instagram et LinkedIn aux mêmes informations et à la même image que le site.", prix:190 },
+  { k:"devis_ligne", t:"Demande de devis en ligne",         d:"Formulaire sur le site : le client décrit son chantier, vous recevez la demande par e-mail.", prix:150 }
 ];
 const PILIERS = ["Audit et diagnostic", "Refonte de l'image", "Preuves d'autorité", "Visibilité et avis", "Suivi et optimisation"];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
@@ -11949,17 +11963,20 @@ const eur2 = n => (Number(n) || 0).toLocaleString("fr-FR", { minimumFractionDigi
 const ajouterJours = (iso, j) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + j); return d.toISOString().slice(0, 10); };
 const dateLongue = iso => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
 
+/* Adresse de l'entreprise (information publique) : saisie sur la fiche,
+   importée, ou relevée par l'audit. Vide si on ne l'a pas. */
+const adresseFiche = f => { const d = dn(f); return String(d.adresse || d.audit?.adresse || "").trim(); };
 function devisDefaut(f){
   const d = dn(f), v = valeurFiche(f.metier, d, f.entreprise);
   const t = today();
   return {
     numero:`D${t.replaceAll("-", "")}-${String(f.id).replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase()}`,
     date:t, validite:30, delai:"1 mois",
-    client:{ entreprise:f.entreprise || "", contact:f.contact_nom || "", adresse:"", ville:f.ville || "", email:f.email || "", tel:f.telephone || "" },
+    client:{ entreprise:f.entreprise || "", contact:f.contact_nom || "", adresse:adresseFiche(f), ville:f.ville || "", email:f.email || "", tel:f.telephone || "" },
     prix:Number(d.offre_montant) || v.vise || 2500, piliers:true,
     options:{}, lignes:[],
     remise:{ type:"pct", val:0 },
-    tva:"franchise", acompte:50, echeances:1, moyens:["virement"],
+    tva:"franchise", acompte:0, echeances:1, moyens:["virement"],
     notes:""
   };
 }
@@ -11992,6 +12009,7 @@ async function ouvrirDevis(id){
   const em = await lireEmetteur();
   const dv = { ...devisDefaut(f), ...(dn(f).devis || {}) };
   dv.client = { ...devisDefaut(f).client, ...(dv.client || {}) };
+  if (!plein(dv.client.adresse)) dv.client.adresse = adresseFiche(f);
   const champ = (lab, attr, val, type = "text", extra = "") =>
     `<div class="field"><label>${lab}</label><input class="input" ${attr} type="${type}" value="${esc(val ?? "")}" ${extra}></div>`;
   const m = modal({ title:"Devis : " + f.entreprise, wide:true,
@@ -14399,32 +14417,25 @@ if (!DEMO) sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") lo
    puis rechargement forcé. Au redémarrage, l'animation de connexion
    s'affiche en « Reconnexion en cours » et l'on revient au même endroit.
    ========================================================= */
-const MAJ_CLE = "noryaMaj";
-let majEmpreinte = null, majLancee = false;
+const MAJ_CLE = "noryaMaj", MAJ_DERNIERE = "noryaMajFaite";
+let majLancee = false;
 
-async function empreintePage(){
-  const url = location.origin + location.pathname;
-  try {
-    const h = await fetch(url, { method:"HEAD", cache:"no-store" });
-    const etag = h.ok && (h.headers.get("etag") || h.headers.get("last-modified"));
-    if (etag) return etag;
-  } catch { return null; }
-  try {
-    const r = await fetch(url, { cache:"no-store" });
-    if (!r.ok) return null;
-    const t = await r.text();
-    let x = 2166136261;
-    for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); }
-    return t.length + ":" + (x >>> 0);
-  } catch { return null; }
-}
-
+/* Toutes les minutes, au retour sur l'onglet et au focus : on relit la page
+   en ligne (sans cache) et on compare son code à celui qui tourne ici. */
 async function verifierMaj(){
-  if (majLancee || !/^https?:/.test(location.protocol)) return;
-  const e = await empreintePage();
-  if (!e) return;
-  if (majEmpreinte === null){ majEmpreinte = e; return; }
-  if (e !== majEmpreinte) annoncerMaj();
+  if (majLancee || !/^https?:/.test(location.protocol) || !EMPREINTE_LOCALE) return;
+  try {
+    const r = await fetch(location.pathname + "?verif=" + Date.now(), { cache:"no-store" });
+    if (!r.ok) return;
+    const distant = empreinteCode(new DOMParser().parseFromString(await r.text(), "text/html"));
+    if (distant === EMPREINTE_LOCALE) return;
+    /* Garde-fou : juste après une mise à jour, un cache en retard pourrait
+       relancer sans fin. On attend deux minutes avant de réessayer. */
+    const derniere = Number(sessionStorage.getItem(MAJ_DERNIERE) || 0);
+    if (Date.now() - derniere < 2 * 60000) return;
+    console.info("[Norya] nouvelle version en ligne", EMPREINTE_LOCALE, "→", distant);
+    annoncerMaj();
+  } catch { /* hors ligne : on réessaiera */ }
 }
 
 function majEnAttente(){
@@ -14437,33 +14448,46 @@ function majEnAttente(){
 async function annoncerMaj(){
   if (majLancee) return;
   majLancee = true;
+  const DELAI = 10;
   const voile = document.createElement("div");
   voile.className = "maj-voile";
   voile.setAttribute("role", "alertdialog");
   voile.innerHTML = `<div class="maj-carte">
     <span class="maj-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></span>
     <h3>Mise à jour disponible</h3>
-    <p>Une nouvelle version de Norya vient d'être publiée. La page va se recharger, vous reviendrez exactement où vous étiez.</p>
+    <p>Une nouvelle version de Norya vient d'être publiée. Votre travail est enregistré, puis la page se recharge et vous revenez exactement où vous étiez.</p>
     <span class="maj-etat" aria-live="polite">Enregistrement de votre travail…</span>
-    <span class="lok-bar" aria-hidden="true"><i style="animation-duration:3000ms"></i></span></div>`;
+    <span class="lok-bar" aria-hidden="true"><i style="animation-duration:${DELAI}s"></i></span>
+    <button type="button" class="maj-btn" disabled>Mettre à jour maintenant</button></div>`;
   document.body.append(voile);
-  const etat = voile.querySelector(".maj-etat");
-  const debut = Date.now();
+  const etat = voile.querySelector(".maj-etat"), btn = voile.querySelector(".maj-btn");
 
   /* Sauvegarde : la fiche ouverte enregistre ce qui a été tapé. */
   try {
     const fn = avantFermeture;
     if (fn) await Promise.race([fn(), new Promise(r => setTimeout(r, 6000))]);
-    etat.textContent = "Travail enregistré. Rechargement…";
-  } catch {
-    etat.textContent = "Rechargement…";
-  }
+  } catch { /* on recharge quand même */ }
   try {
     if (state.me) sessionStorage.setItem(MAJ_CLE, JSON.stringify({
       t:Date.now(), view:state.view, fiche:ficheOuverteId, y:Math.round(scrollY) }));
-  } catch { /* stockage indisponible : on recharge quand même */ }
-  await new Promise(r => setTimeout(r, Math.max(0, 3000 - (Date.now() - debut))));
-  location.reload();
+  } catch {}
+
+  let fait = false;
+  const recharger = () => {
+    if (fait) return; fait = true;
+    try { sessionStorage.setItem(MAJ_DERNIERE, String(Date.now())); } catch {}
+    /* Adresse neuve : le navigateur ne peut pas resservir l'ancienne page. */
+    location.replace(location.pathname + "?maj=" + Date.now() + location.hash);
+  };
+  btn.disabled = false;
+  btn.onclick = recharger;
+  let reste = DELAI;
+  const tic = () => {
+    etat.textContent = `Travail enregistré. Mise à jour dans ${reste} s…`;
+    if (reste-- <= 0) return recharger();
+    setTimeout(tic, 1000);
+  };
+  tic();
 }
 
 /* Appelée une fois l'application affichée : remet la page, le défilement
@@ -14471,6 +14495,8 @@ async function annoncerMaj(){
 function reprendreApresMaj(){
   const v = majEnAttente();
   try { sessionStorage.removeItem(MAJ_CLE); } catch {}
+  /* On retire le « ?maj=… » de l'adresse une fois la nouvelle version chargée. */
+  if (/[?&]maj=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
   if (!v) return false;
   const bouton = v.view && document.querySelector(`#nav button[data-view="${CSS.escape(v.view)}"]`);
   if (bouton && !bouton.classList.contains("hidden") && v.view !== state.view){
@@ -14483,7 +14509,9 @@ function reprendreApresMaj(){
   return true;
 }
 
-verifierMaj();
+if (/[?&]maj=/.test(location.search) && !majEnAttente())
+  history.replaceState(null, "", location.pathname + location.hash);
+setTimeout(verifierMaj, 5000);
 setInterval(verifierMaj, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierMaj(); });
 window.addEventListener("focus", verifierMaj);
