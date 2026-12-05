@@ -11937,7 +11937,8 @@ const DEVIS_OPTIONS = [
 ];
 const PILIERS = ["Audit et diagnostic", "Refonte de l'image", "Preuves d'autorité", "Visibilité et avis", "Suivi et optimisation"];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
-const EMETTEUR_DEF = { nom:"Norya", adresse:"", siret:"", email:"contact.noryalead@gmail.com", tel:"" };
+const EMETTEUR_DEF = { nom:"Norya", adresse:"", siret:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
+const ibanLisible = i => String(i || "").replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
 /* Coordonnées de Norya : les mêmes sur tous les devis, réglées par
    l'administrateur (table parametres, clé « entreprise »). */
 async function lireEmetteur(){
@@ -12045,6 +12046,9 @@ async function ouvrirDevis(id){
         ${champ("Adresse", 'data-em="adresse"', em.adresse)}
         ${champ("Téléphone", 'data-em="tel"', em.tel, "tel")}
         ${champ("Email", 'data-em="email"', em.email, "email")}
+        ${champ("Titulaire du compte", 'data-em="titulaire"', em.titulaire)}
+        ${champ("IBAN", 'data-em="iban"', ibanLisible(em.iban))}
+        ${champ("BIC", 'data-em="bic"', em.bic)}
       </div></details>` : ""}
 
       <div class="dv-totaux" id="dvTotaux"></div>
@@ -12079,7 +12083,7 @@ async function ouvrirDevis(id){
     });
     dv.lignes = [...libres.querySelectorAll("[data-li]")].map(el => ({
       t:el.querySelector("[data-lt]").value, q:+el.querySelector("[data-lq]").value || 1, pu:+el.querySelector("[data-lp]").value || 0 }));
-    m.querySelectorAll("[data-em]").forEach(el => em[el.dataset.em] = el.value.trim());
+    m.querySelectorAll("[data-em]").forEach(el => em[el.dataset.em] = el.dataset.em === "iban" ? el.value.replace(/\s/g, "").toUpperCase() : el.value.trim());
   };
   const peindre = () => {
     lire();
@@ -12155,6 +12159,10 @@ td small{display:block;color:#6b7280;font-size:8.8pt}
 .tot div{display:flex;justify-content:space-between;padding:5px 12px;font-size:10pt}
 .tot .grand{margin:4px 0;padding:10px 12px;border-radius:10px;background:#2563eb;color:#fff;font-size:12pt;font-weight:800}
 .tot .min{color:#4b5563}
+.rib{margin-top:4mm;display:flex;align-items:center;gap:18px;padding:12px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;break-inside:avoid;font-size:9.6pt}
+.rib h3{margin:0;font-size:9pt;text-transform:uppercase;letter-spacing:.1em;color:#2563eb;white-space:nowrap}
+.rib b{font-size:11.5pt;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.rib span{color:#4b5563}
 .sign{margin-top:4mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
 .sign div{border:1px dashed #cbd5e1;border-radius:12px;padding:10px 14px;height:26mm;font-size:9pt;color:#6b7280}
 .pied{margin-top:3mm;font-size:8pt;color:#9ca3af;text-align:center}
@@ -12195,6 +12203,10 @@ ${docBarre}
     ${c.acompte ? `<div class="min"><span>Acompte à la signature</span><b>${eur2(c.acompte)}</b></div>` : ""}
   </div>
 </div>
+${plein(em.iban) && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
+  <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${em.bic ? ` <span>· BIC : </span>${esc(em.bic)}` : ""}<br>
+  <span>IBAN : </span><b>${esc(ibanLisible(em.iban))}</b><br>
+  <span>Référence à indiquer : </span>${esc(dv.numero)}</div></div>` : ""}
 <div class="sign">
   <div><b>${esc(em.nom || "Norya")}</b><br>Date et signature</div>
   <div><b>Bon pour accord</b><br>Date, signature et cachet du client, précédés de la mention « Bon pour accord ».</div>
