@@ -3168,9 +3168,12 @@ const THEMES = {
    travaille deux à quatre fois plus (écrans à 60, 120 ou 144 Hz). */
 const IMAGE_MIN = 1000 / 30 - 1;
 
+/* Le fond animé est coupé par défaut : il charge l'écran pour qui n'a pas
+   l'habitude. Chacun peut le rallumer dans Réglages (choix gardé sur l'appareil). */
+const fondAnimeActif = () => { try { return localStorage.getItem("noryaFondAnime") === "1"; } catch { return false; } };
 const Sparkles = (() => {
   const canvas = document.getElementById("sparklesBg");
-  if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return { refresh(){} };
+  if (!canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) return { refresh(){}, activer(){} };
   const ctx = canvas.getContext("2d");
 
   const MIN_SIZE = 0.5, MAX_SIZE = 1.5;   /* rayon en px */
@@ -3258,12 +3261,20 @@ const Sparkles = (() => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(resize, 180);
   });
-  document.addEventListener("visibilitychange", () => document.hidden ? pause() : play());
+  let actif = fondAnimeActif();
+  document.addEventListener("visibilitychange", () => document.hidden || !actif ? pause() : play());
 
-  refresh(); resize(); play();
-  requestAnimationFrame(() => canvas.classList.add("on"));  /* fondu d'apparition */
+  function activer(on){
+    actif = on;
+    try { localStorage.setItem("noryaFondAnime", on ? "1" : "0"); } catch {}
+    if (on){ play(); requestAnimationFrame(() => canvas.classList.add("on")); }
+    else { pause(); canvas.classList.remove("on"); ctx.clearRect(0, 0, w, h); }
+  }
 
-  return { refresh };
+  refresh(); resize();
+  if (actif){ play(); requestAnimationFrame(() => canvas.classList.add("on")); }  /* fondu d'apparition */
+
+  return { refresh, activer };
 })();
 
 /* =========================================================
@@ -13130,6 +13141,11 @@ function viewReglages(){
             <small>${t.label}</small>
           </button>`).join("")}
       </div>
+      <div class="toggle" id="fondAnime" role="checkbox" tabindex="0" aria-checked="${fondAnimeActif()}" style="margin-top:18px">
+        <div class="txt"><b>Fond animé</b>
+          <small>${fondAnimeActif() ? "Des particules bougent derrière l'écran." : "Désactivé : fond fixe, plus lisible."}</small></div>
+        <div class="switch" aria-checked="${fondAnimeActif()}"></div>
+      </div>
     </div>
   </div>`;
 
@@ -13676,6 +13692,12 @@ function wire(){
     } catch (err) { toast("Échec : " + err.message, "err"); }
   };
 
+  const fa = $("#fondAnime");
+  if (fa){
+    const flipFa = () => { Sparkles.activer(!fondAnimeActif()); render(); };
+    fa.onclick = flipFa;
+    fa.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flipFa(); } };
+  }
   const vis = $("#photoPublic");
   if (vis) {
     const flip = async () => {
