@@ -2498,6 +2498,9 @@ img,svg,video{max-width:100%}
 .ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
 .ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
 .ct-texte p{margin:0 0 6px;color:var(--text-2)}
+.ct-texte .ct-cond{width:100%;border-collapse:collapse;font-size:12.5px}
+.ct-texte .ct-cond th{width:36%;text-align:left;vertical-align:top;padding:6px 10px 6px 0;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line-soft)}
+.ct-texte .ct-cond td{padding:6px 0;color:var(--text-2);border-bottom:1px solid var(--line-soft)}
 .ct-ok{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:13.5px;cursor:pointer}
 .sig-apercu{display:flex;align-items:center;justify-content:center;height:96px;margin-bottom:14px;border-radius:var(--r-sm);background:#fff;border:1px solid var(--line)}
 .sig-apercu img{max-height:80px;max-width:90%}
@@ -4832,7 +4835,11 @@ const demoStore = {
   async deposerRib(id, file){ this._ribUrl = URL.createObjectURL(file); return `${id}/rib-${Date.now()}.pdf`; },
   async lienRib(){ return this._ribUrl || "about:blank"; },
   async monContrat(id, version){ return this._contrats.find(c => c.profile_id === id && c.version === version) || null; },
-  async signerContrat(row){ this._contrats.unshift({ ...row, id:"ct" + this._contrats.length, signe_le:new Date().toISOString() }); },
+  async signerContrat(row){
+    const p = this._team.find(t => t.id === row.profile_id) || {};
+    this._contrats.unshift({ ...row, id:"ct" + this._contrats.length, signe_le:new Date().toISOString(),
+      mission:p.mission || "both", date_debut:p.date_debut || new Date().toISOString().slice(0, 10) });
+  },
   async contrats(){ return this._contrats; },
   async deleteMember(id){
     const t = this._team.find(x => x.id === id);
@@ -12137,7 +12144,7 @@ const dureeProgramme = sel => sel.includes("suivi") ? DUREE_OFFRE : "2 semaines 
 const DELAIS_AUTO = ["", "1 mois", "2 semaines de réalisation, puis 3 semaines d'accompagnement", "2 semaines de réalisation"];
 const delaiAuto = sel => sel.includes("suivi") ? DELAIS_AUTO[2] : DELAIS_AUTO[3];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
-const EMETTEUR_DEF = { nom:"Norya", forme:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
+const EMETTEUR_DEF = { nom:"Norya", forme:"", capital:"", representant:"", qualite:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"", titulaire:"", iban:"", bic:"" };
 const ibanLisible = i => String(i || "").replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
 /* Coordonnées de Norya : les mêmes sur tous les devis, réglées par
    l'administrateur (table parametres, clé « entreprise »). */
@@ -12257,6 +12264,9 @@ async function ouvrirDevis(id){
       ${realAdmin() ? `<details class="au-cat" style="--cc:#64748b"><summary><span class="au-pastille"></span>Coordonnées de Norya <small>communes à tous les devis</small></summary><div class="dv-in fm-grid">
         ${champ("Nom", 'data-em="nom"', em.nom)}
         ${champ("Forme juridique", 'data-em="forme"', em.forme, "text", 'placeholder="EI, SASU, SARL…"')}
+        ${champ("Capital social", 'data-em="capital"', em.capital, "text", 'placeholder="Si société, ex : 1 000 €"')}
+        ${champ("Dirigeant (nom)", 'data-em="representant"', em.representant, "text", 'placeholder="Signataire des contrats"')}
+        ${champ("Qualité du dirigeant", 'data-em="qualite"', em.qualite, "text", 'placeholder="Président, gérant, entrepreneur individuel…"')}
         ${champ("SIRET", 'data-em="siret"', em.siret)}
         ${champ("RCS ou RM", 'data-em="rcs"', em.rcs, "text", 'placeholder="Si immatriculé, ex : RCS Brest 123 456 789"')}
         ${champ("N° TVA intracommunautaire", 'data-em="tva_intra"', em.tva_intra, "text", 'placeholder="Seulement si assujetti à la TVA"')}
@@ -12520,7 +12530,7 @@ const CONTRAT_VERSION = "2026-12-05";
 const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
-    titre:"Contrat de partenariat commercial indépendant",
+    titre:"Contrat d'apporteur d'affaires indépendant",
     articles:[
       ["Objet", [
         "Norya confie au Partenaire, qui l'accepte, la mission de présenter ses offres d'accompagnement digital aux entreprises du bâtiment et artisans, et de les accompagner jusqu'à l'acceptation du devis Norya.",
@@ -12545,13 +12555,14 @@ const CONTRATS = {
         "Fournir les outils et des prospects vérifiés, réaliser les prestations vendues aux clients, et informer le Partenaire de tout changement de prix ou d'offre avant qu'il ne s'applique.",
         "Tenir dans le CRM le suivi des ventes du Partenaire et lui verser ses commissions dans les délais prévus."]],
       ["Rémunération", [
-        "Pour chaque client dont le devis est accepté et le paiement encaissé par Norya, le Partenaire perçoit une commission forfaitaire selon son rôle sur la vente : Setter (prise de rendez-vous) 250 €, Closer (conclusion de la vente) 350 €, Set + Close (les deux) 750 €.",
+        "Pour chaque client dont le devis est accepté et le paiement encaissé par Norya, le Partenaire perçoit la commission forfaitaire prévue aux conditions particulières, selon son rôle sur la vente : Setter (prise de rendez-vous) 250 € HT, Closer (conclusion de la vente) 350 € HT, Set + Close (les deux) 750 € HT.",
         "Le rôle de chacun est établi par le journal du CRM (qui a obtenu le rendez-vous, qui a conclu). Si plusieurs membres de l'équipe sont intervenus et ne s'accordent pas, Norya tranche sur la base de ce journal.",
         "Aucune commission n'est due tant que le client n'a pas payé. Si le client est remboursé dans les 30 jours suivant son paiement, la commission correspondante est déduite des commissions suivantes.",
         "La commission est la seule rémunération du Partenaire : pas de fixe, pas de minimum garanti, pas d'avance."]],
       ["Facturation et paiement", [
         "Le Partenaire adresse à Norya une facture par mois, reprenant les ventes encaissées du mois et comportant les mentions légales obligatoires. Les montants s'entendent hors TVA : le Partenaire facture selon son régime fiscal (par exemple « TVA non applicable, article 293 B du CGI » en micro-entreprise).",
-        "Norya règle par virement dans les 15 jours suivant la réception de la facture."]],
+        "Norya règle par virement dans les 15 jours suivant la réception de la facture, sur le compte dont le Partenaire a fourni le RIB dans son espace.",
+        "Tout retard de paiement fait courir, de plein droit, des pénalités égales à trois fois le taux d'intérêt légal, ainsi que l'indemnité forfaitaire pour frais de recouvrement de 40 € (articles L441-10 et D441-5 du Code de commerce)."]],
       ["Frais", [
         "Les frais du Partenaire (téléphone, internet, déplacements, matériel) restent à sa charge, sauf accord écrit préalable de Norya."]],
       ["Données personnelles", [
@@ -12612,8 +12623,34 @@ const contratArticlesHTML = v => (CONTRATS[v] || CONTRATS[CONTRAT_VERSION]).arti
   `<h3>Article ${i + 1}. ${esc(t)}</h3>${ps.map(p => `<p>${esc(p)}</p>`).join("")}`).join("");
 const siretLisible = s => String(s || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, "$1 $2 $3 $4");
 
+/* Conditions particulières : ce qui est propre à chaque commercial. */
+const MISSIONS = {
+  setter:{ label:"Setter", part:250, texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, qualifier leur besoin et obtenir un rendez-vous diagnostic, mené ensuite par un closer." },
+  closer:{ label:"Closer", part:350, texte:"Mener les rendez-vous diagnostic, présenter l'offre Norya et accompagner le prospect jusqu'à l'acceptation du devis et au paiement." },
+  both:{ label:"Set + Close", part:750, texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, obtenir le rendez-vous diagnostic, le mener, puis accompagner le prospect jusqu'à l'acceptation du devis et au paiement." }
+};
+function conditionsHTML(c){
+  const mi = MISSIONS[c.mission] || MISSIONS.both;
+  const debut = c.date_debut ? dateLongue(c.date_debut) : "à la date de signature";
+  const lignes = [
+    ["Intitulé de la mission", `Apporteur d'affaires indépendant, rôle ${mi.label}`],
+    ["Description", mi.texte],
+    ["Date de début", debut],
+    ["Durée", "Indéterminée, avec un premier mois de démarrage (article 3)"],
+    ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
+    ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
+    ["Rémunération", `Commission forfaitaire de ${mi.part} € HT par client dont le paiement est encaissé par Norya. Aucun fixe, aucun minimum garanti.`],
+    ["Facturation et paiement", "Une facture par mois, réglée par virement sous 15 jours après réception"],
+    ["Retard de paiement", "Pénalités de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 €"],
+    ["Outils fournis", "Accès personnel au CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
+    ["Exclusivité", "Aucune, de part et d'autre"]
+  ];
+  return `<table class="ct-cond">${lignes.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`;
+}
+
 /* Le document imprimable, reconstruit depuis une ligne de contrats_commerciaux. */
 function documentContratHTML(c, em, sigNorya = "", nomNorya = ""){
+  const dirigeant = plein(em.representant) ? em.representant : nomNorya;
   const v = CONTRATS[c.version] || CONTRATS[CONTRAT_VERSION];
   const quand = new Date(c.signe_le || Date.now());
   const date = quand.toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" });
@@ -12632,7 +12669,14 @@ h1{margin:6mm 0 1mm;font-size:17pt;text-align:center}
 body{font-size:9.8pt;line-height:1.45}
 h3{margin:3mm 0 .8mm;font-size:10pt;color:#2563eb;break-after:avoid}
 p{margin:0 0 1.4mm;text-align:justify}
-.sign{margin-top:6mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
+.entre{margin:2mm 0}
+.parties i{color:#6b7280;font-style:normal;font-size:8.8pt}
+h2{margin:5mm 0 2mm;font-size:11.5pt;text-transform:uppercase;letter-spacing:.08em;color:#0f172a;border-bottom:1px solid #e5e7eb;padding-bottom:1.5mm}
+.ct-cond{width:100%;border-collapse:collapse;font-size:9.4pt}
+.ct-cond th{width:34%;text-align:left;vertical-align:top;padding:5px 10px 5px 0;color:#4b5563;font-weight:600;border-bottom:1px solid #f1f5f9}
+.ct-cond td{padding:5px 0;border-bottom:1px solid #f1f5f9}
+.fait{margin-top:5mm;font-size:9.2pt;color:#4b5563}
+.sign{margin-top:3mm;display:grid;grid-template-columns:1fr 1fr;gap:14px;break-inside:avoid}
 .sign div{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;min-height:30mm;font-size:9pt;color:#4b5563}
 .sign img{display:block;height:16mm;max-width:100%;object-fit:contain;object-position:left;margin:4px 0}
 </style></head><body>
@@ -12641,13 +12685,21 @@ ${docBarre}
 <div class="marque"><i>N</i>${esc(em.nom || "Norya")}</div>
 <h1>${esc(v.titre)}</h1>
 <div class="ver">Version du ${dateLongue(c.version)}</div>
+<p class="entre">Entre les soussignés :</p>
 <div class="parties">
-  <div><small>Norya</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b><br>${ligne(em.adresse, em.siret ? "SIRET " + siretLisible(em.siret) : "", em.email)}</div>
-  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.email, c.telephone)}</div>
+  <div><small>Norya</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b>${plein(em.capital) ? `<br>Au capital de ${esc(em.capital)}` : ""}<br>${ligne(
+    em.adresse ? "Siège : " + em.adresse : "", em.siret ? "SIRET " + siretLisible(em.siret) : "", em.rcs, em.tva_intra ? "TVA " + em.tva_intra : "", em.email, em.tel)}${
+    plein(dirigeant) ? `<br>Représentée par ${esc(dirigeant)}${plein(em.qualite) ? ", " + esc(em.qualite) : ""}` : ""}<br><i>ci-après « Norya »</i></div>
+  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>Entrepreneur indépendant<br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.email, c.telephone)}<br><i>ci-après « le Partenaire »</i></div>
 </div>
+<p class="entre">Il a été convenu ce qui suit.</p>
+<h2>Conditions particulières</h2>
+${conditionsHTML(c)}
+<h2>Conditions générales</h2>
 ${contratArticlesHTML(c.version)}
+<p class="fait">Fait par voie électronique le ${date}. Chaque partie peut télécharger à tout moment un exemplaire de ce contrat depuis son espace.</p>
 <div class="sign">
-  <div>Pour Norya${plein(nomNorya) ? ", " + esc(nomNorya) : ""}<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}Le ${date}</div>
+  <div>Pour Norya${plein(dirigeant) ? ", " + esc(dirigeant) : ""}<br>${imageSure(sigNorya) ? `<img src="${imageSure(sigNorya)}" alt="">` : ""}Le ${date}</div>
   <div>Le Partenaire, ${esc(c.nom)}<br>${imageSure(c.signature) ? `<img src="${imageSure(c.signature)}" alt="">` : ""}Signé électroniquement le ${date} à ${heure}</div>
 </div>
 </div></body></html>`;
@@ -12667,9 +12719,9 @@ async function ouvrirContrat(c){
 function contratObligatoire(libre = false){
   const me = state.me;
   const m = modal({
-    title:"Ton contrat de partenariat", wide:true, bloquant:!libre,
-    body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55">Lis le contrat, complète tes informations et signe pour accéder au CRM.</p>
-      <div class="ct-texte">${contratArticlesHTML(CONTRAT_VERSION)}</div>
+    title:"Ton contrat", wide:true, bloquant:!libre,
+    body:`<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.55">Lis le contrat, complète tes informations et signe${libre ? "" : " pour accéder au CRM"}.</p>
+      <div class="ct-texte"><h3>Conditions particulières</h3>${conditionsHTML({ mission:me.mission, date_debut:me.date_debut })}<h3 style="margin-top:18px">Conditions générales</h3>${contratArticlesHTML(CONTRAT_VERSION)}</div>
       <div class="fm-grid" style="margin-top:14px">
         <div class="field"><label>Nom</label><input class="input" value="${esc(me.full_name || "")}" disabled></div>
         <div class="field"><label for="ctSiret">SIRET (14 chiffres)</label><input class="input" id="ctSiret" inputmode="numeric" maxlength="17" placeholder="123 456 789 00012"></div>
@@ -14977,6 +15029,11 @@ function userForm(id){
             <option value="true" ${u.is_active?"selected":""}>Actif</option>
             <option value="false" ${!u.is_active?"selected":""}>Inactif</option>
           </select></div>
+        <div class="field"><label for="u_mission">Mission (contrat)</label>
+          <select class="select" id="u_mission">${Object.entries(MISSIONS).map(([k, x]) =>
+            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${x.part} € par client</option>`).join("")}</select></div>
+        <div class="field"><label for="u_debut">Date de début (contrat)</label>
+          <input class="input" type="date" id="u_debut" value="${esc(u.date_debut || "")}"></div>
       </div>
       ${u.id === state.me.id ? "" : `
       <div class="section-label" style="color:var(--red)">Zone dangereuse</div>
@@ -14996,7 +15053,9 @@ function userForm(id){
     try {
       await store.updateProfile(id, {
         role: m.querySelector("#u_role").value,
-        is_active: m.querySelector("#u_active").value === "true"
+        is_active: m.querySelector("#u_active").value === "true",
+        mission: m.querySelector("#u_mission").value,
+        date_debut: m.querySelector("#u_debut").value || null
       });
       state.team = rangerEquipe(await store.team());
       if (id === state.me.id) state.me = await store.me(id);
