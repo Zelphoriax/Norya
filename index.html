@@ -2676,8 +2676,67 @@ a.guide-btn{text-decoration:none}
 tr.inactif{opacity:.65}
 
 /* Simulateur de part (tableau de bord) */
+/* ---------- Page publique de réservation ---------- */
+.rdvp{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);padding:40px 16px 60px;box-sizing:border-box}
+.rdvp-box{max-width:560px;margin:0 auto}
+.rdvp-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-bottom:34px}
+.rdvp h1{font-size:28px;letter-spacing:-.02em;margin:0 0 10px}
+.rdvp h2{font-size:14px;font-weight:600;color:var(--text-2);margin:28px 0 12px}
+.rdvp-sub{color:var(--text-2);line-height:1.55;margin:0}
+.rdvp-vide{margin-top:26px;padding:18px;border:1px solid var(--line);border-radius:var(--r-md);color:var(--text-2);line-height:1.5}
+.rdvp-jours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.rdvp-jours button{flex:0 0 auto;width:64px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
+.rdvp-jours button small{font-size:11px;color:var(--muted);text-transform:capitalize}
+.rdvp-jours button b{font-size:19px}
+.rdvp-jours button.on,.rdvp-heures button.on{border-color:var(--accent);background:var(--accent-soft)}
+.rdvp-heures{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.rdvp-heures button{padding:11px 0;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:500;cursor:pointer}
+.rdvp-jours button:hover,.rdvp-heures button:hover{border-color:var(--accent)}
+.rdvp-form{display:flex;flex-direction:column;gap:12px}
+.rdvp-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text-2)}
+.rdvp-choix{margin:-4px 0 4px;font-weight:600;color:var(--accent)}
+.rdvp-err{color:var(--red);font-size:13px;min-height:1em;margin:0}
+.rdvp-btn{display:inline-block;text-align:center;text-decoration:none;padding:14px 20px;border:0;border-radius:var(--r-md);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.rdvp-btn:disabled{opacity:.6;cursor:wait}
+.rdvp-rgpd{font-size:12px;color:var(--muted);margin:0}
+.rdvp-quand{font-size:20px;font-weight:600;color:var(--accent);margin:0 0 18px}
+.rdvp-etat{padding:18px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);line-height:1.55}
+.rdvp-etat p{margin:0 0 12px}
+.rdvp-ok{font-weight:600;color:#22c55e}
+.rdvp-annuler{margin-top:18px;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer}
+.rdv-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:var(--r-sm);padding:7px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.rdv-btn:hover{border-color:var(--accent)}
+.rdv-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rdv-row{display:grid;grid-template-columns:74px 1fr auto;gap:14px;align-items:center;padding:13px 18px;border-top:1px solid var(--line-soft)}
+.rdv-quand{display:flex;flex-direction:column}
+.rdv-quand b{font-size:17px}
+.rdv-quand small,.rdv-qui small{color:var(--muted);font-size:12px}
+.rdv-qui{min-width:0;display:flex;flex-direction:column;gap:3px}
+.rdv-qui a{color:var(--accent);text-decoration:none}
+.rdv-qui p{margin:4px 0 0;font-size:13px;color:var(--text-2)}
+.rdv-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rdv-vide{padding:6px 18px 18px;margin:0;color:var(--muted);font-size:14px}
+.rdv-lien,.rdv-dispo{padding:4px 18px 18px}
+.rdv-lien p,.rdv-dispo>p{margin:0 0 14px;color:var(--text-2);font-size:14px;line-height:1.5}
+.rdv-copie{display:flex;gap:8px}
+.rdv-copie .input{flex:1;min-width:0}
+.rdv-jour{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line-soft)}
+.rdv-plages{display:flex;flex-wrap:wrap;gap:8px}
+.rdv-plage{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.rdv-plage .select{width:auto;padding:6px 8px}
+.rdv-off{color:var(--muted);font-size:13px}
+.rdv-x,.rdv-plus{background:none;border:1px solid var(--line);color:var(--text-2);border-radius:var(--r-sm);padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}
+.rdv-format{display:flex;flex-direction:column;gap:9px;margin:18px 0;padding-top:16px;border-top:1px solid var(--line-soft);font-size:14px}
+.rdv-format label{display:flex;gap:8px;align-items:center;color:var(--text-2)}
+@media (max-width:640px){
+  .rdv-row{grid-template-columns:60px 1fr}
+  .rdv-act{grid-column:1/-1;justify-content:flex-start}
+  .rdv-jour{grid-template-columns:1fr auto}
+  .rdv-plages{grid-column:1/-1;order:3}
+}
 .sim-body{padding:18px}
 .sim-reel{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
+.sim-bonus{margin:-10px 0 18px;color:var(--text-3,var(--text-2));font-size:12.5px;line-height:1.5}
 .sim-reel b{color:var(--text);font-weight:600}
 .sim-label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:8px}
 .sim-step{display:flex;align-items:center;gap:10px}
@@ -2903,6 +2962,11 @@ tr.inactif{opacity:.65}
       <button data-view="paiement" class="hidden">
         <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         <span class="nav-label">Paiement</span>
+      </button>
+      <button data-view="rdv" id="navRdv">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="m9 15 2 2 4-4"/></svg>
+        <span class="nav-label">Rendez-vous</span>
+        <span class="nav-badge hidden" id="rdvBadge"></span>
       </button>
       <button data-view="clients">
         <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
@@ -4308,6 +4372,44 @@ const store = {
     const { data, error } = await sb.rpc("nb_a_verifier");
     if (error) throw error; return Number(data) || 0;
   },
+
+  /* Rendez-vous : créneaux et réservation ouverts au prospect, le reste à l'équipe. */
+  async creneauxLibres(){
+    const { data, error } = await sb.rpc("creneaux_libres", { p_jours:14 });
+    if (error) throw error; return (data || []).map(x => x.debut);
+  },
+  async reserverRdv(r){
+    const { data, error } = await sb.rpc("reserver_rdv", { p_debut:r.debut, p_nom:r.nom, p_entreprise:r.entreprise,
+      p_telephone:r.telephone, p_email:r.email, p_message:r.message, p_setter:r.setter || null, p_fiche:r.fiche || null });
+    if (error) throw error; return data;
+  },
+  async suiviRdv(jeton){
+    const { data, error } = await sb.rpc("suivi_rdv", { p_jeton:jeton });
+    if (error) throw error; return data;
+  },
+  async annulerRdv(jeton){
+    const { data, error } = await sb.rpc("annuler_rdv", { p_jeton:jeton });
+    if (error) throw error; return data;
+  },
+  async rdvs(){
+    const depuis = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { data, error } = await sb.from("rdv").select("*").gte("debut", depuis).order("debut");
+    if (error) throw error; return data || [];
+  },
+  async prendreRdv(id){ const { error } = await sb.rpc("prendre_rdv", { p_id:id }); if (error) throw error; },
+  async attribuerRdv(id, closer){ const { error } = await sb.rpc("attribuer_rdv", { p_id:id, p_closer:closer || null }); if (error) throw error; },
+  async statutRdv(id, statut){ const { error } = await sb.rpc("statut_rdv", { p_id:id, p_statut:statut }); if (error) throw error; },
+  async dispos(){
+    const { data, error } = await sb.from("dispos_closers").select("*");
+    if (error) throw error; return data || [];
+  },
+  async saveDispos(closer, lignes){
+    const { error } = await sb.from("dispos_closers").delete().eq("closer_id", closer);
+    if (error) throw error;
+    if (!lignes.length) return;
+    const { error:e2 } = await sb.from("dispos_closers").insert(lignes.map(l => ({ ...l, closer_id:closer })));
+    if (e2) throw e2;
+  },
   async signerContrat(row){
     const { error } = await sb.from("contrats_commerciaux").insert(row);
     if (error) throw error;
@@ -4833,6 +4935,63 @@ const demoStore = {
   async me(id){ return this._team.find(t => t.id === id) || this._team[0]; },
   async team(){ return this._team; },
   _contrats: [], _ribs: [],
+  /* Rendez-vous de démonstration : les closers d'essai sont libres en semaine. */
+  _dispos: null, _rdv: [],
+  _disposDemo(){
+    if (!this._dispos) this._dispos = this._team.filter(t => ["closer", "both"].includes(t.mission || "both"))
+      .flatMap(t => [1, 2, 3, 4, 5].flatMap(j => [{ closer_id:t.id, jour:j, debut:"09:00", fin:"12:00" }, { closer_id:t.id, jour:j, debut:"14:00", fin:"18:00" }]));
+    return this._dispos;
+  },
+  async creneauxLibres(){
+    const out = [], D = this._disposDemo(), min = Date.now() + 2 * 36e5;
+    for (let i = 0; i <= 14; i++){
+      const jour = new Date(); jour.setHours(0, 0, 0, 0); jour.setDate(jour.getDate() + i);
+      const iso = jour.getDay() || 7, vus = new Set();
+      D.filter(d => d.jour === iso).forEach(d => {
+        const [h1, m1] = d.debut.split(":").map(Number), [h2, m2] = d.fin.split(":").map(Number);
+        for (let m = h1 * 60 + m1; m + 30 <= h2 * 60 + m2; m += 30){
+          const t = new Date(jour); t.setMinutes(m);
+          if (t.getTime() <= min || vus.has(+t)) continue;
+          vus.add(+t);
+          const iso2 = t.toISOString();
+          const libres = new Set(D.filter(x => x.jour === iso && x.debut <= d2h(t) && d2h(new Date(+t + 18e5)) <= x.fin && x.fin !== "00:00").map(x => x.closer_id));
+          this._rdv.filter(r => r.debut === iso2 && r.closer_id && r.statut !== "annule").forEach(r => libres.delete(r.closer_id));
+          if (libres.size - this._rdv.filter(r => r.debut === iso2 && r.statut === "a_attribuer").length > 0) out.push(iso2);
+        }
+      });
+    }
+    return out.sort();
+    function d2h(t){ return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); }
+  },
+  async reserverRdv(r){
+    if (!(await this.creneauxLibres()).includes(r.debut)) throw new Error("Ce créneau n'est plus disponible, choisissez-en un autre.");
+    const jeton = "j" + Date.now();
+    this._rdv.push({ id:"r" + this._rdv.length, jeton, debut:r.debut, setter_id:r.setter || null, fiche_id:r.fiche || null,
+      closer_id:null, statut:"a_attribuer", nom:r.nom, entreprise:r.entreprise || null, telephone:r.telephone,
+      email:r.email || null, message:r.message || null, created_at:new Date().toISOString() });
+    return jeton;
+  },
+  async suiviRdv(jeton){
+    const r = this._rdv.find(x => x.jeton === jeton); if (!r) return null;
+    const c = this._team.find(t => t.id === r.closer_id);
+    return { debut:r.debut, statut:r.statut, closer:c ? (c.full_name || "").split(" ")[0] : null,
+      format:c ? (c.rdv_format || "tel") : null, lien:c && c.rdv_format === "visio" ? c.rdv_lien : null };
+  },
+  async annulerRdv(jeton){
+    const r = this._rdv.find(x => x.jeton === jeton && ["a_attribuer", "attribue"].includes(x.statut));
+    if (r) r.statut = "annule"; return !!r;
+  },
+  async rdvs(){ return [...this._rdv].sort((a, b) => a.debut.localeCompare(b.debut)); },
+  async prendreRdv(id){
+    const r = this._rdv.find(x => x.id === id), moi = state.me.id;
+    if (!r || r.statut !== "a_attribuer") throw new Error("Ce rendez-vous a déjà été pris.");
+    if (this._rdv.some(x => x.closer_id === moi && x.debut === r.debut && x.statut !== "annule")) throw new Error("Tu as déjà un rendez-vous à cette heure.");
+    Object.assign(r, { closer_id:moi, statut:"attribue" });
+  },
+  async attribuerRdv(id, closer){ Object.assign(this._rdv.find(x => x.id === id), { closer_id:closer || null, statut:closer ? "attribue" : "a_attribuer" }); },
+  async statutRdv(id, statut){ const r = this._rdv.find(x => x.id === id); Object.assign(r, { statut, closer_id:statut === "a_attribuer" ? null : r.closer_id }); },
+  async dispos(){ return this._disposDemo(); },
+  async saveDispos(closer, lignes){ this._dispos = this._disposDemo().filter(d => d.closer_id !== closer).concat(lignes.map(l => ({ ...l, closer_id:closer }))); },
   async monRib(id){ return this._ribs.find(x => x.profile_id === id) || null; },
   async ribs(){ return this._ribs; },
   async saveRib(row){ this._ribs = this._ribs.filter(x => x.profile_id !== row.profile_id).concat({ ...row, maj_le:new Date().toISOString() }); },
@@ -6792,6 +6951,7 @@ function showEntry(){
 /* Les flèches du navigateur font la navette entre vitrine et connexion,
    tant que personne n'est entré dans l'application. */
 addEventListener("hashchange", () => {
+  if (routeRdv()) return;
   if (!$("#app").classList.contains("hidden")) return;
   if (!$("#signupFlow").classList.contains("hidden")) return;
   if (location.hash === "#connexion"){ showLoginScreen(); return; }
@@ -6868,10 +7028,148 @@ function showSignedOut(){
   box.querySelector("#retryAuth").onclick = () => location.reload();
 }
 
+/* ---------- Réservation d'un rendez-vous par le prospect ----------
+   Le setter envoie un lien commun à tous les closers (#rdv?s=setter&f=fiche).
+   Le prospect choisit un créneau de 30 minutes parmi ceux où au moins un
+   closer est disponible ; un closer prend ensuite le rendez-vous. La page
+   de suivi (#rdv-suivi=jeton) dit qui appelle, ou donne le lien de visio. */
+const RDV_TZ = "Europe/Paris";
+const rdvJour = iso => new Date(iso).toLocaleDateString("fr-CA", { timeZone:RDV_TZ });
+const rdvHeure = iso => new Date(iso).toLocaleTimeString("fr-FR", { timeZone:RDV_TZ, hour:"2-digit", minute:"2-digit" });
+const rdvDateLongue = iso => new Date(iso).toLocaleDateString("fr-FR", { timeZone:RDV_TZ, weekday:"long", day:"numeric", month:"long" })
+  .replace(/^./, c => c.toUpperCase());
+const lienReservation = (setter, fiche) =>
+  `${location.origin}${location.pathname}#rdv?s=${encodeURIComponent(setter || "")}${fiche ? "&f=" + encodeURIComponent(fiche) : ""}`;
+
+function routeRdv(){
+  const h = location.hash;
+  if (h.startsWith("#rdv-suivi=")) return { suivi:decodeURIComponent(h.slice(11)) };
+  if (h === "#rdv" || h.startsWith("#rdv?")){
+    const q = new URLSearchParams(h.slice(5));
+    const uuid = v => /^[0-9a-f-]{36}$/i.test(v || "") ? v : null;
+    return { setter:uuid(q.get("s")) || (DEMO ? q.get("s") : null), fiche:uuid(q.get("f")) || (DEMO ? q.get("f") : null) };
+  }
+  return null;
+}
+
+/* Affiche la page publique si l'adresse la demande. Renvoie vrai dans ce cas. */
+function pageRdv(){
+  const r = routeRdv();
+  if (!r){ $("#rdvPublic")?.remove(); return false; }
+  applyTheme(THEME_MARQUE);
+  ["#app", "#landing", "#demoLogin", "#signupFlow"].forEach(s => $(s)?.classList.add("hidden"));
+  let p = $("#rdvPublic");
+  if (!p){ p = document.createElement("div"); p.id = "rdvPublic"; p.className = "rdvp"; document.body.appendChild(p); }
+  if (r.suivi) suiviRdvPage(p, r.suivi); else reserverRdvPage(p, r);
+  return true;
+}
+
+const rdvCadre = contenu => `
+  <div class="rdvp-box">
+    <div class="rdvp-brand"><div class="mark">N</div><span>Norya</span></div>
+    ${contenu}
+  </div>`;
+
+async function reserverRdvPage(p, r){
+  p.innerHTML = rdvCadre(`<h1>Réservez votre appel</h1><p class="rdvp-sub">Chargement des disponibilités…</p>`);
+  let creneaux = [];
+  try { creneaux = await store.creneauxLibres(); }
+  catch { p.innerHTML = rdvCadre(`<h1>Réservez votre appel</h1><p class="rdvp-sub">Impossible de charger les disponibilités. Réessayez dans un instant.</p>`); return; }
+  const jours = [...new Set(creneaux.map(rdvJour))];
+  let jour = jours[0], choix = null;
+
+  const dessiner = () => {
+    const duJour = creneaux.filter(c => rdvJour(c) === jour);
+    p.innerHTML = rdvCadre(`
+      <h1>Réservez votre appel</h1>
+      <p class="rdvp-sub">30 minutes avec un conseiller Norya pour faire le point sur votre présence en ligne. Gratuit et sans engagement.</p>
+      ${!jours.length ? `<p class="rdvp-vide">Aucun créneau libre pour le moment. Revenez un peu plus tard ou répondez directement à votre interlocuteur.</p>` : `
+      <h2>1. Choisissez un jour</h2>
+      <div class="rdvp-jours">${jours.map(j => {
+        const d = new Date(j + "T12:00:00");
+        return `<button type="button" data-jour="${j}" class="${j === jour ? "on" : ""}">
+          <small>${d.toLocaleDateString("fr-FR", { weekday:"short" })}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString("fr-FR", { month:"short" })}</small></button>`;
+      }).join("")}</div>
+      <h2>2. Choisissez l'heure</h2>
+      <div class="rdvp-heures">${duJour.map(c => `<button type="button" data-c="${c}" class="${c === choix ? "on" : ""}">${rdvHeure(c)}</button>`).join("")}</div>
+      <form id="rdvForm" class="rdvp-form ${choix ? "" : "hidden"}" novalidate>
+        <h2>3. Vos coordonnées</h2>
+        <p class="rdvp-choix">${choix ? `${esc(rdvDateLongue(choix))} à ${rdvHeure(choix)}` : ""}</p>
+        <label>Nom et prénom<input class="input" name="nom" autocomplete="name" required maxlength="120"></label>
+        <label>Entreprise<input class="input" name="entreprise" autocomplete="organization" maxlength="160"></label>
+        <label>Téléphone<input class="input" name="telephone" type="tel" autocomplete="tel" required maxlength="30"></label>
+        <label>Email<input class="input" name="email" type="email" autocomplete="email" maxlength="200"></label>
+        <label>Un mot sur votre activité (facultatif)<textarea class="input" name="message" rows="3" maxlength="1000"></textarea></label>
+        <p class="rdvp-err" id="rdvErr" role="alert"></p>
+        <button class="rdvp-btn" type="submit" id="rdvOk">Confirmer le rendez-vous</button>
+        <p class="rdvp-rgpd">Vos coordonnées servent uniquement à organiser cet appel.</p>
+      </form>`}
+    `);
+    p.querySelectorAll("[data-jour]").forEach(b => b.onclick = () => { jour = b.dataset.jour; choix = null; dessiner(); });
+    p.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+      choix = b.dataset.c; dessiner();
+      p.querySelector("#rdvForm input[name=nom]")?.focus();
+    });
+    const f = p.querySelector("#rdvForm");
+    if (f) f.onsubmit = async e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f));
+      const err = p.querySelector("#rdvErr");
+      if (String(v.nom).trim().length < 2) return err.textContent = "Indiquez votre nom.";
+      if (String(v.telephone).replace(/\D/g, "").length < 9) return err.textContent = "Indiquez un numéro de téléphone valide.";
+      const btn = p.querySelector("#rdvOk"); btn.disabled = true; btn.textContent = "Réservation…";
+      try {
+        const jeton = await store.reserverRdv({ ...v, debut:choix, setter:r.setter, fiche:r.fiche });
+        location.hash = "#rdv-suivi=" + jeton;
+      } catch (ex){
+        err.textContent = ex.message || "La réservation a échoué.";
+        btn.disabled = false; btn.textContent = "Confirmer le rendez-vous";
+        try { creneaux = await store.creneauxLibres(); } catch {}
+      }
+    };
+  };
+  dessiner();
+}
+
+async function suiviRdvPage(p, jeton){
+  p.innerHTML = rdvCadre(`<h1>Votre rendez-vous</h1><p class="rdvp-sub">Chargement…</p>`);
+  let s = null;
+  try { s = await store.suiviRdv(jeton); } catch {}
+  if (!s){ p.innerHTML = rdvCadre(`<h1>Rendez-vous introuvable</h1><p class="rdvp-sub">Ce lien n'est plus valide.</p>`); return; }
+  const quand = `${rdvDateLongue(s.debut)} à ${rdvHeure(s.debut)}`;
+  const etat = {
+    a_attribuer:`<p class="rdvp-ok">C'est réservé.</p><p>Un conseiller Norya vous contactera à l'heure prévue. Gardez cette page : elle indiquera son prénom et, s'il y a lieu, le lien de la visio.</p>`,
+    attribue: s.format === "visio" && s.lien
+      ? `<p class="rdvp-ok">C'est confirmé avec ${esc(s.closer)}.</p><p>Le rendez-vous a lieu en visio.</p><a class="rdvp-btn" href="${esc(s.lien)}" target="_blank" rel="noopener">Rejoindre la visio</a>`
+      : `<p class="rdvp-ok">C'est confirmé avec ${esc(s.closer)}.</p><p>${esc(s.closer)} vous appellera au numéro que vous avez indiqué.</p>`,
+    annule:`<p>Ce rendez-vous est annulé.</p><a class="rdvp-btn" href="#rdv">Choisir un autre créneau</a>`,
+    fait:`<p>Ce rendez-vous a eu lieu. Merci pour votre temps.</p>`,
+    absent:`<p>Nous n'avons pas réussi à vous joindre.</p><a class="rdvp-btn" href="#rdv">Choisir un nouveau créneau</a>`
+  }[s.statut] || "";
+  const annulable = ["a_attribuer", "attribue"].includes(s.statut) && new Date(s.debut) > new Date();
+  p.innerHTML = rdvCadre(`
+    <h1>Votre rendez-vous</h1>
+    <p class="rdvp-quand">${esc(quand)}</p>
+    <div class="rdvp-etat">${etat}</div>
+    ${annulable ? `<button type="button" class="rdvp-annuler" id="rdvAnnuler">Annuler ce rendez-vous</button>` : ""}`);
+  const a = p.querySelector("#rdvAnnuler");
+  if (a) a.onclick = async () => {
+    if (!confirm("Annuler ce rendez-vous ?")) return;
+    try { await store.annulerRdv(jeton); } catch {}
+    suiviRdvPage(p, jeton);
+  };
+}
+
+addEventListener("hashchange", () => {
+  if (routeRdv()) return void pageRdv();
+  if ($("#rdvPublic")){ $("#rdvPublic").remove(); boot().catch(() => showEntry()); }
+});
+
 async function boot(){
   // Vitrine et connexion aux couleurs de la marque ; le thème personnel
   // s'applique à l'entrée dans l'espace (preferredTheme).
   applyTheme(THEME_MARQUE);
+  if (pageRdv()) return;
 
   if (DEMO){
     const savedRaw = sessionStorage.getItem("novaDemoProfile");
@@ -7136,6 +7434,7 @@ async function refresh(){
     try { state.nbAVerifier = DEMO ? locales : await store.nbAVerifier(); } catch { state.nbAVerifier = 0; }
   }
   try { state.monRib = await store.monRib(state.me.id); } catch { state.monRib = null; }
+  state.rdvs = null; chargerRdv();   /* pour la pastille « À prendre » du menu */
   try { state.contratOk = !!(await store.monContrat(state.me.id, CONTRAT_VERSION)); state.contratPour = state.me.id; }
   catch { state.contratOk = false; }
   try { state.ficheEvents = await store.ficheEvents(); } catch { state.ficheEvents = []; }
@@ -8103,6 +8402,7 @@ function ouvrirFiche(id){
       </div>
       <div class="fm-actions">
         ${masquee ? `<span class="fm-masquee">Client en cours de livraison, suivi par l'administrateur.</span>` : `<button type="button" class="fm-edit" id="fmEdit">Éditer</button>`}
+        ${!masquee && f.statut === "actif" && idx <= etapeIdx("call") ? `<button type="button" class="fm-act" id="fmLienRdv" title="Lien de réservation à envoyer au prospect">Lien RDV</button>` : ""}
         ${masquee ? "" : f.statut === "perdu"
           ? `<button type="button" class="fm-act" id="fmReact">Réactiver</button>`
           : `<button type="button" class="fm-act perdu" id="fmLost">Perdu</button>`}
@@ -8254,6 +8554,8 @@ function ouvrirFiche(id){
   /* Le commercial se retire du prospect : sa photo disparaît, et s'il en
      était le responsable, la fiche n'a plus de responsable. Pas de note au
      journal, sinon la base le rajouterait aussitôt aux intervenants. */
+  const blr = m.querySelector("#fmLienRdv");
+  if (blr) blr.onclick = () => copierTexte(lienReservation(state.me.id, f.id), "Lien de réservation copié");
   const bret = m.querySelector("#fmRetirer");
   if (bret) bret.onclick = async () => {
     await enregistrer();
@@ -8641,6 +8943,10 @@ function wirePilotage(){
 const PART_CLIENT = 750;
 /* Part par client selon le rôle tenu sur la vente. */
 const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Set + Close", part:750 } };
+/* Bonus : 14 % de la part du montant qui dépasse 2 500 €, en plus de la part du rôle. */
+const BONUS_SEUIL = 2500, BONUS_TAUX = 14;
+const bonusVente = montant => Math.round(Math.max(0, (Number(montant) || 0) - BONUS_SEUIL) * BONUS_TAUX / 100);
+const montantFiche = f => Number(dn(f).offre_montant) || prixVise(f);
 const PALIER_PART = etapeIdx("paiement");
 
 /* Étape la plus avancée atteinte par chaque fiche, y compris si elle a
@@ -8755,6 +9061,8 @@ function viewPilotage(){
   const mesClients = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id)).length;
   const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
   const role = PARTS_ROLE[state.simRole] ? state.simRole : "both", part = PARTS_ROLE[role].part;
+  const bonusMois = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id))
+    .reduce((t, f) => t + bonusVente(montantFiche(f)), 0);
 
   const urgentes = fichesUrgentes(F);
   const urgence = !urgentes.length ? "" : `
@@ -8802,7 +9110,8 @@ function viewPilotage(){
     <div class="card-head"><h3>Simulation ${membre && membre.id !== viewer().id ? "des" : "de tes"} gains</h3></div>
     <div class="sim-body">
       <p class="sim-reel">Ce mois-ci, ${membre && membre.id !== viewer().id ? esc(membre.full_name || membre.email) + " a" : "tu as"} <b>${mesClients}</b> client${mesClients > 1 ? "s" : ""} au palier 5,
-        soit <b>${eur(mesClients * part)}</b> en ${esc(PARTS_ROLE[role].label)}.</p>
+        soit <b>${eur(mesClients * part + bonusMois)}</b> en ${esc(PARTS_ROLE[role].label)}${bonusMois ? `, dont ${eur(bonusMois)} de bonus` : ""}.</p>
+      <p class="sim-bonus">Bonus : ${BONUS_TAUX} % de la part du montant au-dessus de ${eur(BONUS_SEUIL)}. Une vente à 4 000 € rapporte ${eur(bonusVente(4000))} de plus.</p>
       <div class="sim-roles" role="group" aria-label="Rôle sur la vente">${Object.entries(PARTS_ROLE).map(([k, r]) =>
         `<button type="button" data-simrole="${k}" class="${k === role ? "on" : ""}"><b>${r.label}</b><small>${eur(r.part)} / client</small></button>`).join("")}</div>
       <label class="sim-label" for="simN">Combien de clients au palier 5 ?</label>
@@ -8817,6 +9126,181 @@ function viewPilotage(){
   </div>`;
 }
 
+/* ---------- Rendez-vous (équipe) ----------
+   À prendre : réservés par les prospects, pas encore pris par un closer.
+   Chaque closer prend lui-même ceux qui lui conviennent et règle ses
+   disponibilités, qui décident des créneaux proposés aux prospects. */
+const JOURS_SEMAINE = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const estCloser = u => ["closer", "both"].includes((u && u.mission) || "both");
+const HEURES_DISPO = Array.from({ length:33 }, (_, i) => {
+  const m = 7 * 60 + i * 30; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+});
+
+async function chargerRdv(){
+  state.rdvCharge = Date.now();
+  try {
+    const [r, d] = await Promise.all([store.rdvs(), store.dispos()]);
+    state.rdvs = r; state.dispos = d.map(x => ({ ...x, debut:String(x.debut).slice(0, 5), fin:String(x.fin).slice(0, 5) }));
+  } catch (e){ state.rdvs = state.rdvs || []; state.dispos = state.dispos || []; toast("Rendez-vous : " + e.message, "err"); }
+  paintRdvBadge();
+  if (state.view === "rdv") render();
+}
+function paintRdvBadge(){
+  const b = $("#rdvBadge"); if (!b) return;
+  const n = (state.rdvs || []).filter(r => r.statut === "a_attribuer" && new Date(r.debut) > new Date()).length;
+  b.textContent = n; b.classList.toggle("hidden", !n);
+}
+
+function ligneRdv(r, actions){
+  const membre = id => state.team.find(t => t.id === id);
+  const setter = membre(r.setter_id), closer = membre(r.closer_id);
+  const tel = String(r.telephone || "").replace(/[^\d+]/g, "");
+  return `<div class="rdv-row">
+    <div class="rdv-quand"><b>${rdvHeure(r.debut)}</b><small>${esc(new Date(r.debut).toLocaleDateString("fr-FR", { timeZone:RDV_TZ, weekday:"short", day:"numeric", month:"short" }))}</small></div>
+    <div class="rdv-qui"><b>${esc(r.nom)}${r.entreprise ? ` · ${esc(r.entreprise)}` : ""}</b>
+      <small>${tel ? `<a href="tel:${esc(tel)}">${esc(r.telephone)}</a>` : ""}${r.email ? ` · ${esc(r.email)}` : ""}${setter ? ` · lien de ${esc((setter.full_name || "").split(" ")[0])}` : ""}${closer && actions !== "mien" ? ` · pris par ${esc((closer.full_name || "").split(" ")[0])}` : ""}</small>
+      ${r.message ? `<p>${esc(r.message)}</p>` : ""}</div>
+    <div class="rdv-act">${
+      actions === "prendre" ? `${r.fiche_id ? `<button type="button" class="rdv-btn" data-rdv-fiche="${r.fiche_id}">Fiche</button>` : ""}<button type="button" class="rdv-btn on" data-rdv-prendre="${r.id}">Je le prends</button>`
+      : actions === "mien" ? `${r.fiche_id ? `<button type="button" class="rdv-btn" data-rdv-fiche="${r.fiche_id}">Fiche</button>` : ""}
+          <button type="button" class="rdv-btn" data-rdv-statut="fait" data-id="${r.id}">Fait</button>
+          <button type="button" class="rdv-btn" data-rdv-statut="absent" data-id="${r.id}">Absent</button>
+          <button type="button" class="rdv-btn" data-rdv-statut="a_attribuer" data-id="${r.id}" title="Le remettre dans À prendre">Libérer</button>`
+      : actions === "admin" ? `<select class="select" data-rdv-attr="${r.id}" aria-label="Closer"><option value="">À prendre</option>${state.team.filter(estCloser).map(t =>
+          `<option value="${t.id}" ${r.closer_id === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}</select>`
+      : `<span class="kb-chip">${{ fait:"Fait", absent:"Absent", annule:"Annulé", attribue:"Pris", a_attribuer:"À prendre" }[r.statut]}</span>`}</div>
+  </div>`;
+}
+
+function viewRdv(){
+  /* Données rafraîchies à chaque visite, pour voir tout de suite les nouvelles réservations. */
+  if (state.rdvs && Date.now() - (state.rdvCharge || 0) > 15000) setTimeout(chargerRdv);
+  if (!state.rdvs){ chargerRdv(); return `<div class="page-head"><h2>Rendez-vous</h2></div><div class="card"><p style="padding:18px;color:var(--muted)">Chargement…</p></div>`; }
+  const me = viewer(), lecture = !!state.viewAs, maintenant = new Date();
+  const avenir = state.rdvs.filter(r => new Date(r.debut) > new Date(maintenant - 30 * 6e4));
+  const aPrendre = avenir.filter(r => r.statut === "a_attribuer");
+  const miens = avenir.filter(r => r.closer_id === me.id && r.statut === "attribue");
+  const closer = estCloser(me) || isAdmin();
+  const vide = t => `<p class="rdv-vide">${t}</p>`;
+
+  const lien = `
+  <div class="card">
+    <div class="card-head"><h3>Ton lien de réservation</h3></div>
+    <div class="rdv-lien">
+      <p>Envoie ce lien au prospect qui veut un rendez-vous. Il choisit un créneau de 30 minutes parmi les disponibilités des closers. Depuis une fiche prospect, le bouton « Lien RDV » donne un lien qui met aussi la fiche à jour.</p>
+      <div class="rdv-copie"><input class="input" readonly value="${esc(lienReservation(me.id))}" id="rdvMonLien"><button type="button" class="rdv-btn on" id="rdvCopier">Copier</button></div>
+    </div>
+  </div>`;
+
+  const mesDispos = (state.dispos || []).filter(d => d.closer_id === me.id);
+  const dispos = !closer ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Mes disponibilités</h3></div>
+    <div class="rdv-dispo">
+      <p>Les prospects ne voient que les créneaux où au moins un closer est libre.</p>
+      ${JOURS_SEMAINE.map((nom, i) => {
+        const d = mesDispos.filter(x => x.jour === i + 1).sort((a, b) => a.debut.localeCompare(b.debut));
+        const plage = (x, k) => `<span class="rdv-plage" data-k="${k}">
+          <select class="select" data-de>${HEURES_DISPO.slice(0, -1).map(h => `<option ${h === x.debut ? "selected" : ""}>${h}</option>`).join("")}</select>
+          <span>à</span>
+          <select class="select" data-a>${HEURES_DISPO.slice(1).map(h => `<option ${h === x.fin ? "selected" : ""}>${h}</option>`).join("")}</select>
+          <button type="button" class="rdv-x" data-retirer aria-label="Retirer cette plage" ${lecture ? "disabled" : ""}>×</button></span>`;
+        return `<div class="rdv-jour" data-jour="${i + 1}"><b>${nom}</b>
+          <div class="rdv-plages">${d.length ? d.map(plage).join("") : `<span class="rdv-off">Indisponible</span>`}</div>
+          <button type="button" class="rdv-plus" data-ajouter ${lecture ? "disabled" : ""}>+ Plage</button></div>`;
+      }).join("")}
+      <div class="rdv-format">
+        <b>Comment se passe le rendez-vous ?</b>
+        <label><input type="radio" name="rdvFmt" value="tel" ${(me.rdv_format || "tel") === "tel" ? "checked" : ""}> J'appelle le prospect</label>
+        <label><input type="radio" name="rdvFmt" value="visio" ${me.rdv_format === "visio" ? "checked" : ""}> Visio avec mon lien</label>
+        <input class="input ${me.rdv_format === "visio" ? "" : "hidden"}" id="rdvLienVisio" placeholder="https://meet.google.com/…" value="${esc(me.rdv_lien || "")}">
+      </div>
+      ${lecture ? "" : `<button type="button" class="rdv-btn on" id="rdvSaveDispo">Enregistrer</button>`}
+    </div>
+  </div>`;
+
+  return `
+  <div class="page-head"><h2>Rendez-vous</h2></div>
+  <div class="card">
+    <div class="card-head"><h3>À prendre</h3>${aPrendre.length ? `<span class="tag warn">${aPrendre.length}</span>` : ""}</div>
+    ${aPrendre.length ? aPrendre.map(r => ligneRdv(r, closer && !lecture ? "prendre" : "")).join("") : vide("Aucun rendez-vous en attente.")}
+  </div>
+  ${closer ? `<div class="card">
+    <div class="card-head"><h3>Mes rendez-vous</h3></div>
+    ${miens.length ? miens.map(r => ligneRdv(r, lecture ? "" : "mien")).join("") : vide("Aucun rendez-vous à venir.")}
+  </div>` : ""}
+  ${isAdmin() ? `<div class="card">
+    <div class="card-head"><h3>Tous les rendez-vous à venir</h3></div>
+    ${(l => l.length ? l.map(r => ligneRdv(r, "admin")).join("") : vide("Aucun rendez-vous à venir."))(avenir.filter(r => ["a_attribuer", "attribue"].includes(r.statut)))}
+  </div>` : ""}
+  ${lien}
+  ${dispos}`;
+}
+
+function wireRdv(){
+  const main = $("#main");
+  const action = async (fn, ok) => {
+    try { await fn(); if (ok) toast(ok); } catch (e){ toast(e.message, "err"); }
+    await chargerRdv();
+  };
+  main.querySelectorAll("[data-rdv-prendre]").forEach(b => b.onclick = () => action(() => store.prendreRdv(b.dataset.rdvPrendre), "Rendez-vous pris"));
+  main.querySelectorAll("[data-rdv-statut]").forEach(b => b.onclick = () => action(() => store.statutRdv(b.dataset.id, b.dataset.rdvStatut),
+    { fait:"Noté comme fait", absent:"Noté absent", a_attribuer:"Remis dans À prendre" }[b.dataset.rdvStatut]));
+  main.querySelectorAll("[data-rdv-attr]").forEach(s => s.onchange = () => action(() => store.attribuerRdv(s.dataset.rdvAttr, s.value), "Attribué"));
+  main.querySelectorAll("[data-rdv-fiche]").forEach(b => b.onclick = () => {
+    if (state.fiches.some(f => f.id === b.dataset.rdvFiche)) ouvrirFiche(b.dataset.rdvFiche); else toast("Fiche introuvable", "err");
+  });
+  const cp = $("#rdvCopier");
+  if (cp) cp.onclick = () => copierTexte($("#rdvMonLien").value, "Lien copié");
+
+  const zone = main.querySelector(".rdv-dispo");
+  if (!zone) return;
+  zone.querySelectorAll("[data-ajouter]").forEach(b => b.onclick = () => {
+    const plages = b.previousElementSibling;
+    plages.querySelector(".rdv-off")?.remove();
+    const der = [...plages.querySelectorAll("[data-a]")].pop()?.value;
+    const de = der && der < "21:00" ? der : "09:00";
+    const a = HEURES_DISPO[Math.min(HEURES_DISPO.indexOf(de) + 6, HEURES_DISPO.length - 1)];
+    plages.insertAdjacentHTML("beforeend", `<span class="rdv-plage">
+      <select class="select" data-de>${HEURES_DISPO.slice(0, -1).map(h => `<option ${h === de ? "selected" : ""}>${h}</option>`).join("")}</select>
+      <span>à</span>
+      <select class="select" data-a>${HEURES_DISPO.slice(1).map(h => `<option ${h === a ? "selected" : ""}>${h}</option>`).join("")}</select>
+      <button type="button" class="rdv-x" data-retirer aria-label="Retirer cette plage">×</button></span>`);
+  });
+  zone.onclick = e => {
+    const x = e.target.closest("[data-retirer]"); if (!x) return;
+    const plages = x.closest(".rdv-plages"); x.closest(".rdv-plage").remove();
+    if (!plages.children.length) plages.innerHTML = `<span class="rdv-off">Indisponible</span>`;
+  };
+  zone.querySelectorAll("[name=rdvFmt]").forEach(r => r.onchange = () =>
+    $("#rdvLienVisio").classList.toggle("hidden", zone.querySelector("[name=rdvFmt]:checked").value !== "visio"));
+  const sv = $("#rdvSaveDispo");
+  if (sv) sv.onclick = async () => {
+    const lignes = [];
+    for (const j of zone.querySelectorAll(".rdv-jour")) for (const p of j.querySelectorAll(".rdv-plage")){
+      const debut = p.querySelector("[data-de]").value, fin = p.querySelector("[data-a]").value;
+      if (fin <= debut) return toast(`${JOURS_SEMAINE[j.dataset.jour - 1]} : l'heure de fin doit suivre l'heure de début`, "err");
+      lignes.push({ jour:Number(j.dataset.jour), debut, fin });
+    }
+    const format = zone.querySelector("[name=rdvFmt]:checked").value, lienV = $("#rdvLienVisio").value.trim();
+    if (format === "visio" && !/^https:\/\/[^\s"'<>]+$/.test(lienV)) return toast("Indique un lien de visio qui commence par https://", "err");
+    try {
+      await store.saveDispos(state.me.id, lignes);
+      const patch = { rdv_format:format, rdv_lien:format === "visio" ? lienV : (lienV && /^https:\/\//.test(lienV) ? lienV : null) };
+      await store.updateProfile(state.me.id, patch);
+      Object.assign(state.me, patch);
+      const t = state.team.find(x => x.id === state.me.id); if (t) Object.assign(t, patch);
+      toast("Disponibilités enregistrées");
+    } catch (e){ toast("Échec : " + e.message, "err"); }
+    await chargerRdv();
+  };
+}
+
+async function copierTexte(texte, ok = "Copié"){
+  try { await navigator.clipboard.writeText(texte); toast(ok); }
+  catch { prompt("Copie ce lien :", texte); }
+}
+
 function render(){
   const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
@@ -8825,7 +9309,7 @@ function render(){
               equipe:viewEquipe, messages:viewMessages, admin:viewAdmin,
               inscriptions:viewInscriptions, demandes:viewDemandes,
               realisations:viewRealisations,
-              reglages:viewReglages }[state.view];
+              reglages:viewReglages, rdv:viewRdv }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
   const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide", "canaux"];
   $("#main").innerHTML = (state.viewAs ? impersonationBar() : "") + v()
@@ -8837,6 +9321,7 @@ function render(){
   if (state.view === "pipeline") wirePipeline();
   if (state.view === "pilotage") wirePilotage();
   if (state.view === "clients") wireClients();
+  if (state.view === "rdv") wireRdv();
   if (state.view === "vaq"){
     /* Le calculateur s'ouvre depuis le tableau de bord, pour l'administrateur seul. */
     if (!isAdmin()){ state.view = "pilotage"; return render(); }
@@ -12604,8 +13089,8 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${part} € par client dont le paiement est encaissé par Norya. Aucun fixe.`],
-    ["Barème de l'équipe", `${Object.values(PARTS_ROLE).map(x => `${x.label} ${x.part} €`).join(", ")} par client`],
+    ["Rémunération", `Commission forfaitaire de ${part} € par client dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.`],
+    ["Barème de l'équipe", `${Object.values(PARTS_ROLE).map(x => `${x.label} ${x.part} €`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
     ["Versement", "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
