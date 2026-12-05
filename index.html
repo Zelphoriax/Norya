@@ -2141,7 +2141,6 @@ img,svg,video{max-width:100%}
 .onb h4{margin:0 0 11px;font-size:18px;font-weight:600;letter-spacing:-.02em}
 .onb p{margin:0 auto;max-width:410px;color:var(--text-2);font-size:13.5px;line-height:1.72}
 .onb p + p{margin-top:12px}
-.onb-dots{display:flex;align-items:center;gap:6px;margin-right:auto;padding-left:2px}
 
 /* ---------- Connexion : rester connecté et mot de passe oublié ---------- */
 .login-aide{
@@ -12955,17 +12954,6 @@ function viewReglages(){
     </div>
   </div>`;
 
-  /* Le guide de démarrage, relisible à tout moment. Les comptes Stripe
-     (paiement des commerciaux, compte de Norya) sont retirés pour l'instant. */
-  const guide = `
-  <div class="card">
-    <div class="card-head"><h3>Guide de démarrage</h3></div>
-    <div style="padding:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <p style="margin:0;flex:1;min-width:200px;color:var(--muted);font-size:13px">Le message d'accueil de la première connexion.</p>
-      <button class="ihb ihb-ghost" id="showGuide"><span class="ihb-label">Revoir le guide</span><span class="ihb-fly"><span>Revoir le guide</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-    </div>
-  </div>`;
-
   /* Son propre mot de passe uniquement : rien à faire en aperçu d'un autre profil. */
   const motDePasse = state.viewAs ? "" : `
   <div class="card">
@@ -12990,7 +12978,7 @@ function viewReglages(){
       ${btnIhb("maSignature", me.signature ? "Refaire ma signature" : "Ma signature")}
     </div>
   </div>`;
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${maSignature}${motDePasse}${apparence}${guide}${donnees}`;
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${maSignature}${motDePasse}${apparence}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -13583,8 +13571,6 @@ function wire(){
     download("norya-sauvegarde.json", JSON.stringify(
       { exported_at:new Date().toISOString(), team:state.team, prospects:state.prospects }, null, 2), "application/json");
 
-  const sg = $("#showGuide");
-  if (sg) sg.onclick = () => { onbStep = 0; onboardingModal(); };
 
   /* ----- Dossiers d'inscription ----- */
   const fc = $("#fCand");
@@ -13872,7 +13858,6 @@ const MINDSET = [
 ];
 const MINDSET_DELAI = 24 * 60 * 60 * 1000;
 
-let onbStep = 0;
 
 const mindsetHTML = i => `<div class="mindset">${MINDSET[i].map(([a, b]) =>
   `<p class="g"><span>${esc(a)}</span><b>${esc(b)}</b></p>`).join("")}</div>`;
@@ -13891,13 +13876,14 @@ async function noterMindset(index, extra = {}){
   } catch { /* au pire il se réaffichera à la prochaine connexion */ }
 }
 
-/* À la connexion : le guide complet la toute première fois, puis un mindset
-   par jour au plus. */
+/* À la connexion : nom et photo d'abord, puis un mindset par jour au plus,
+   jamais à la toute première connexion. */
 function maybeOnboarding(){
   const me = state.me;
   if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
   if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
-  if (!me.onboarded_at){ onbStep = 0; onboardingModal(); return; }
+  /* Première connexion : pas de mindset, le premier viendra le lendemain. */
+  if (!me.onboarded_at){ noterMindset(null, { onboarded_at:new Date().toISOString() }); return; }
 
   const dernier = me.mindset_at ? new Date(me.mindset_at).getTime() : 0;
   if (Date.now() - dernier < MINDSET_DELAI) return;
@@ -13969,26 +13955,6 @@ function mindsetDuJour(i){
   noterMindset(i);                  // noté dès l'affichage : fermer la fenêtre suffit
   const m = modal({ title:"Mindset du jour", body:mindsetHTML(i), footer:btnIhb("mdGo", "C'est parti") });
   m.querySelector("#mdGo").onclick = closeModal;
-}
-
-/* Le guide de la première connexion : un écran par mindset. */
-function onboardingModal(){
-  const dernier = onbStep === MINDSET.length - 1;
-  const dots = MINDSET.map((_, i) =>
-    `<span class="signup-dot ${i === onbStep ? "on" : ""} ${i < onbStep ? "done" : ""}"></span>`).join("");
-
-  const m = modal({
-    title: `Mindset · étape ${onbStep + 1}`,
-    body: mindsetHTML(onbStep),
-    footer: `<div class="onb-dots">${dots}</div>` +
-      (dernier ? btnIhb("onbGo", "C'est parti") : btnIhb("onbNext", "Suivant"))
-  });
-
-  m.querySelector("#onbNext")?.addEventListener("click", () => { onbStep++; onboardingModal(); });
-  m.querySelector("#onbGo")?.addEventListener("click", async () => {
-    closeModal();
-    await noterMindset(null, { onboarded_at:new Date().toISOString() });
-  });
 }
 
 /* ---------- Aperçu de l'espace d'un commercial ---------- */
