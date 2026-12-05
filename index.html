@@ -2413,7 +2413,24 @@ img,svg,video{max-width:100%}
 .fm-sec > summary{padding:9px 12px;font-size:13px}
 .fm .fm-sec{margin:8px 0}
 .fm .fm-in{padding:10px 12px 2px}
-.fm .fm-liens .pl-liens{margin:0 0 8px}
+.fm .fm-liens .pl-liens{margin:0 0 10px;gap:8px}
+.fm .fm-liens .pl-lien.logo{width:44px;height:44px;border-radius:12px}
+.fm .fm-liens .pl-lien.logo svg{width:28px;height:28px}
+/* Problème visible : en rouge, il saute aux yeux. */
+.fm .fm-probleme label{color:var(--red,#ef4444)}
+.fm .fm-probleme .textarea{color:var(--red,#ef4444);font-weight:600}
+.fm .fm-probleme .textarea:disabled{-webkit-text-fill-color:var(--red,#ef4444);opacity:1}
+.fm-onglets [data-pan]{grid-column:1/-1}
+/* RDV : jour + heure séparés, raccourcis en édition. */
+.rdv-pick{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}
+.rdv-rapide{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rdv-rapide button{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:12.5px;cursor:pointer}
+.rdv-rapide button:hover{border-color:var(--accent);color:var(--accent)}
+.rdv-rapide button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.rdv-rapide .sep{flex-basis:100%;height:0}
+.rdv-lu{margin-top:5px;font-size:13px;color:var(--accent);font-weight:600}
+.rdv-lu:empty{display:none}
+.fm[data-mode="lecture"] .rdv-rapide{display:none}
 .fm .fm-note{margin:0 0 8px;padding:8px 12px}
 .fm .fm-valeur{padding:10px 12px 10px;margin:2px 0 8px}
 .fm .fm-valeur-t{margin-bottom:6px;font-size:12.5px}
@@ -7795,9 +7812,61 @@ function confirmerAction(texte, libelle){
 function champHTML(c, valeur){
   if (c.t === "check")
     return `<label class="kb-check full"><input type="checkbox" data-d="${c.k}" ${valeur === true ? "checked" : ""}> ${esc(c.l)}</label>`;
-  const type = c.t === "number" ? "number" : c.t === "datetime" ? "datetime-local" : c.t === "date" ? "date" : "text";
+  if (c.t === "datetime") return rdvHTML(c, valeur);
+  const type = c.t === "number" ? "number" : c.t === "date" ? "date" : "text";
   return `<div class="field"><label>${esc(c.l)}</label>
     <input class="input" data-d="${c.k}" type="${type}" ${c.t === "number" ? 'min="0" step="any" inputmode="decimal"' : ""} value="${esc(valeur ?? "")}"></div>`;
+}
+
+/* Date et heure de rendez-vous : un jour, une heure au quart d'heure, et des
+   raccourcis (aujourd'hui, demain…, heures courantes). La valeur enregistrée
+   reste « AAAA-MM-JJTHH:MM » dans un champ caché. */
+const RDV_HEURES = (() => { const h = []; for (let m = 7 * 60; m <= 21 * 60; m += 15)
+  h.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return h; })();
+function rdvHTML(c, valeur){
+  const v = String(valeur ?? ""), jour = v.slice(0, 10), heure = v.slice(11, 16);
+  const heures = RDV_HEURES.includes(heure) || !heure ? RDV_HEURES : [...RDV_HEURES, heure].sort();
+  const jours = [["Aujourd'hui", 0], ["Demain", 1], ["Après-demain", 2], ["Dans 1 sem.", 7]];
+  return `<div class="field full rdv-field"><label>${esc(c.l)}</label>
+    <input type="hidden" data-d="${c.k}" value="${esc(v)}">
+    <div class="rdv-pick">
+      <input class="input rdv-jour" type="date" value="${esc(jour)}" aria-label="Jour du rendez-vous">
+      <select class="select rdv-heure" aria-label="Heure du rendez-vous"><option value="">Heure</option>${heures.map(h =>
+        `<option value="${h}" ${h === heure ? "selected" : ""}>${h.replace(":", "h")}</option>`).join("")}</select>
+    </div>
+    <div class="rdv-rapide">${jours.map(([l, n]) => `<button type="button" data-rdv-j="${n}">${l}</button>`).join("")}
+      <span class="sep"></span>${["09:00","10:00","11:00","14:00","15:00","16:00","17:00","18:00"].map(h =>
+        `<button type="button" data-rdv-h="${h}">${h.replace(":00", "h")}</button>`).join("")}
+      <button type="button" data-rdv-x>Effacer</button></div>
+    <div class="rdv-lu"></div></div>`;
+}
+function brancherRdv(m){
+  m.querySelectorAll(".rdv-field").forEach(z => {
+    const cache = z.querySelector("[data-d]"), j = z.querySelector(".rdv-jour"), h = z.querySelector(".rdv-heure");
+    const lu = z.querySelector(".rdv-lu");
+    const afficher = () => {
+      lu.textContent = j.value && h.value ? rdvFR(j.value + "T" + h.value)
+        : j.value ? dateFR(j.value) + " · heure à choisir" : "";
+      z.querySelectorAll("[data-rdv-j]").forEach(b => b.classList.toggle("on", j.value === ajouteJours(today(), +b.dataset.rdvJ)));
+      z.querySelectorAll("[data-rdv-h]").forEach(b => b.classList.toggle("on", h.value === b.dataset.rdvH));
+    };
+    const poser = () => {
+      cache.value = j.value ? j.value + "T" + (h.value || "09:00") : "";
+      if (j.value && !h.value) h.value = "09:00";
+      afficher();
+    };
+    /* Écoute en premier (avant la fiche) : le champ caché est à jour quand la fiche enregistre. */
+    j.addEventListener("change", poser); h.addEventListener("change", poser);
+    j.addEventListener("input", poser);
+    z.querySelectorAll(".rdv-rapide button").forEach(b => b.onclick = () => {
+      if ("rdvJ" in b.dataset) j.value = ajouteJours(today(), +b.dataset.rdvJ);
+      if ("rdvH" in b.dataset){ h.value = b.dataset.rdvH; if (!j.value) j.value = today(); }
+      if ("rdvX" in b.dataset){ j.value = ""; h.value = ""; }
+      poser();
+      j.dispatchEvent(new Event("change", { bubbles:true }));
+    });
+    afficher();
+  });
 }
 
 /* Lit le formulaire ouvert et retourne la fiche telle qu'elle serait enregistrée. */
@@ -7873,7 +7942,6 @@ function ouvrirFiche(id){
         ${derniere ? "" : `<button type="button" class="fm-act suite" id="fmNext">${esc(ETAPES[idx + 1].label)} →</button>`}
       </div>
       <input type="hidden" data-d="dernier_contact" value="${esc(d.dernier_contact ?? "")}">
-      <div id="fmSugg"></div>
       <div class="fm-liens">${liensHTML(f)}</div>
       <div class="fm-grid">
         <div class="field"><label>Entreprise *</label><input class="input" data-c="entreprise" value="${esc(f.entreprise)}"></div>
@@ -7887,11 +7955,15 @@ function ouvrirFiche(id){
         <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
         ${champs}
         <div class="field full"><label>Notes</label><textarea class="textarea auto" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
-        <div class="field full"><label>Problème visible</label><textarea class="textarea auto" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
+        <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
+        <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
+        <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([k, l]) =>
+          `<option value="${k}" ${f.source === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label>Lien (site, réseau…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
+        <div class="field full fm-probleme"><label>Problème visible</label><textarea class="textarea auto" rows="2" data-c="probleme_visible" placeholder="Pas de site, avis faibles…">${esc(f.probleme_visible ?? "")}</textarea></div>
       </div>
       <div class="fm-onglets">
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
-        <button type="button" data-pan="fmPanDetails" aria-expanded="false">Détails <small>audit · infos · historique</small></button>
         <button type="button" id="fmAudit" class="fm-audit">Générer un audit <small>PDF client</small></button>
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
       </div>
@@ -7917,20 +7989,6 @@ function ouvrirFiche(id){
           </div>
           <div class="fm-marge" id="fmMarge"></div>
         </div>` : ""}
-      </div>
-      <div class="fm-pan hidden" id="fmPanDetails">
-        ${auditHTML(f)}
-        <details class="fm-sec" open><summary>Plus d'infos</summary>
-          <div class="fm-in"><div class="fm-grid">
-            <div class="field full"><label>Lien (site, Facebook, Instagram…)</label><input class="input" data-d="lien_perso" type="url" inputmode="url" value="${esc(d.lien_perso ?? "")}" placeholder="https://"></div>
-            <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
-            <div class="field"><label>Email</label><input class="input" data-c="email" type="email" inputmode="email" value="${esc(f.email ?? "")}"></div>
-            <div class="field"><label>Source</label><select class="select" data-c="source"><option value="">—</option>${Object.entries(SOURCES).map(([k, l]) =>
-              `<option value="${k}" ${f.source === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-          </div></div>
-        </details>
-        <details class="fm-sec"><summary>Historique (${histoListe.length})</summary>
-          <ul class="fm-hist">${histo || "<li>Aucun événement.</li>"}</ul></details>
       </div>
     </div>`
   });
@@ -8008,6 +8066,7 @@ function ouvrirFiche(id){
   avantFermeture = enregistrer;
 
   cibleLiens(m);
+  brancherRdv(m);
   /* Les zones de texte prennent la hauteur de leur contenu : tout se lit d'un coup d'œil. */
   const ajuster = () => m.querySelectorAll(".textarea.auto").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
   requestAnimationFrame(ajuster);
@@ -8092,8 +8151,8 @@ function majFicheModal(m, f, planifier = () => {}){
       : `<p class="${g.ok ? "ok" : "ko"}">Marge nette : <b>${eur(g.marge)}</b> (${g.pct} %)${g.ok ? "" : ` · sous les 70 % : prestataires à ${eur(g.max)} maximum`}</p>`;
   }
   if (vs) vs.textContent = eur(v.vise);
-  const rel = relanceSuggeree({ ...draft, statut:"actif" });
-  const zone = m.querySelector("#fmSugg");
+  const rel = null, zone = m.querySelector("#fmSugg");
+  if (!zone) return;
   zone.innerHTML = rel ? `<div class="fm-note info"><span><b>${esc(rel.label)}</b> · ${dateFR(rel.date)}</span>
     <button type="button" data-rel="use">Passer en « À relancer »</button>
     <button type="button" data-rel="done">Relancé aujourd'hui</button></div>` : "";
