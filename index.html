@@ -2493,6 +2493,18 @@ img,svg,video{max-width:100%}
 /* Boutons qui ouvrent l'estimation et les détails. */
 .fm-onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .fm-tel{display:flex;align-items:center;gap:8px}
+/* Suivi en un clic : statut, jour et heure en boutons, actifs même en lecture. */
+.fm-direct{display:flex;flex-direction:column;gap:6px}
+.fm-direct label{margin-top:4px}
+.fd-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fd-btn{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:13px;cursor:pointer}
+.fd-btn:hover{border-color:var(--accent);color:var(--accent)}
+.fd-btn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fd-btn.appeler.on{border-color:var(--accent);color:var(--accent)}
+.fd-btn.relancer.on{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent);color:#f59e0b}
+.fd-btn.silence.on{border-color:var(--muted);background:var(--surface-3);color:var(--text)}
+.fd-btn.rdv.on{border-color:#22c55e;background:color-mix(in srgb,#22c55e 14%,transparent);color:#22c55e}
+.fd-date{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
 .pl-averif{margin:6px 0 54px;text-align:center;font-size:14px;font-weight:600;color:#22c55e}
 .pl-acloser{margin:34px 0 20px}
@@ -8196,7 +8208,7 @@ function lignePipeline(f){
   const suivi = STATUTS_SUIVI[f.prochaine_action] || "";
   const action = plein(f.prochaine_action)
     ? `<button type="button" class="pl-next-btn ${suivi} ${enRetard ? "retard" : ""}" data-next-action="${f.id}" title="${esc(f.prochaine_action)}">
-         <i class="pl-pt"></i>${esc(suivi ? f.prochaine_action : "Action")}${f.prochaine_action_date ? ` · ${esc(dateCourte(f.prochaine_action_date))}` : ""}</button>`
+         <i class="pl-pt"></i>${esc(suivi ? f.prochaine_action : "Action")}${f.prochaine_action_date ? ` · ${esc(dateCourte(f.prochaine_action_date))}${d.action_heure ? " " + esc(String(d.action_heure).replace(":00", "h").replace(/^0/, "")) : ""}` : ""}</button>`
     : `<span class="pl-next-btn vide" title="Aucun statut de suivi">—</span>`;
   return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
     <div class="pl-top">
@@ -8478,6 +8490,48 @@ function brancherRdv(m){
   });
 }
 
+/* Suivi en un clic, sans passer par « Éditer » : le statut, le jour et
+   l'heure sont des boutons. La date reste modifiable pour un autre jour. */
+const SUIVI_JOURS = [["Aujourd'hui", 0], ["Demain", 1], ["Après-demain", 2], ["Dans 1 sem.", 7]];
+const SUIVI_HEURES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+function suiviHTML(f){
+  const a = f.prochaine_action || "", h = dn(f).action_heure || "";
+  const statuts = Object.keys(STATUTS_SUIVI).concat(plein(a) && !(a in STATUTS_SUIVI) ? [a] : []);
+  return `<div class="field full fm-direct">
+      <label>Statut de suivi</label>
+      <input type="hidden" data-c="prochaine_action" value="${esc(a)}">
+      <div class="fd-ligne">${statuts.map(l => `<button type="button" class="fd-btn ${STATUTS_SUIVI[l] || ""} ${l === a ? "on" : ""}" data-suivi="${esc(l)}">${esc(l)}</button>`).join("")}</div>
+      <label>Pour le</label>
+      <input type="hidden" data-d="action_heure" value="${esc(h)}">
+      <div class="fd-ligne">${SUIVI_JOURS.map(([l, n]) => `<button type="button" class="fd-btn" data-fd-j="${n}">${l}</button>`).join("")}
+        <input type="date" class="fd-date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}" aria-label="Autre date"></div>
+      <div class="fd-ligne">${SUIVI_HEURES.map(x => `<button type="button" class="fd-btn" data-fd-h="${x}">${x.replace(":00", "h").replace(/^0/, "")}</button>`).join("")}</div>
+    </div>`;
+}
+function brancherSuivi(m){
+  const z = m.querySelector(".fm-direct");
+  if (!z) return;
+  const action = z.querySelector('[data-c="prochaine_action"]'), date = z.querySelector(".fd-date"), heure = z.querySelector('[data-d="action_heure"]');
+  const marquer = () => {
+    z.querySelectorAll("[data-suivi]").forEach(b => b.classList.toggle("on", b.dataset.suivi === action.value));
+    z.querySelectorAll("[data-fd-j]").forEach(b => b.classList.toggle("on", !!date.value && date.value === ajouteJours(today(), +b.dataset.fdJ)));
+    z.querySelectorAll("[data-fd-h]").forEach(b => b.classList.toggle("on", b.dataset.fdH === heure.value));
+  };
+  const changer = el => { marquer(); el.dispatchEvent(new Event("change", { bubbles:true })); };
+  z.querySelectorAll("[data-suivi]").forEach(b => b.onclick = () => {
+    action.value = action.value === b.dataset.suivi ? "" : b.dataset.suivi;
+    changer(action);
+  });
+  z.querySelectorAll("[data-fd-j]").forEach(b => b.onclick = () => { date.value = ajouteJours(today(), +b.dataset.fdJ); changer(date); });
+  z.querySelectorAll("[data-fd-h]").forEach(b => b.onclick = () => {
+    heure.value = heure.value === b.dataset.fdH ? "" : b.dataset.fdH;
+    if (heure.value && !date.value) date.value = today();
+    changer(heure);
+  });
+  date.addEventListener("change", () => setTimeout(marquer));
+  marquer();
+}
+
 /* Lit le formulaire ouvert et retourne la fiche telle qu'elle serait enregistrée. */
 function lireFormulaire(m, f){
   const draft = { ...f, donnees:{ ...dn(f) } };
@@ -8569,10 +8623,7 @@ function ouvrirFiche(id){
           ${plein(f.telephone) ? `<a class="fm-appeler" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}" title="Appeler ${esc(f.telephone)}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Appeler</a>` : ""}</div></div>
         <div class="field"><label>Contact</label><input class="input" data-c="contact_nom" value="${esc(f.contact_nom ?? "")}"></div>
         <div class="field"><label>Ville</label><input class="input" data-c="ville" value="${esc(f.ville ?? "")}"></div>
-        <div class="field"><label>Statut de suivi</label><select class="select" data-c="prochaine_action">
-          <option value="">—</option>${Object.keys(STATUTS_SUIVI).map(l => `<option ${f.prochaine_action === l ? "selected" : ""}>${l}</option>`).join("")}
-          ${plein(f.prochaine_action) && !(f.prochaine_action in STATUTS_SUIVI) ? `<option selected>${esc(f.prochaine_action)}</option>` : ""}</select></div>
-        <div class="field"><label>Pour le</label><input class="input" type="date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}"></div>
+        ${suiviHTML(f)}
         ${champs}
         <div class="field full"><label>Notes</label><textarea class="textarea auto" rows="2" data-d="notes">${esc(d.notes ?? "")}</textarea></div>
         <div class="field"><label>Métier</label><input class="input" data-c="metier" value="${esc(f.metier ?? "")}" placeholder="plombier, électricien…"></div>
@@ -8687,6 +8738,7 @@ function ouvrirFiche(id){
 
   cibleLiens(m);
   brancherRdv(m);
+  brancherSuivi(m);
   /* Les zones de texte prennent la hauteur de leur contenu : tout se lit d'un coup d'œil. */
   const ajuster = () => m.querySelectorAll(".textarea.auto").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
   requestAnimationFrame(ajuster);
@@ -13675,6 +13727,8 @@ const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de c
 const NOM_OFFRE = "Programme Autorité Pro";
 const DUREE_OFFRE = "2 semaines de réalisation + 3 semaines d'accompagnement";
 const GUIDE = [
+  { id:"fiche-pdf", titre:"Guide de la fiche prospect",
+    resume:"Les boutons à connaître, en 3 pages.", lien:"/guide-fiche-prospect.pdf" },
   { id:"offre", titre:"L'offre : " + NOM_OFFRE,
     resume:"Le programme, ses 5 piliers, le prix et ce qu'on adapte à chaque client.",
     corps:() => `
@@ -13754,7 +13808,11 @@ function ouvrirPdfOffre(){
 function viewGuide(){
   return `
   <div class="page-head"><h2>Guide commerciaux</h2></div>
-  <div class="guide-liste">${GUIDE.map(g => g.pdf ? `
+  <div class="guide-liste">${GUIDE.map(g => g.lien ? `
+    <a class="guide-btn" href="${esc(g.lien)}" target="_blank" rel="noopener">
+      <b>${esc(g.titre)}</b><small>${esc(g.resume)}</small>
+      <svg viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
+    </a>` : g.pdf ? `
     <button type="button" class="guide-btn" id="guidePdf">
       <b>${esc(g.titre)}</b><small>${esc(g.resume)}</small>
       <svg viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
