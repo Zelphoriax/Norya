@@ -4469,6 +4469,7 @@ const store = {
   },
   async prendreRdv(id){ const { error } = await sb.rpc("prendre_rdv", { p_id:id }); if (error) throw error; },
   async paiementRecu(id){ const { error } = await sb.rpc("paiement_recu", { p_fiche:id }); if (error) throw error; },
+  async marquerPerdue(id, motif){ const { error } = await sb.rpc("marquer_perdue", { p_fiche:id, p_motif:motif }); if (error) throw error; },
   async attribuerRdv(id, closer){ const { error } = await sb.rpc("attribuer_rdv", { p_id:id, p_closer:closer || null }); if (error) throw error; },
   async statutRdv(id, statut){ const { error } = await sb.rpc("statut_rdv", { p_id:id, p_statut:statut }); if (error) throw error; },
   async dispos(){
@@ -5056,6 +5057,7 @@ const demoStore = {
   async rdvs(){ return [...this._rdv].sort((a, b) => a.debut.localeCompare(b.debut)); },
   async creneauxEquipe(){ return this.creneauxLibres(); },
   async paiementRecu(){},
+  async marquerPerdue(){},
   async jetonCalendrier(nouveau = false){ if (nouveau || !this._jetonCal) this._jetonCal = crypto.randomUUID(); return this._jetonCal; },
   async donnerRdv(ficheId, debut, note){
     const f = state.fiches.find(x => x.id === ficheId) || {};
@@ -8832,11 +8834,15 @@ function marquerPerdu(f, draft){
   m.querySelectorAll("[data-motif]").forEach(b => b.onclick = async () => {
     m.querySelectorAll("button").forEach(x => x.disabled = true);
     try {
-      draft.statut = "perdu"; draft.motif_perte = b.dataset.motif;
-      const maj = await store.updateFiche(f.id, patchDe(draft));
-      rangerFiche(maj);
-      await journal(f.id, "statut", { note:`Perdue : ${maj.motif_perte}` });
-      closeModal(); render(); toast(`${maj.entreprise} marquée perdue`);
+      /* La fiche est déjà enregistrée : la base la passe en perdue et note
+         le motif. Un commercial ne la voit plus ensuite. */
+      const motif = b.dataset.motif;
+      await store.marquerPerdue(f.id, motif);
+      if (isAdmin()){
+        rangerFiche({ ...f, ...draft, statut:"perdu", motif_perte:motif });
+        state.ficheEvents.unshift({ fiche_id:f.id, user_id:viewer().id, type:"statut", note:`Perdue : ${motif}`, created_at:new Date().toISOString() });
+      } else state.fiches = state.fiches.filter(x => x.id !== f.id);
+      closeModal(); render(); toast(`${f.entreprise} marquée perdue`);
     } catch (err) {
       toast("Échec : " + err.message, "err");
       m.querySelectorAll("button").forEach(x => x.disabled = false);
