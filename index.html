@@ -8086,6 +8086,8 @@ function fichesFiltrees(){
   const aiguille = q.trim().toLocaleLowerCase("fr-FR");
   return state.fiches.filter(f => {
     if (state.pFiltre.role && !ETAPES_ROLE[state.pFiltre.role].includes(f.etape)) return false;
+    /* Les fiches perdues ne se retrouvent que côté administrateur. */
+    if (f.statut === "perdu" && !isAdmin()) return false;
     if (statut && f.statut !== statut) return false;
     if (type && typeProspect(f) !== type) return false;
     if (resp === "__aucun"){ if (f.responsable_id) return false; }
@@ -8239,6 +8241,7 @@ function lignePipeline(f){
 }
 
 function viewPipeline(){
+  if (!isAdmin() && state.pFiltre.statut === "perdu") state.pFiltre.statut = "actif";
   const fil = state.pFiltre, fiches = fichesFiltrees();
   /* Filets setter / closer : le setter jusqu'à la prise de contact, le
      closer ensuite ; il passe la main à l'Exécution et reprend à la Validation. */
@@ -8284,7 +8287,7 @@ function viewPipeline(){
       <input id="pQ" placeholder="Rechercher…" value="${esc(fil.q)}" aria-label="Rechercher une fiche">
     </div>
     <select class="select" id="pStatut" aria-label="Filtrer par statut">
-      ${[["actif","Actives"],["en_pause","En pause"],["perdu","Perdues"],["","Toutes"]].map(([v,l]) =>
+      ${[["actif","Actives"],["en_pause","En pause"], ...(isAdmin() ? [["perdu","Perdues"]] : []), ["","Toutes"]].map(([v,l]) =>
         `<option value="${v}" ${fil.statut === v ? "selected" : ""}>${l}</option>`).join("")}
     </select>
     <select class="select" id="pType" aria-label="Filtrer par type de prospect">
