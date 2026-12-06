@@ -7859,6 +7859,32 @@ const membreDe = id => state.team.find(t => t.id === id);
 const ajouteJours = (iso, n) => {
   const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDay(d);
 };
+/* ---------- Jours d'appel ----------
+   Les entreprises du bâtiment et artisans ne s'appellent pas le week-end ni
+   les jours fériés. Une relance qui y tombe part en début de semaine : au
+   premier jour ouvré, ou au suivant s'il est moins chargé, pour ne pas
+   empiler tous les appels le lundi. */
+function joursFeries(an){
+  /* Pâques (algorithme de Meeus), puis les fériés qui en dépendent. */
+  const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4,
+        f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+        i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  const paques = `${an}-${String(mois).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
+  return new Set([`${an}-01-01`, `${an}-05-01`, `${an}-05-08`, `${an}-07-14`, `${an}-08-15`, `${an}-11-01`, `${an}-11-11`, `${an}-12-25`,
+    ajouteJours(paques, 1), ajouteJours(paques, 39), ajouteJours(paques, 50)]);
+}
+const estJourAppel = iso => {
+  const j = new Date(iso + "T12:00:00").getDay();
+  return j !== 0 && j !== 6 && !joursFeries(+iso.slice(0, 4)).has(iso);
+};
+const jourAppel = iso => { let d = iso; while (d && !estJourAppel(d)) d = ajouteJours(d, 1); return d; };
+function dateAppel(iso, F = state.fiches, qui = viewer()?.id){
+  if (!iso || estJourAppel(iso)) return iso;
+  const a = jourAppel(iso), b = jourAppel(ajouteJours(a, 1));
+  const charge = x => F.filter(f => f.statut === "actif" && f.prochaine_action_date === x && (!qui || f.responsable_id === qui)).length;
+  return charge(b) < charge(a) ? b : a;
+}
 const joursDansEtape = f => Math.max(0, Math.floor((Date.now() - new Date(f.etape_depuis)) / JOUR_MS));
 const dateCourte = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day:"numeric", month:"short" });
 const rdvFR = v => new Date(v).toLocaleString("fr-FR",
@@ -7882,7 +7908,7 @@ function relanceSuggeree(f){
   /* Plusieurs relances en retard : une seule les couvre toutes, on propose
      la plus récente. Sinon la prochaine à venir. */
   const echeance = (jours, titre) => {
-    const restantes = jours.map(n => ({ n, date:ajouteJours(base, n) }))
+    const restantes = jours.map(n => ({ n, date:jourAppel(ajouteJours(base, n)) }))
       .filter(r => (d.dernier_contact || "") < r.date);
     if (!restantes.length) return null;
     const dues = restantes.filter(r => r.date <= today());
@@ -7893,7 +7919,7 @@ function relanceSuggeree(f){
   if (f.etape === "proposition") return echeance([2, 5], "Relancer la proposition");
   if (f.etape === "resultat") return echeance([14], "Demander résultat et témoignage");
   if (f.etape === "retention"){
-    const date = ajouteJours(d.dernier_contact || base, 30);
+    const date = jourAppel(ajouteJours(d.dernier_contact || base, 30));
     return { label:"Point de suivi mensuel", date };
   }
   return null;
@@ -7938,7 +7964,7 @@ const ACTION_DEFAUT = {
 };
 const actionEtape = cle => ({
   prochaine_action: ACTION_DEFAUT[cle][0],
-  prochaine_action_date: ajouteJours(today(), ACTION_DEFAUT[cle][1])
+  prochaine_action_date: dateAppel(ajouteJours(today(), ACTION_DEFAUT[cle][1]))
 });
 
 function rangerFiche(maj){
@@ -8425,7 +8451,11 @@ function lireFormulaire(m, f){
 
 const COLONNES_FICHE = ["entreprise","metier","ville","contact_nom","telephone","email","source",
   "probleme_visible","prochaine_action","prochaine_action_date","responsable_id","statut","motif_perte","donnees"];
-const patchDe = d => Object.fromEntries(COLONNES_FICHE.map(k => [k, d[k] ?? null]));
+const patchDe = d => {
+  const p = Object.fromEntries(COLONNES_FICHE.map(k => [k, d[k] ?? null]));
+  if (p.prochaine_action_date && p.prochaine_action !== "Prochain RDV") p.prochaine_action_date = jourAppel(p.prochaine_action_date);
+  return p;
+};
 
 /* =========================================================
    Fiche prospect
@@ -8612,6 +8642,14 @@ function ouvrirFiche(id){
   const ajuster = () => m.querySelectorAll(".textarea.auto").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
   requestAnimationFrame(ajuster);
   m.addEventListener("input", e => { if (e.target.classList.contains("auto")) ajuster(); });
+  /* Une date choisie un week-end ou un jour férié glisse en début de semaine. */
+  const champDate = m.querySelector('[data-c="prochaine_action_date"]');
+  if (champDate) champDate.addEventListener("change", () => {
+    const action = m.querySelector('[data-c="prochaine_action"]')?.value;
+    if (!champDate.value || action === "Prochain RDV" || estJourAppel(champDate.value)) return;
+    champDate.value = dateAppel(champDate.value, state.fiches.filter(x => x.id !== f.id));
+    toast(`Pas d'appel le week-end ni les jours fériés : décalé au ${dateFR(champDate.value)}`);
+  });
   const maj = () => majFicheModal(m, f, planifier);
   m.addEventListener("input", () => { maj(); planifier(); });
   m.addEventListener("change", () => { maj(); planifier(150); });
