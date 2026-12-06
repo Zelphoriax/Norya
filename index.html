@@ -2495,6 +2495,7 @@ img,svg,video{max-width:100%}
 .fm-tel{display:flex;align-items:center;gap:8px}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
 .pl-averif{margin:6px 0 54px;text-align:center;font-size:14px;font-weight:600;color:#22c55e}
+.pl-acloser{margin:34px 0 20px}
 .ct-texte{max-height:38vh;overflow:auto;padding:4px 16px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2,rgba(255,255,255,.02));font-size:13px;line-height:1.55}
 .ct-texte h3{margin:14px 0 4px;font-size:13.5px;color:var(--accent)}
 .ct-texte p{margin:0 0 6px;color:var(--text-2)}
@@ -8222,7 +8223,13 @@ function viewPipeline(){
     livraison: `<div class="pl-sep" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Closer</span></div>`,
     resultat:  `<div class="pl-sep" aria-hidden="true"><span>Closer<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>`
   };
-  const etapes = etapesVisibles().map(e => (SEP[e.key] || "") + (() => {
+  /* Rien côté closer (du call jusqu'à la fin) : la suite du pipeline se
+     masque et une phrase le dit. Dès qu'une fiche passe en call, tout réapparaît. */
+  const iCall = etapeIdx("call");
+  const rienACloser = !fiches.some(f => etapeIdx(f.etape) >= iCall);
+  const filtre = !!(fil.q.trim() || fil.type || fil.resp || (fil.statut && fil.statut !== "actif"));
+  const msgCloser = `<p class="pl-averif pl-acloser">Aucun prospect à closer ${filtre ? "pour ces filtres" : "pour le moment"}</p>`;
+  const etapes = etapesVisibles().filter(e => !rienACloser || etapeIdx(e.key) < iCall).map(e => (SEP[e.key] || "") + (() => {
     /* La fiche arrivée le plus récemment dans l'étape passe en tête. */
     const liste = fiches.filter(f => f.etape === e.key)
       .sort((a, b) => String(b.etape_depuis || b.created_at || "").localeCompare(String(a.etape_depuis || a.created_at || "")));
@@ -8270,7 +8277,7 @@ function viewPipeline(){
       `<button type="button" data-prole="${v}" class="${(fil.role || "") === v ? "on" : ""}" aria-pressed="${(fil.role || "") === v}">${l}<small>${
         v ? ETAPES_ROLE[v].map(k => ETAPES[etapeIdx(k)].label.replace(/ \(.*\)/, "")).join(", ") : "Toutes les étapes"}</small></button>`).join("")}
   </div>
-  <div class="pl">${verif}${etapes}</div>`;
+  <div class="pl">${verif}${etapes}${rienACloser ? msgCloser : ""}</div>`;
 }
 
 function wirePipeline(){
