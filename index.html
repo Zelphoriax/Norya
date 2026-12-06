@@ -2751,6 +2751,7 @@ tr.inactif{opacity:.65}
   .rdv-jour{grid-template-columns:1fr auto}
   .rdv-plages{grid-column:1/-1;order:3}
 }
+.pil-perso{margin:4px 0 0;color:var(--muted);font-size:13px}
 .sim-body{padding:18px}
 .sim-reel{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
 .sim-bonus{margin:-10px 0 18px;color:var(--text-3,var(--text-2));font-size:12.5px;line-height:1.5}
@@ -7986,10 +7987,17 @@ function exporterContacts(){
   toast(liste.length + " contacts exportés. Ouvre le fichier sur ton téléphone pour les ajouter.");
 }
 
+/* Étapes que chaque rôle traite : le setter jusqu'à la prise de contact,
+   le closer à partir du Call. Full Cycle et administrateur voient tout. */
+const ETAPES_ROLE = { setter:["prospect", "contact"], closer:["call", "proposition", "paiement"] };
+const etapesDuRole = u => (!u || u.role === "admin") ? null : (ETAPES_ROLE[u.mission] || null);
+const pourSonRole = (f, u = viewer()) => { const e = etapesDuRole(u); return !e || e.includes(f.etape); };
+
 function fichesFiltrees(){
   const { statut, resp, q } = state.pFiltre;
   const aiguille = q.trim().toLocaleLowerCase("fr-FR");
   return state.fiches.filter(f => {
+    if (!pourSonRole(f)) return false;
     if (statut && f.statut !== statut) return false;
     if (resp === "__aucun"){ if (f.responsable_id) return false; }
     else if (resp === "__moi"){ if (f.responsable_id !== viewer().id) return false; }
@@ -8923,24 +8931,6 @@ function ouvrirImport(){
   };
 }
 
-/* ---------- Fiches urgentes ----------
-   Une fiche entre ici quand elle demande vraiment qu'on s'en occupe :
-   rien de prévu, prochaine action dépassée, relance due ou fiche immobile.
-   Les prospects tout neufs (étape 1) ne comptent pas, sinon une liste de
-   50 contacts froids noierait le reste. */
-function fichesUrgentes(F = state.fiches){
-  const auj = today();
-  return F.filter(f => f.statut === "actif").map(f => {
-    const al = alerteFiche(f), rel = relanceSuggeree(f), avance = etapeIdx(f.etape) > etapeIdx("prospect");
-    const raisons = []; let score = 0;
-    if (al === "rouge"){ raisons.push(["red", "Sans prochaine action"]); score += 3; }
-    if (avance && plein(f.prochaine_action_date) && f.prochaine_action_date < auj){ raisons.push(["red", "En retard"]); score += 3; }
-    if (avance && rel && rel.date <= auj){ raisons.push(["accent", rel.label]); score += 2; }
-    if (avance && al === "orange"){ raisons.push(["amber", `Immobile ${joursDansEtape(f)} j`]); score += 1; }
-    return raisons.length ? { f, raisons, score } : null;
-  }).filter(Boolean).sort((a, b) => b.score - a.score || etapeIdx(b.f.etape) - etapeIdx(a.f.etape));
-}
-
 function wirePilotage(){
   document.querySelectorAll(".urg-row").forEach(r => r.onclick = () => ouvrirFiche(r.dataset.fiche));
   document.querySelectorAll(".urg-row .pl-tel").forEach(a => a.onclick = e => e.stopPropagation());
@@ -9093,14 +9083,23 @@ function viewPilotage(){
   /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
   const mesClients = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id)).length;
   const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
-  const role = PARTS_ROLE[state.simRole] ? state.simRole : "both", part = PARTS_ROLE[role].part;
+  const role = PARTS_ROLE[state.simRole] ? state.simRole : (PARTS_ROLE[(membre || viewer()).mission] ? (membre || viewer()).mission : "both"), part = PARTS_ROLE[role].part;
   const bonusMois = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id))
     .reduce((t, f) => t + bonusVente(montantFiche(f)), 0);
 
-  const urgentes = fichesUrgentes(F);
-  const urgence = !urgentes.length ? "" : `
+  /* À traiter aujourd'hui : la prochaine action tombe ce jour même, et la
+     fiche est à une étape du rôle de la personne (setter ou closer). */
+  const qui = membre || (isAdmin() ? null : viewer());
+  const urgentes = F.filter(f => f.statut === "actif" && f.prochaine_action_date === auj && (!qui || pourSonRole(f, qui)))
+    .sort((a, b) => etapeIdx(b.etape) - etapeIdx(a.etape))
+    .map(f => ({ f, raisons:[["accent", f.prochaine_action || "À traiter"]] }));
+  const urgence = !urgentes.length ? `
   <div class="card">
-    <div class="card-head"><h3>À traiter maintenant</h3><span class="tag warn">${urgentes.length}</span></div>
+    <div class="card-head"><h3>À traiter aujourd'hui</h3></div>
+    <p class="rdv-vide" style="padding:14px 18px 18px">Aucun prospect à traiter aujourd'hui.</p>
+  </div>` : `
+  <div class="card">
+    <div class="card-head"><h3>À traiter aujourd'hui</h3><span class="tag warn">${urgentes.length}</span></div>
     <div class="urg">${urgentes.slice(0, 12).map(({ f, raisons }) => `
       <div class="urg-row" data-fiche="${f.id}">
         <div class="urg-id"><b>${esc(f.entreprise)}</b><small>${esc(ETAPES[etapeIdx(f.etape)].label)}${plein(f.ville) ? " · " + esc(f.ville) : ""}</small></div>
@@ -9120,7 +9119,9 @@ function viewPilotage(){
       <div class="bar" style="margin-top:9px"><i style="width:${valeur === null ? 0 : pct(valeur, cible)}%"></i></div></div>`;
 
   return `
-  <div class="page-head"><h2>Tableau de bord${membre ? ` · ${esc(membre.full_name || membre.email)}` : ""}</h2>
+  <div class="page-head"><div><h2>Tableau de bord${membre ? ` · ${esc(membre.full_name || membre.email)}` : ""}</h2>
+    <p class="pil-perso">${!isAdmin() ? `Tableau de bord individuel : uniquement tes prospects et tes chiffres${(r => r ? `, aux étapes ${r}` : "")(etapesDuRole(viewer()) ? (viewer().mission === "setter" ? "du setter" : "du closer") : "")}.`
+      : membre ? `Tableau de bord individuel de ${esc((membre.full_name || membre.email).split(" ")[0])}.` : "Vue globale de toute l'équipe. Choisis un membre pour voir son tableau de bord individuel."}</p></div>
     ${choixMembre}
     ${isAdmin() ? `<button class="ihb ihb-ghost" id="ouvrirVaq"><span class="ihb-label">Calculateur VAQ</span><span class="ihb-fly"><span>Calculateur VAQ</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}
   </div>
