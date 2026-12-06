@@ -4444,6 +4444,7 @@ const store = {
     if (error) throw error; return data;
   },
   async prendreRdv(id){ const { error } = await sb.rpc("prendre_rdv", { p_id:id }); if (error) throw error; },
+  async paiementRecu(id){ const { error } = await sb.rpc("paiement_recu", { p_fiche:id }); if (error) throw error; },
   async attribuerRdv(id, closer){ const { error } = await sb.rpc("attribuer_rdv", { p_id:id, p_closer:closer || null }); if (error) throw error; },
   async statutRdv(id, statut){ const { error } = await sb.rpc("statut_rdv", { p_id:id, p_statut:statut }); if (error) throw error; },
   async dispos(){
@@ -5030,6 +5031,7 @@ const demoStore = {
   },
   async rdvs(){ return [...this._rdv].sort((a, b) => a.debut.localeCompare(b.debut)); },
   async creneauxEquipe(){ return this.creneauxLibres(); },
+  async paiementRecu(){},
   async jetonCalendrier(nouveau = false){ if (nouveau || !this._jetonCal) this._jetonCal = crypto.randomUUID(); return this._jetonCal; },
   async donnerRdv(ficheId, debut, note){
     const f = state.fiches.find(x => x.id === ficheId) || {};
@@ -7836,7 +7838,6 @@ const CHAMPS_ETAPE = {
   call:        [{ k:"rdv_date", l:"RDV (date et heure)", t:"datetime" },
                 { k:"budget", l:"Budget envisagé (€)", t:"number" }],
   proposition: [{ k:"offre_montant", l:"Offre (€)", t:"number", def:PRIX_OFFRE }],
-  paiement:    [{ k:"paye", l:"Paiement reçu", t:"check" }],
   /* Jour 1-2 : le client se sent pris en charge dès le premier contact. */
   onboarding:  [{ k:"photos_recues", l:"Photos reçues", t:"check" },
                 { k:"acces_recus", l:"Accès reçus", t:"check" },
@@ -8209,7 +8210,7 @@ function lignePipeline(f){
            <button type="button" class="pl-non" data-non="${f.id}">Non</button>
            <button type="button" class="pl-oui" data-oui="${f.id}">Oui</button>
          </div>`
-      : derniere || (!isAdmin() && ETAPES[etapeIdx(f.etape) + 1]?.admin) ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
+      : derniere || !isAdmin() || etapeIdx(f.etape) < etapeIdx("onboarding") ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
   </div>`;
 }
 
@@ -8384,6 +8385,26 @@ async function changerEtape(f, cible){
   } catch (err) { toast("Échec du changement d'étape : " + err.message, "err"); }
 }
 
+/* Closing : un seul bouton par étape, qui dit ce qui vient de se passer. */
+const CLOSING = {
+  call:        ["Proposition envoyée", "proposition"],
+  proposition: ["Offre acceptée", "paiement"],
+  paiement:    ["Paiement reçu", "onboarding"]
+};
+/* Paiement reçu : la fiche entre en onboarding (fonction en base, car un
+   commercial ne peut pas écrire une fiche en livraison). Pour lui, elle
+   reste affichée au Paiement, en version réduite. */
+async function paiementRecu(f){
+  try {
+    await store.paiementRecu(f.id);
+    rangerFiche(isAdmin()
+      ? { ...f, etape:"onboarding", etape_depuis:new Date().toISOString(), donnees:{ ...dn(f), paye:true }, ...actionEtape("onboarding") }
+      : { ...f, donnees:{ masquee:true } });
+    render();
+    toast(`${f.entreprise} : paiement reçu, place à l'onboarding`);
+  } catch (err) { toast("Échec : " + err.message, "err"); }
+}
+
 function confirmerAction(texte, libelle){
   return new Promise(res => {
     const m = modal({
@@ -8532,12 +8553,13 @@ function ouvrirFiche(id){
       </div>
       <div class="fm-actions">
         ${masquee ? `<span class="fm-masquee">Client en cours de livraison, suivi par l'administrateur.</span>` : `<button type="button" class="fm-edit" id="fmEdit">Éditer</button>`}
-        ${!masquee && f.statut === "actif" && idx <= etapeIdx("call") ? `<button type="button" class="fm-act suite" id="fmDonnerRdv" title="Le setter a obtenu un RDV : il le donne aux closers">Donner au closer</button>` : ""}
+        ${!masquee && f.statut === "actif" && idx <= etapeIdx("contact") ? `<button type="button" class="fm-act suite" id="fmDonnerRdv" title="Le setter a obtenu un RDV : il le donne aux closers">Donner au closer</button>` : ""}
+        ${!masquee && f.statut === "actif" && CLOSING[f.etape] ? `<button type="button" class="fm-act suite" id="fmClosing">${CLOSING[f.etape][0]}</button>` : ""}
         ${masquee ? "" : f.statut === "perdu"
           ? `<button type="button" class="fm-act" id="fmReact">Réactiver</button>`
           : `<button type="button" class="fm-act perdu" id="fmLost">Perdu</button>`}
         ${idx > 0 && !masquee && (isAdmin() || !ETAPES[idx - 1].admin) ? `<button type="button" class="fm-act" id="fmBack" title="Étape précédente">←</button>` : ""}
-        ${derniere ? "" : `<button type="button" class="fm-act suite" id="fmNext">${esc(ETAPES[idx + 1].label)} →</button>`}
+        ${derniere || idx < etapeIdx("onboarding") ? "" : `<button type="button" class="fm-act suite" id="fmNext">${esc(ETAPES[idx + 1].label)} →</button>`}
       </div>
       <input type="hidden" data-d="dernier_contact" value="${esc(d.dernier_contact ?? "")}">
       <div class="fm-liens">${liensHTML(f)}</div>
@@ -8694,6 +8716,13 @@ function ouvrirFiche(id){
   /* Le commercial se retire du prospect : sa photo disparaît, et s'il en
      était le responsable, la fiche n'a plus de responsable. Pas de note au
      journal, sinon la base le rajouterait aussitôt aux intervenants. */
+  const bcl = m.querySelector("#fmClosing");
+  if (bcl) bcl.onclick = async () => {
+    await enregistrer(); avantFermeture = null; closeModal();
+    const cur = state.fiches.find(x => x.id === f.id) || f, cible = CLOSING[cur.etape]?.[1];
+    if (cible === "onboarding") await paiementRecu(cur);
+    else if (cible) await changerEtape(cur, cible);
+  };
   const bdr = m.querySelector("#fmDonnerRdv");
   if (bdr) bdr.onclick = async () => { await enregistrer(); avantFermeture = null; closeModal(); donnerAuCloser(state.fiches.find(x => x.id === f.id) || f); };
   const bret = m.querySelector("#fmRetirer");
