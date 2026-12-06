@@ -9336,7 +9336,7 @@ function viewRdv(){
   <div class="card">
     <div class="card-head"><h3>Lien de réservation</h3></div>
     <div class="rdv-lien">
-      <p>Quand tu obtiens un RDV, ouvre la fiche du prospect et clique sur « Donner au closer ». Si le prospect préfère choisir son heure lui-même, envoie-lui ce lien.</p>
+      <p>Envoie ce lien au prospect : il choisit son heure.</p>
       <div class="rdv-copie"><input class="input" readonly value="${esc(lienReservation(me.id))}" id="rdvMonLien"><button type="button" class="rdv-btn on" id="rdvCopier">Copier</button></div>
     </div>
   </div>`;
@@ -9350,9 +9350,7 @@ function viewRdv(){
   <div class="card">
     <div class="card-head"><h3>Mes disponibilités</h3></div>
     <div class="rdv-dispo">
-      <p>Les prospects ne voient que les créneaux où au moins un closer est libre.${parDefaut
-        ? ` <b>Tu n'as pas encore réglé tes horaires : les horaires par défaut s'appliquent</b> (7 jours sur 7, week-end compris, 9 h - 12 h et 14 h - 18 h, hors jours fériés). Ajuste-les (retire le samedi et le dimanche si tu ne travailles pas ces jours-là) puis enregistre.`
-        : ` Si tu retires toutes tes plages, les horaires par défaut s'appliquent.`}</p>
+      <p>${parDefaut ? "Horaires par défaut : 7 j/7, 9 h - 12 h et 14 h - 18 h. Modifie puis enregistre." : "Tes horaires de rendez-vous."}</p>
       ${JOURS_SEMAINE.map((nom, i) => {
         const d = mesDispos.filter(x => x.jour === i + 1).sort((a, b) => a.debut.localeCompare(b.debut));
         const plage = (x, k) => `<span class="rdv-plage" data-k="${k}">
@@ -9365,7 +9363,7 @@ function viewRdv(){
           <button type="button" class="rdv-plus" data-ajouter ${lecture ? "disabled" : ""}>+ Plage</button></div>`;
       }).join("")}
       <div class="rdv-format">
-        <b>Comment se passe le rendez-vous ?</b>
+        <b>Format du RDV</b>
         <label><input type="radio" name="rdvFmt" value="tel" ${(me.rdv_format || "tel") === "tel" ? "checked" : ""}> J'appelle le prospect</label>
         <label><input type="radio" name="rdvFmt" value="visio" ${me.rdv_format === "visio" ? "checked" : ""}> Visio avec mon lien</label>
         <input class="input ${me.rdv_format === "visio" ? "" : "hidden"}" id="rdvLienVisio" placeholder="https://meet.google.com/…" value="${esc(me.rdv_lien || "")}">
@@ -9382,16 +9380,16 @@ function viewRdv(){
   <div class="card">
     <div class="card-head"><h3>Synchroniser avec mon agenda</h3></div>
     <div class="rdv-lien">
-      <p>Tes rendez-vous Norya s'ajoutent à ton agenda habituel avec ton programme perso, et se mettent à jour tout seuls.</p>
+      <p>Tes RDV Norya apparaissent dans ton agenda.</p>
       ${!urlAgenda ? `<button type="button" class="rdv-btn on" id="agendaGen">Connecter mon agenda</button>` : `
       <div class="agenda-btns">
         <a class="rdv-btn on" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Google Agenda</a>
         <a class="rdv-btn on" href="${esc(webcal)}">Apple Calendrier</a>
         <a class="rdv-btn on" href="https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(urlAgenda)}&name=${encodeURIComponent("Norya Rendez-vous")}" target="_blank" rel="noopener">Outlook</a>
       </div>
-      <p class="agenda-aide">Autre application : copie ce lien et ajoute-le comme « agenda par URL ». Garde-le pour toi, il donne accès à tes rendez-vous.</p>
+      <p class="agenda-aide">Autre appli : ajoute ce lien comme « agenda par URL ». Ne le partage pas.</p>
       <div class="rdv-copie"><input class="input" readonly value="${esc(urlAgenda)}" id="agendaUrl"><button type="button" class="rdv-btn" id="agendaCopier">Copier</button></div>
-      <button type="button" class="dc-lien" id="agendaNouveau" style="margin-top:12px">Lien partagé par erreur ? En créer un nouveau</button>`}
+      <button type="button" class="dc-lien" id="agendaNouveau" style="margin-top:12px">Lien partagé ? En créer un nouveau</button>`}
     </div>
   </div>`;
 
@@ -9400,11 +9398,11 @@ function viewRdv(){
   ${agenda}
   <div class="card">
     <div class="card-head"><h3>À prendre</h3>${aPrendre.length ? `<span class="tag warn">${aPrendre.length}</span>` : ""}</div>
-    ${aPrendre.length ? aPrendre.map(r => ligneRdv(r, closer && !lecture ? "prendre" : "")).join("") : vide("Aucun rendez-vous en attente.")}
+    ${aPrendre.length ? aPrendre.map(r => ligneRdv(r, closer && !lecture ? "prendre" : "")).join("") : vide("Aucun RDV à prendre.")}
   </div>
   ${closer ? `<div class="card">
     <div class="card-head"><h3>Mes rendez-vous</h3></div>
-    ${miens.length ? miens.map(r => ligneRdv(r, lecture ? "" : "mien")).join("") : vide("Aucun rendez-vous à venir.")}
+    ${miens.length ? miens.map(r => ligneRdv(r, lecture ? "" : "mien")).join("") : vide("Aucun RDV à venir.")}
   </div>` : ""}
   ${donnes.length ? `<div class="card">
     <div class="card-head"><h3>RDV que j'ai donnés</h3></div>
@@ -9412,7 +9410,7 @@ function viewRdv(){
   </div>` : ""}
   ${isAdmin() ? `<div class="card">
     <div class="card-head"><h3>Tous les rendez-vous à venir</h3></div>
-    ${(l => l.length ? l.map(r => ligneRdv(r, "admin")).join("") : vide("Aucun rendez-vous à venir."))(avenir.filter(r => ["a_attribuer", "attribue"].includes(r.statut)))}
+    ${(l => l.length ? l.map(r => ligneRdv(r, "admin")).join("") : vide("Aucun RDV à venir."))(avenir.filter(r => ["a_attribuer", "attribue"].includes(r.statut)))}
   </div>` : ""}
   ${lien}
   ${dispos}`;
@@ -9501,7 +9499,7 @@ async function donnerAuCloser(f){
   const dessiner = () => {
     const duJour = creneaux.filter(c => rdvJour(c) === jour);
     zone.innerHTML = !jours.length
-      ? `<p class="rdv-vide" style="padding:0">Aucun closer n'a de disponibilité pour le moment. Les closers règlent leurs horaires dans l'onglet Rendez-vous.</p>`
+      ? `<p class="rdv-vide" style="padding:0">Aucun créneau libre pour le moment.</p>`
       : `<div class="rdvp dc">
         <h2>Jour du RDV</h2>
         <div class="rdvp-jours">${jours.map(j => { const d = new Date(j + "T12:00:00");
