@@ -9365,7 +9365,6 @@ function viewRdv(){
   ${agenda}
   <div class="card">
     <div class="card-head"><h3>À prendre</h3>${aPrendre.length ? `<span class="tag warn">${aPrendre.length}</span>` : ""}</div>
-    <p class="rdv-intro">RDV obtenus par les setters. Le closer qui en prend un devient responsable du prospect.</p>
     ${aPrendre.length ? aPrendre.map(r => ligneRdv(r, closer && !lecture ? "prendre" : "")).join("") : vide("Aucun rendez-vous en attente.")}
   </div>
   ${closer ? `<div class="card">
@@ -13954,9 +13953,7 @@ function viewEquipe(){
       }).join("")}
       </tbody>
     </table></div>
-    <div class="tbl-foot">${isAdmin()
-      ? "Un nouveau membre rejoint l'équipe en créant son compte depuis l'écran de connexion."
-      : "Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages."}</div>
+    ${isAdmin() ? "" : `<div class="tbl-foot">Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages.</div>`}
   </div>`;
 }
 
