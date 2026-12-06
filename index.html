@@ -8066,14 +8066,16 @@ function liensFiche(f){
   if (typeof a.linkedin === "string") ajoute(a.linkedin, "LinkedIn");
 
   const q = encodeURIComponent([f.entreprise, f.ville].filter(plein).join(" "));
-  const sur = site => `https://www.google.com/search?q=${q}+site%3A${site}`;
+  /* Recherche simple « entreprise ville réseau », sans l'opérateur site: qui
+     écarte souvent la bonne page et fausse le résultat. */
+  const sur = reseau => `https://www.google.com/search?q=${q}+${reseau}`;
   const qui = encodeURIComponent(f.entreprise || ""), ou = encodeURIComponent(f.ville || "");
   const recherches = [
     { label:"PagesJaunes", url:`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${qui}&ou=${ou}`, title:"Chercher sa fiche PagesJaunes" },
     { label:"Maps",      url:`https://www.google.com/maps/search/?api=1&query=${q}`, title:"Chercher sur Google Maps" },
-    { label:"Facebook",  url:sur("facebook.com"),  title:"Chercher sa page Facebook" },
-    { label:"Instagram", url:sur("instagram.com"), title:"Chercher son compte Instagram" },
-    { label:"LinkedIn",  url:sur("linkedin.com"),  title:"Chercher sa page LinkedIn" }
+    { label:"Facebook",  url:sur("facebook"),  title:"Chercher sa page Facebook" },
+    { label:"Instagram", url:sur("instagram"), title:"Chercher son compte Instagram" },
+    { label:"LinkedIn",  url:sur("linkedin"),  title:"Chercher sa page LinkedIn" }
   ].filter(r => !trouves.some(t => t.label === r.label || (r.label === "Maps" && t.label === "Google Maps")));
   return { trouves, recherches };
 }
