@@ -5500,7 +5500,7 @@ if (DEMO) Object.assign(store, demoStore);
 const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
   selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
-  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"", role:"" }, pFerme:new Set(), pOuvert:new Set(),
+  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"", role:"", type:"" }, pFerme:new Set(), pOuvert:new Set(),
   q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"bleu"
 };
 
@@ -8040,12 +8040,28 @@ const ETAPES_ROLE = { setter:["prospect", "contact"], closer:["call", "propositi
 const etapesDuRole = u => (!u || u.role === "admin") ? null : (ETAPES_ROLE[u.mission] || null);
 const pourSonRole = (f, u = viewer()) => { const e = etapesDuRole(u); return !e || e.includes(f.etape); };
 
+/* Type de prospect : « entreprise » (entreprise du bâtiment de 10 salariés
+   et plus, gros œuvre) ou « artisan ». Les fiches auditées portent la cible ;
+   à défaut, l'effectif déclaré ou le métier décide, sinon c'est un artisan. */
+function typeProspect(f){
+  const a = f.donnees?.audit || {};
+  const cible = String(a.cible || "").toLowerCase();
+  if (cible.startsWith("entreprise")) return "entreprise";
+  if (cible.startsWith("artisan")) return "artisan";
+  const eff = String(a.effectif || f.donnees?.effectif || "").match(/(\d+)\s*(?:à|-)\s*\d+\s*salari|(\d+)\s*salari/);
+  if (eff && Number(eff[1] || eff[2]) >= 10) return "entreprise";
+  if (/gros\s*(?:œ|oe)uvre|constructeur de maisons|entreprise générale/i.test(f.metier || "")) return "entreprise";
+  return "artisan";
+}
+const TYPES_PROSPECT = [["", "Tous les types"], ["entreprise", "Entreprises / gros œuvre"], ["artisan", "Artisans"]];
+
 function fichesFiltrees(){
-  const { statut, resp, q } = state.pFiltre;
+  const { statut, resp, q, type } = state.pFiltre;
   const aiguille = q.trim().toLocaleLowerCase("fr-FR");
   return state.fiches.filter(f => {
     if (state.pFiltre.role && !ETAPES_ROLE[state.pFiltre.role].includes(f.etape)) return false;
     if (statut && f.statut !== statut) return false;
+    if (type && typeProspect(f) !== type) return false;
     if (resp === "__aucun"){ if (f.responsable_id) return false; }
     else if (resp === "__moi"){ if (f.responsable_id !== viewer().id) return false; }
     else if (resp && f.responsable_id !== resp) return false;
@@ -8239,6 +8255,9 @@ function viewPipeline(){
       ${[["actif","Actives"],["en_pause","En pause"],["perdu","Perdues"],["","Toutes"]].map(([v,l]) =>
         `<option value="${v}" ${fil.statut === v ? "selected" : ""}>${l}</option>`).join("")}
     </select>
+    <select class="select" id="pType" aria-label="Filtrer par type de prospect">
+      ${TYPES_PROSPECT.map(([v, l]) => `<option value="${v}" ${(fil.type || "") === v ? "selected" : ""}>${l}</option>`).join("")}
+    </select>
     <select class="select" id="pResp" aria-label="Filtrer par responsable">
       <option value="">Tout le monde</option>
       <option value="__moi" ${fil.resp === "__moi" ? "selected" : ""}>Mes fiches</option>
@@ -8265,6 +8284,7 @@ function wirePipeline(){
   $("#pStatut").onchange = e => { state.pFiltre.statut = e.target.value; render(); };
   document.querySelectorAll("[data-prole]").forEach(b => b.onclick = () => { state.pFiltre.role = b.dataset.prole; render(); });
   $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
+  $("#pType").onchange = e => { state.pFiltre.type = e.target.value; render(); };
   if ($("#pNew")) $("#pNew").onclick = nouvelleFiche;
   if ($("#pImport")) $("#pImport").onclick = ouvrirImport;
   if ($("#pContacts")) $("#pContacts").onclick = exporterContacts;
