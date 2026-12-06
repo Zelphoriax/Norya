@@ -2761,6 +2761,13 @@ tr.inactif{opacity:.65}
 .pl-roles button:hover{border-color:var(--accent)}
 .pl-roles button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 @media (max-width:640px){ .pl-roles{gap:6px} .pl-roles button{font-size:13px;padding:11px 6px} .pl-roles button small{display:none} }
+.fm-choix-prix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.fm-choix-prix>small{width:100%;color:var(--muted);font-size:12px}
+.fm-choix-prix button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 14px;border-radius:var(--r-sm);border:1.5px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer}
+.fm-choix-prix button span{font-size:11.5px;color:var(--muted)}
+.fm-choix-prix button.on{border-color:var(--accent);background:var(--accent-soft)}
+.fm-choix-prix button.on b{color:var(--accent)}
+.fm-prix-autre{font-size:13px;color:var(--text-2)}
 .sim-body{padding:18px}
 .sim-reel{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
 .sim-bonus{margin:-10px 0 18px;color:var(--text-3,var(--text-2));font-size:12.5px;line-height:1.5}
@@ -8132,7 +8139,7 @@ function lignePipeline(f){
   const tel = plein(f.telephone)
     ? `<a class="pl-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>`
     : `<span class="pl-tel off">Pas de numéro</span>`;
-  const puces = [`<span class="kb-chip" title="Prix visé (valeur créée ÷ ${DIV_VISE})">${eur(prixVise(f))}</span>`];
+  const puces = [`<span class="kb-chip" title="Prix de vente (estimation : ${eur(prixVise(f))})">${eur(montantFiche(f))}</span>`];
   if (f.statut !== "actif") puces.push(`<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>`);
   if ((f.etape === "contact" || f.etape === "call") && plein(d.rdv_date))
     puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
@@ -8433,7 +8440,10 @@ function ouvrirFiche(id){
   if (!f) return;
   const idx = etapeIdx(f.etape), e = ETAPES[idx], d = dn(f);
   const champs = (CHAMPS_ETAPE[f.etape] || []).filter(c => !(c.k === "offre_montant" && isAdmin()))
-    .map(c => champHTML(c, d[c.k] ?? (c.k === "offre_montant" ? prixVise(f) : c.def))).join("");
+    .map(c => champHTML(c, d[c.k] ?? c.def)).join("");
+  /* Le prix de vente se choisit aussi depuis l'estimation : un champ caché
+     le porte quand l'étape n'affiche pas le champ « Offre ». */
+  const offreVisible = isAdmin() || (CHAMPS_ETAPE[f.etape] || []).some(c => c.k === "offre_montant");
   const v = valeurFiche(f.metier, d, f.entreprise);
   const histoListe = state.ficheEvents.filter(ev => ev.fiche_id === f.id);
   const histo = histoListe.map(ev => {
@@ -8508,12 +8518,14 @@ function ouvrirFiche(id){
             <div class="field"><label>Valeur d'une heure (€)</label><input class="input" data-d="taux_horaire" type="number" min="0" step="5" inputmode="decimal" value="${v.taux}"></div>
           </div>
           <div class="fm-prix" id="fmPrix"></div>
+          ${offreVisible ? "" : `<input type="hidden" data-d="offre_montant" value="${esc(d.offre_montant ?? "")}">`}
+          <div class="fm-choix-prix" id="fmChoixPrix"></div>
         </div>
         ${isAdmin() ? `<div class="fm-valeur">
           <div class="fm-valeur-t">Marge (visible par vous seul)</div>
           <div class="fm-grid">
             <div class="field"><label>Coût prestataires (€)</label><input class="input" data-d="cout_prestataires" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.cout_prestataires ?? "")}"></div>
-            <div class="field"><label>Prix de vente (€)</label><input class="input" data-d="offre_montant" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.offre_montant ?? "")}" placeholder="${v.vise}"></div>
+            <div class="field"><label>Prix de vente (€)</label><input class="input" data-d="offre_montant" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.offre_montant ?? "")}" placeholder="${PRIX_OFFRE}"></div>
           </div>
           <div class="fm-marge" id="fmMarge"></div>
         </div>` : ""}
@@ -8690,13 +8702,26 @@ function majFicheModal(m, f, planifier = () => {}){
     <p>Retour client : ${x(v.creee / v.vise)} au prix visé, ${x(v.creee / v.plancher)} au plancher · minimum ${eur(PRIX_MIN)}</p>`;
   const zm = m.querySelector("#fmMarge");
   if (zm){
-    const prix = Number(draft.donnees.offre_montant) || v.vise;
+    const prix = Number(draft.donnees.offre_montant) || PRIX_OFFRE;
     const g = margeFiche(prix, draft.donnees.cout_prestataires ?? null);
     zm.innerHTML = g.cout === null
       ? `<p>Sur ${eur(prix)} de vente, les prestataires ne doivent pas dépasser <b>${eur(g.max)}</b> pour garder 70 % de marge.</p>`
       : `<p class="${g.ok ? "ok" : "ko"}">Marge nette : <b>${eur(g.marge)}</b> (${g.pct} %)${g.ok ? "" : ` · sous les 70 % : prestataires à ${eur(g.max)} maximum`}</p>`;
   }
   if (vs) vs.textContent = eur(v.vise);
+  /* Le commercial choisit : l'offre à 2 500 € (par défaut) ou la valeur estimée. */
+  const zc = m.querySelector("#fmChoixPrix");
+  if (zc){
+    const actuel = Number(draft.donnees.offre_montant) || PRIX_OFFRE;
+    const choix = [[PRIX_OFFRE, "Offre"], ...(v.vise && v.vise !== PRIX_OFFRE ? [[v.vise, "Estimation"]] : [])];
+    zc.innerHTML = `<small>Prix de vente</small>${choix.map(([p, l]) =>
+      `<button type="button" data-prix="${p}" class="${p === actuel ? "on" : ""}"><b>${eur(p)}</b><span>${l}</span></button>`).join("")}
+      ${choix.some(([p]) => p === actuel) ? "" : `<span class="fm-prix-autre">Prix saisi : <b>${eur(actuel)}</b></span>`}`;
+    zc.querySelectorAll("[data-prix]").forEach(b => b.onclick = () => {
+      m.querySelectorAll('[data-d="offre_montant"]').forEach(i => { i.value = b.dataset.prix; });
+      m.querySelector('[data-d="offre_montant"]')?.dispatchEvent(new Event("change", { bubbles:true }));
+    });
+  }
   const rel = null, zone = m.querySelector("#fmSugg");
   if (!zone) return;
   zone.innerHTML = rel ? `<div class="fm-note info"><span><b>${esc(rel.label)}</b> · ${dateFR(rel.date)}</span>
@@ -8991,7 +9016,7 @@ const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer
 /* Bonus : 14 % de la part du montant qui dépasse 2 500 €, en plus de la part du rôle. */
 const BONUS_SEUIL = 2500, BONUS_TAUX = 14;
 const bonusVente = montant => Math.round(Math.max(0, (Number(montant) || 0) - BONUS_SEUIL) * BONUS_TAUX / 100);
-const montantFiche = f => Number(dn(f).offre_montant) || prixVise(f);
+const montantFiche = f => Number(dn(f).offre_montant) || PRIX_OFFRE;
 const PALIER_PART = etapeIdx("paiement");
 
 /* Étape la plus avancée atteinte par chaque fiche, y compris si elle a
@@ -9100,7 +9125,7 @@ function viewPilotage(){
   const conversion = Math.round(clientsMois / baseRdv * 100);
   const enProposition = F.filter(f => f.statut === "actif" && f.etape === "proposition");
   const propositions = enProposition.length;
-  const valeurPipeline = enProposition.reduce((t, f) => t + (Number(dn(f).offre_montant) || prixVise(f)), 0);
+  const valeurPipeline = enProposition.reduce((t, f) => t + montantFiche(f), 0);
 
   /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
   const mesClients = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id)).length;
@@ -12152,7 +12177,7 @@ function viewClients(){
   });
   const max = etapeMaxParFiche();
   const clients = state.fiches.filter(f => max.get(f.id) >= PALIER_PART)
-    .map(f => ({ f, date:arrivee.get(f.id) || f.etape_depuis, montant:Number(dn(f).offre_montant) || prixVise(f) }))
+    .map(f => ({ f, date:arrivee.get(f.id) || f.etape_depuis, montant:montantFiche(f) }))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
   const mois = today().slice(0, 7);
@@ -12799,7 +12824,7 @@ function devisDefaut(f){
     numero:`D${t.replaceAll("-", "")}-${String(f.id).replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase()}`,
     date:t, validite:30, delai:"2 semaines de réalisation, puis 3 semaines d'accompagnement",
     client:{ entreprise:f.entreprise || "", contact:f.contact_nom || "", adresse:adresseFiche(f), ville:f.ville || "", email:f.email || "", tel:f.telephone || "" },
-    prix:Number(d.offre_montant) || v.vise || 2500, piliers:true, piliersSel:[...TOUS_PILIERS],
+    prix:Number(d.offre_montant) || PRIX_OFFRE, piliers:true, piliersSel:[...TOUS_PILIERS],
     options:{}, lignes:[],
     remise:{ type:"pct", val:0 },
     tva:"franchise", acompte:0, echeances:1, moyens:["virement"],
