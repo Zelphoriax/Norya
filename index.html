@@ -2495,7 +2495,18 @@ img,svg,video{max-width:100%}
 .fm-tel{display:flex;align-items:center;gap:8px}
 /* Suivi en un clic : statut, jour et heure en boutons, actifs même en lecture. */
 .fm-direct{display:flex;flex-direction:column;gap:6px}
-.fm-direct label{margin-top:4px}
+.fd-ouvrir{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:600 14px/1.2 inherit;cursor:pointer}
+.fd-ouvrir svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+.fd-ouvrir .pl-pt{width:7px;height:7px;border-radius:50%;background:currentColor}
+.fd-ouvrir.appeler{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.fd-ouvrir.relancer{color:#f59e0b;border-color:color-mix(in srgb,#f59e0b 45%,var(--line))}
+.fd-ouvrir.silence{color:var(--muted)}
+.fd-ouvrir.rdv{color:#22c55e;border-color:color-mix(in srgb,#22c55e 45%,var(--line))}
+.fd-ouvrir.retard{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.fd-panel{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.fd-panel.hidden{display:none}
+.fd-titre{color:var(--muted);font-size:12px;margin-top:4px}
+.fd-ok{align-self:flex-end;padding:7px 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:600 13px/1.2 inherit;cursor:pointer}
 .fd-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .fd-btn{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:13px;cursor:pointer}
 .fd-btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -8500,19 +8511,30 @@ function suiviHTML(f){
   return `<div class="field full fm-direct">
       <label>Statut de suivi</label>
       <input type="hidden" data-c="prochaine_action" value="${esc(a)}">
+      <button type="button" class="fd-ouvrir" aria-expanded="false"></button>
+      <div class="fd-panel hidden">
       <div class="fd-ligne">${statuts.map(l => `<button type="button" class="fd-btn ${STATUTS_SUIVI[l] || ""} ${l === a ? "on" : ""}" data-suivi="${esc(l)}">${esc(l)}</button>`).join("")}</div>
-      <label>Pour le</label>
+      <small class="fd-titre">Pour le</small>
       <input type="hidden" data-d="action_heure" value="${esc(h)}">
       <div class="fd-ligne">${SUIVI_JOURS.map(([l, n]) => `<button type="button" class="fd-btn" data-fd-j="${n}">${l}</button>`).join("")}
         <input type="date" class="fd-date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}" aria-label="Autre date"></div>
       <div class="fd-ligne">${SUIVI_HEURES.map(x => `<button type="button" class="fd-btn" data-fd-h="${x}">${x.replace(":00", "h").replace(/^0/, "")}</button>`).join("")}</div>
+      <button type="button" class="fd-ok">OK</button>
+      </div>
     </div>`;
 }
 function brancherSuivi(m){
   const z = m.querySelector(".fm-direct");
   if (!z) return;
   const action = z.querySelector('[data-c="prochaine_action"]'), date = z.querySelector(".fd-date"), heure = z.querySelector('[data-d="action_heure"]');
+  const bouton = z.querySelector(".fd-ouvrir"), panel = z.querySelector(".fd-panel");
+  const ouvrir = oui => { panel.classList.toggle("hidden", !oui); bouton.setAttribute("aria-expanded", oui); };
+  bouton.onclick = () => ouvrir(panel.classList.contains("hidden"));
+  z.querySelector(".fd-ok").onclick = () => ouvrir(false);
   const marquer = () => {
+    const quand = [date.value ? dateCourte(date.value) : "", heure.value ? heure.value.replace(":00", "h").replace(/^0/, "") : ""].filter(Boolean).join(" ");
+    bouton.className = "fd-ouvrir " + (STATUTS_SUIVI[action.value] || "") + (date.value && date.value < today() ? " retard" : "");
+    bouton.innerHTML = `<i class="pl-pt"></i>${esc(action.value || "Choisir un statut")}${quand ? ` · ${esc(quand)}` : ""}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`;
     z.querySelectorAll("[data-suivi]").forEach(b => b.classList.toggle("on", b.dataset.suivi === action.value));
     z.querySelectorAll("[data-fd-j]").forEach(b => b.classList.toggle("on", !!date.value && date.value === ajouteJours(today(), +b.dataset.fdJ)));
     z.querySelectorAll("[data-fd-h]").forEach(b => b.classList.toggle("on", b.dataset.fdH === heure.value));
