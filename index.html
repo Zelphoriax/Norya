@@ -4982,7 +4982,7 @@ const demoStore = {
   async me(id){ return this._team.find(t => t.id === id) || this._team[0]; },
   async team(){ return this._team; },
   _contrats: [], _ribs: [],
-  /* Rendez-vous de démonstration : les closers d'essai sont libres en semaine. */
+  /* Rendez-vous de démonstration : les closers d'essai sont libres 7 jours sur 7. */
   _dispos: null, _rdv: [],
   _disposDemo(){
     if (!this._dispos) this._dispos = this._team.filter(t => ["closer", "both"].includes(t.mission || "both"))
@@ -9277,7 +9277,7 @@ function viewPilotage(){
    Chaque closer prend lui-même ceux qui lui conviennent et règle ses
    disponibilités, qui décident des créneaux proposés aux prospects. */
 /* Horaires par défaut d'un closer qui n'a rien réglé (mêmes que la base). */
-const HORAIRES_DEFAUT = [1, 2, 3, 4, 5].flatMap(jour => [{ jour, debut:"09:00", fin:"12:00" }, { jour, debut:"14:00", fin:"18:00" }]);
+const HORAIRES_DEFAUT = [1, 2, 3, 4, 5, 6, 7].flatMap(jour => [{ jour, debut:"09:00", fin:"12:00" }, { jour, debut:"14:00", fin:"18:00" }]);
 const JOURS_SEMAINE = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const estCloser = u => ["closer", "both"].includes((u && u.mission) || "both");
 const HEURES_DISPO = Array.from({ length:33 }, (_, i) => {
@@ -9351,7 +9351,7 @@ function viewRdv(){
     <div class="card-head"><h3>Mes disponibilités</h3></div>
     <div class="rdv-dispo">
       <p>Les prospects ne voient que les créneaux où au moins un closer est libre.${parDefaut
-        ? ` <b>Tu n'as pas encore réglé tes horaires : les horaires par défaut s'appliquent</b> (du lundi au vendredi, 9 h - 12 h et 14 h - 18 h, hors jours fériés). Ajuste-les puis enregistre.`
+        ? ` <b>Tu n'as pas encore réglé tes horaires : les horaires par défaut s'appliquent</b> (7 jours sur 7, week-end compris, 9 h - 12 h et 14 h - 18 h, hors jours fériés). Ajuste-les (retire le samedi et le dimanche si tu ne travailles pas ces jours-là) puis enregistre.`
         : ` Si tu retires toutes tes plages, les horaires par défaut s'appliquent.`}</p>
       ${JOURS_SEMAINE.map((nom, i) => {
         const d = mesDispos.filter(x => x.jour === i + 1).sort((a, b) => a.debut.localeCompare(b.debut));
