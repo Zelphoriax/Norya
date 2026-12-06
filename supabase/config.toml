@@ -419,3 +419,8 @@ enabled = true
 # l'appel, vérifiée dans la fonction elle-même contre STRIPE_WEBHOOK_SECRET.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Les agendas (Google, Apple, Outlook) s'abonnent sans session : c'est le
+# jeton secret de l'adresse qui identifie le membre.
+[functions.agenda]
+verify_jwt = false

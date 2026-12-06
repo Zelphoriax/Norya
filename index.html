@@ -2731,6 +2731,9 @@ tr.inactif{opacity:.65}
 .rdv-qui a{color:var(--accent);text-decoration:none}
 .rdv-qui p{margin:4px 0 0;font-size:13px;color:var(--text-2)}
 .rdv-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.agenda-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.agenda-btns .rdv-btn{text-decoration:none;padding:10px 16px}
+.agenda-aide{font-size:13px!important}
 .rdv-intro{margin:0;padding:2px 18px 10px;color:var(--muted);font-size:13px}
 .rdv-vide{padding:6px 18px 18px;margin:0;color:var(--muted);font-size:14px}
 .rdv-lien,.rdv-dispo{padding:4px 18px 18px}
@@ -2752,6 +2755,12 @@ tr.inactif{opacity:.65}
   .rdv-plages{grid-column:1/-1;order:3}
 }
 .pil-perso{margin:4px 0 0;color:var(--muted);font-size:13px}
+.pl-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 26px}
+.pl-roles button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 10px;border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s}
+.pl-roles button small{font-size:12px;font-weight:400;color:var(--muted);text-align:center}
+.pl-roles button:hover{border-color:var(--accent)}
+.pl-roles button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+@media (max-width:640px){ .pl-roles{gap:6px} .pl-roles button{font-size:13px;padding:11px 6px} .pl-roles button small{display:none} }
 .sim-body{padding:18px}
 .sim-reel{margin:0 0 18px;color:var(--text-2);font-size:14px;line-height:1.5}
 .sim-bonus{margin:-10px 0 18px;color:var(--text-3,var(--text-2));font-size:12.5px;line-height:1.5}
@@ -4414,6 +4423,10 @@ const store = {
     const { data, error } = await sb.from("rdv").select("*").gte("debut", depuis).order("debut");
     if (error) throw error; return data || [];
   },
+  async jetonCalendrier(nouveau = false){
+    const { data, error } = await sb.rpc("mon_jeton_calendrier", { p_nouveau:nouveau });
+    if (error) throw error; return data;
+  },
   async creneauxEquipe(){
     const { data, error } = await sb.rpc("creneaux_equipe", { p_jours:14 });
     if (error) throw error; return (data || []).map(x => x.debut);
@@ -5009,6 +5022,7 @@ const demoStore = {
   },
   async rdvs(){ return [...this._rdv].sort((a, b) => a.debut.localeCompare(b.debut)); },
   async creneauxEquipe(){ return this.creneauxLibres(); },
+  async jetonCalendrier(nouveau = false){ if (nouveau || !this._jetonCal) this._jetonCal = crypto.randomUUID(); return this._jetonCal; },
   async donnerRdv(ficheId, debut, note){
     const f = state.fiches.find(x => x.id === ficheId) || {};
     if (this._rdv.some(r => r.fiche_id === ficheId && ["a_attribuer", "attribue"].includes(r.statut))) throw new Error("Ce prospect a déjà un rendez-vous à venir.");
@@ -5479,7 +5493,7 @@ if (DEMO) Object.assign(store, demoStore);
 const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
   selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
-  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"" }, pFerme:new Set(), pOuvert:new Set(),
+  fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"", role:"" }, pFerme:new Set(), pOuvert:new Set(),
   q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"bleu"
 };
 
@@ -7997,7 +8011,7 @@ function fichesFiltrees(){
   const { statut, resp, q } = state.pFiltre;
   const aiguille = q.trim().toLocaleLowerCase("fr-FR");
   return state.fiches.filter(f => {
-    if (!pourSonRole(f)) return false;
+    if (state.pFiltre.role && !ETAPES_ROLE[state.pFiltre.role].includes(f.etape)) return false;
     if (statut && f.statut !== statut) return false;
     if (resp === "__aucun"){ if (f.responsable_id) return false; }
     else if (resp === "__moi"){ if (f.responsable_id !== viewer().id) return false; }
@@ -8197,6 +8211,11 @@ function viewPipeline(){
       ${state.team.map(t => `<option value="${t.id}" ${fil.resp === t.id ? "selected" : ""}>${esc(t.full_name || t.email)}</option>`).join("")}
     </select>
   </div>
+  <div class="pl-roles" role="group" aria-label="Afficher les prospects">
+    ${[["", "Tous les prospects"], ["setter", "Prospects setter"], ["closer", "Prospects closer"]].map(([v, l]) =>
+      `<button type="button" data-prole="${v}" class="${(fil.role || "") === v ? "on" : ""}" aria-pressed="${(fil.role || "") === v}">${l}<small>${
+        v ? ETAPES_ROLE[v].map(k => ETAPES[etapeIdx(k)].label.replace(/ \(.*\)/, "")).join(", ") : "Toutes les étapes"}</small></button>`).join("")}
+  </div>
   <div class="pl">${verif}${etapes}</div>`;
 }
 
@@ -8209,6 +8228,7 @@ function wirePipeline(){
     const n = $("#pQ"); n.focus(); n.setSelectionRange(pos, pos);
   };
   $("#pStatut").onchange = e => { state.pFiltre.statut = e.target.value; render(); };
+  document.querySelectorAll("[data-prole]").forEach(b => b.onclick = () => { state.pFiltre.role = b.dataset.prole; render(); });
   $("#pResp").onchange = e => { state.pFiltre.resp = e.target.value; render(); };
   if ($("#pNew")) $("#pNew").onclick = nouvelleFiche;
   if ($("#pImport")) $("#pImport").onclick = ouvrirImport;
@@ -9254,8 +9274,30 @@ function viewRdv(){
     </div>
   </div>`;
 
+  /* Agenda externe : un lien secret à ajouter une fois dans Google Agenda,
+     Apple Calendrier ou Outlook. Les RDV y apparaissent et se mettent à jour seuls. */
+  const urlAgenda = state.agendaJeton ? `${CONFIG.url}/functions/v1/agenda?t=${state.agendaJeton}` : "";
+  const webcal = urlAgenda.replace(/^https:/, "webcal:");
+  const agenda = lecture ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Synchroniser avec mon agenda</h3></div>
+    <div class="rdv-lien">
+      <p>Tes rendez-vous Norya s'ajoutent à ton agenda habituel avec ton programme perso, et se mettent à jour tout seuls.</p>
+      ${!urlAgenda ? `<button type="button" class="rdv-btn on" id="agendaGen">Connecter mon agenda</button>` : `
+      <div class="agenda-btns">
+        <a class="rdv-btn on" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Google Agenda</a>
+        <a class="rdv-btn on" href="${esc(webcal)}">Apple Calendrier</a>
+        <a class="rdv-btn on" href="https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(urlAgenda)}&name=${encodeURIComponent("Norya Rendez-vous")}" target="_blank" rel="noopener">Outlook</a>
+      </div>
+      <p class="agenda-aide">Autre application : copie ce lien et ajoute-le comme « agenda par URL ». Garde-le pour toi, il donne accès à tes rendez-vous.</p>
+      <div class="rdv-copie"><input class="input" readonly value="${esc(urlAgenda)}" id="agendaUrl"><button type="button" class="rdv-btn" id="agendaCopier">Copier</button></div>
+      <button type="button" class="dc-lien" id="agendaNouveau" style="margin-top:12px">Lien partagé par erreur ? En créer un nouveau</button>`}
+    </div>
+  </div>`;
+
   return `
   <div class="page-head"><h2>Rendez-vous</h2></div>
+  ${agenda}
   <div class="card">
     <div class="card-head"><h3>À prendre</h3>${aPrendre.length ? `<span class="tag warn">${aPrendre.length}</span>` : ""}</div>
     <p class="rdv-intro">RDV obtenus par les setters. Le closer qui en prend un devient responsable du prospect.</p>
@@ -9295,6 +9337,13 @@ function wireRdv(){
   main.querySelectorAll("[data-rdv-fiche]").forEach(b => b.onclick = () => {
     if (state.fiches.some(f => f.id === b.dataset.rdvFiche)) ouvrirFiche(b.dataset.rdvFiche); else toast("Fiche introuvable", "err");
   });
+  const charger = async nouveau => {
+    try { state.agendaJeton = await store.jetonCalendrier(nouveau); render(); if (nouveau) toast("Nouveau lien créé. Remplace l'ancien dans ton agenda."); }
+    catch (e){ toast("Échec : " + e.message, "err"); }
+  };
+  const ag = $("#agendaGen"); if (ag) ag.onclick = () => charger(false);
+  const an = $("#agendaNouveau"); if (an) an.onclick = () => { if (confirm("L'ancien lien ne marchera plus. Continuer ?")) charger(true); };
+  const ac = $("#agendaCopier"); if (ac) ac.onclick = () => copierTexte($("#agendaUrl").value, "Lien d'agenda copié");
   const cp = $("#rdvCopier");
   if (cp) cp.onclick = () => copierTexte($("#rdvMonLien").value, "Lien copié");
 
