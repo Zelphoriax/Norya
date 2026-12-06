@@ -9173,6 +9173,9 @@ function wirePilotage(){
 const PART_CLIENT = 750;
 /* Part par client selon le rôle tenu sur la vente. */
 const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Full Cycle", part:750 } };
+/* Full Cycle = setting + closing (250 + 350 €) + bonus de 150 € pour avoir fait les deux. */
+const BONUS_FULL_CYCLE = PARTS_ROLE.both.part - PARTS_ROLE.setter.part - PARTS_ROLE.closer.part;
+const DETAIL_FULL_CYCLE = `Setter ${PARTS_ROLE.setter.part} € + Closer ${PARTS_ROLE.closer.part} € + bonus ${BONUS_FULL_CYCLE} €`;
 /* Bonus : 14 % de la part du montant qui dépasse 2 500 €, en plus de la part du rôle. */
 const BONUS_SEUIL = 2500, BONUS_TAUX = 14;
 const bonusVente = montant => Math.round(Math.max(0, (Number(montant) || 0) - BONUS_SEUIL) * BONUS_TAUX / 100);
@@ -9354,7 +9357,7 @@ function viewPilotage(){
         soit <b>${eur(mesClients * part + bonusMois)}</b> en ${esc(PARTS_ROLE[role].label)}${bonusMois ? `, dont ${eur(bonusMois)} de bonus` : ""}.</p>
       <p class="sim-bonus">Bonus : ${BONUS_TAUX} % de la part du montant au-dessus de ${eur(BONUS_SEUIL)}. Une vente à 4 000 € rapporte ${eur(bonusVente(4000))} de plus.</p>
       <div class="sim-roles" role="group" aria-label="Rôle sur la vente">${Object.entries(PARTS_ROLE).map(([k, r]) =>
-        `<button type="button" data-simrole="${k}" class="${k === role ? "on" : ""}"><b>${r.label}</b><small>${eur(r.part)} / client</small></button>`).join("")}</div>
+        `<button type="button" data-simrole="${k}" class="${k === role ? "on" : ""}"><b>${r.label}</b><small>${eur(r.part)} / client</small>${k === "both" ? `<small class="sim-detail">${DETAIL_FULL_CYCLE}</small>` : ""}</button>`).join("")}</div>
       <label class="sim-label" for="simN">Combien de clients au palier 5 ?</label>
       <div class="sim-step">
         <button type="button" id="simMoins" aria-label="Un client de moins">−</button>
@@ -13422,8 +13425,8 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${part} € par client dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.`],
-    ["Barème de l'équipe", `${Object.values(PARTS_ROLE).map(x => `${x.label} ${x.part} €`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
+    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (setting ${PARTS_ROLE.setter.part} € + closing ${PARTS_ROLE.closer.part} € + bonus Full Cycle ${BONUS_FULL_CYCLE} €)`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.`],
+    ["Barème de l'équipe", `${Object.entries(PARTS_ROLE).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
     ["Versement", "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
@@ -15901,7 +15904,7 @@ function userForm(id){
           </select></div>
         <div class="field"><label for="u_mission">Mission (contrat)</label>
           <select class="select" id="u_mission">${Object.entries(MISSIONS).map(([k, x]) =>
-            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${PARTS_ROLE[k].part} € par client</option>`).join("")}</select></div>
+            `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${PARTS_ROLE[k].part} € par client${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}</option>`).join("")}</select></div>
         <div class="field"><label for="u_debut">Date de début (contrat)</label>
           <input class="input" type="date" id="u_debut" value="${esc(u.date_debut || "")}"></div>
       </div>
