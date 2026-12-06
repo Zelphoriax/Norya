@@ -12979,7 +12979,16 @@ const dureeProgramme = sel => sel.includes("suivi") ? DUREE_OFFRE : "2 semaines 
 const DELAIS_AUTO = ["", "1 mois", "2 semaines de réalisation, puis 3 semaines d'accompagnement", "2 semaines de réalisation"];
 const delaiAuto = sel => sel.includes("suivi") ? DELAIS_AUTO[2] : DELAIS_AUTO[3];
 const DEVIS_TVA = { franchise:"TVA non applicable, article 293 B du CGI", tva20:"TVA 20 %" };
-const EMETTEUR_DEF = { nom:"Norya", forme:"", capital:"", representant:"", qualite:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"06 58 98 31 62", titulaire:"", iban:"", bic:"" };
+const EMETTEUR_DEF = { nom:"Norya", forme:"", capital:"", representant:"", qualite:"", adresse:"", siret:"", rcs:"", tva_intra:"", email:"contact.noryalead@gmail.com", tel:"06 58 98 31 62", titulaire:"", iban:"", bic:"", iban2:"", bic2:"" };
+/* Deux comptes pour les virements : chaque devis affiche l'un ou l'autre,
+   toujours le même pour un même numéro de devis. */
+function ribDevis(em, dv){
+  const ribs = [{ iban:em.iban, bic:em.bic }, { iban:em.iban2, bic:em.bic2 }].filter(r => plein(r.iban));
+  if (!ribs.length) return null;
+  let h = 0;
+  for (const c of String(dv.numero || dv.reference || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ribs[h % ribs.length];
+}
 const ibanLisible = i => String(i || "").replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
 /* Coordonnées de Norya : les mêmes sur tous les devis, réglées par
    l'administrateur (table parametres, clé « entreprise »). */
@@ -13111,6 +13120,8 @@ async function ouvrirDevis(id){
         ${champ("Titulaire du compte", 'data-em="titulaire"', em.titulaire)}
         ${champ("IBAN", 'data-em="iban"', ibanLisible(em.iban))}
         ${champ("BIC", 'data-em="bic"', em.bic)}
+        ${champ("IBAN 2 (un devis sur deux environ)", 'data-em="iban2"', ibanLisible(em.iban2))}
+        ${champ("BIC 2", 'data-em="bic2"', em.bic2)}
       </div></details>` : ""}
 
       <div class="dv-totaux" id="dvTotaux"></div>
@@ -13146,7 +13157,7 @@ async function ouvrirDevis(id){
     });
     dv.lignes = [...libres.querySelectorAll("[data-li]")].map(el => ({
       t:el.querySelector("[data-lt]").value, q:+el.querySelector("[data-lq]").value || 1, pu:+el.querySelector("[data-lp]").value || 0 }));
-    m.querySelectorAll("[data-em]").forEach(el => em[el.dataset.em] = el.dataset.em === "iban" ? el.value.replace(/\s/g, "").toUpperCase() : el.value.trim());
+    m.querySelectorAll("[data-em]").forEach(el => em[el.dataset.em] = ["iban", "iban2"].includes(el.dataset.em) ? el.value.replace(/\s/g, "").toUpperCase() : el.value.trim());
   };
   /* Le prix affiché est celui des piliers cochés. Le modifier recalcule le
      prix plein, donc la part de chaque pilier. */
@@ -13651,7 +13662,7 @@ function documentDevisHTML(dv, em, signature = ""){
   const c = devisCalcul(dv), cl = dv.client;
   const moyens = { virement:"virement", carte:"carte bancaire", cheque:"chèque" };
   const ligneAdr = (...x) => x.filter(plein).map(esc).join("<br>");
-  const reste = c.ttc - c.acompte;
+  const reste = c.ttc - c.acompte, rib = ribDevis(em, dv);
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Devis ${esc(dv.numero)} ${esc(cl.entreprise)}</title>
@@ -13730,9 +13741,9 @@ ${docBarre}
     ${c.acompte ? `<div class="min"><span>Acompte à la signature</span><b>${eur2(c.acompte)}</b></div>` : ""}
   </div>
 </div>
-${plein(em.iban) && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
-  <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${em.bic ? ` <span>· BIC : </span>${esc(em.bic)}` : ""}<br>
-  <span>IBAN : </span><b>${esc(ibanLisible(em.iban))}</b><br>
+${rib && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
+  <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${rib.bic ? ` <span>· BIC : </span>${esc(rib.bic)}` : ""}<br>
+  <span>IBAN : </span><b>${esc(ibanLisible(rib.iban))}</b><br>
   <span>Libellé du virement : </span><b>${esc(dv.reference)}</b></div></div>` : ""}
 <div class="sign">
   <div class="${signature ? "signe" : ""}"><b>${esc(em.nom || "Norya")}</b>${signature ? `<img src="${signature}" alt="Signature">` : "<br><br>"}
