@@ -4985,7 +4985,7 @@ const demoStore = {
   _dispos: null, _rdv: [],
   _disposDemo(){
     if (!this._dispos) this._dispos = this._team.filter(t => ["closer", "both"].includes(t.mission || "both"))
-      .flatMap(t => [1, 2, 3, 4, 5].flatMap(j => [{ closer_id:t.id, jour:j, debut:"09:00", fin:"12:00" }, { closer_id:t.id, jour:j, debut:"14:00", fin:"18:00" }]));
+      .flatMap(t => HORAIRES_DEFAUT.map(h => ({ ...h, closer_id:t.id })));
     return this._dispos;
   },
   async creneauxLibres(){
@@ -9249,6 +9249,8 @@ function viewPilotage(){
    À prendre : réservés par les prospects, pas encore pris par un closer.
    Chaque closer prend lui-même ceux qui lui conviennent et règle ses
    disponibilités, qui décident des créneaux proposés aux prospects. */
+/* Horaires par défaut d'un closer qui n'a rien réglé (mêmes que la base). */
+const HORAIRES_DEFAUT = [1, 2, 3, 4, 5].flatMap(jour => [{ jour, debut:"09:00", fin:"12:00" }, { jour, debut:"14:00", fin:"18:00" }]);
 const JOURS_SEMAINE = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const estCloser = u => ["closer", "both"].includes((u && u.mission) || "both");
 const HEURES_DISPO = Array.from({ length:33 }, (_, i) => {
@@ -9312,12 +9314,18 @@ function viewRdv(){
     </div>
   </div>`;
 
-  const mesDispos = (state.dispos || []).filter(d => d.closer_id === me.id);
+  /* Sans horaires réglés, le closer est disponible aux horaires par défaut
+     (comme côté base) : ils s'affichent pré-remplis, à ajuster si besoin. */
+  const reglees = (state.dispos || []).filter(d => d.closer_id === me.id);
+  const parDefaut = !reglees.length;
+  const mesDispos = parDefaut ? HORAIRES_DEFAUT.map(h => ({ ...h, closer_id:me.id })) : reglees;
   const dispos = !closer ? "" : `
   <div class="card">
     <div class="card-head"><h3>Mes disponibilités</h3></div>
     <div class="rdv-dispo">
-      <p>Les prospects ne voient que les créneaux où au moins un closer est libre.</p>
+      <p>Les prospects ne voient que les créneaux où au moins un closer est libre.${parDefaut
+        ? ` <b>Tu n'as pas encore réglé tes horaires : les horaires par défaut s'appliquent</b> (du lundi au vendredi, 9 h - 12 h et 14 h - 18 h, hors jours fériés). Ajuste-les puis enregistre.`
+        : ` Si tu retires toutes tes plages, les horaires par défaut s'appliquent.`}</p>
       ${JOURS_SEMAINE.map((nom, i) => {
         const d = mesDispos.filter(x => x.jour === i + 1).sort((a, b) => a.debut.localeCompare(b.debut));
         const plage = (x, k) => `<span class="rdv-plage" data-k="${k}">
