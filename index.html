@@ -2515,7 +2515,8 @@ img,svg,video{max-width:100%}
 .fd-btn.relancer.on{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent);color:#f59e0b}
 .fd-btn.silence.on{border-color:var(--muted);background:var(--surface-3);color:var(--text)}
 .fd-btn.rdv.on{border-color:#22c55e;background:color-mix(in srgb,#22c55e 14%,transparent);color:#22c55e}
-.fd-date{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+.fd-date{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:14px}
+.fd-date:focus{outline:none;border-color:var(--accent)}
 .sig-zone{display:block;width:100%;aspect-ratio:3/1;border-radius:var(--r-sm);background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
 .pl-averif{margin:6px 0 54px;text-align:center;font-size:14px;font-weight:600;color:#22c55e}
 .pl-acloser{margin:34px 0 20px}
@@ -8219,7 +8220,7 @@ function lignePipeline(f){
   const suivi = STATUTS_SUIVI[f.prochaine_action] || "";
   const action = plein(f.prochaine_action)
     ? `<button type="button" class="pl-next-btn ${suivi} ${enRetard ? "retard" : ""}" data-next-action="${f.id}" title="${esc(f.prochaine_action)}">
-         <i class="pl-pt"></i>${esc(suivi ? f.prochaine_action : "Action")}${f.prochaine_action_date ? ` · ${esc(dateCourte(f.prochaine_action_date))}${d.action_heure ? " " + esc(String(d.action_heure).replace(":00", "h").replace(/^0/, "")) : ""}` : ""}</button>`
+         <i class="pl-pt"></i>${esc(suivi ? f.prochaine_action : "Action")}${f.prochaine_action_date ? ` · ${esc(dateCourte(f.prochaine_action_date))}${d.action_heure ? " " + esc(heureCourte(String(d.action_heure))) : ""}` : ""}</button>`
     : `<span class="pl-next-btn vide" title="Aucun statut de suivi">—</span>`;
   return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
     <div class="pl-top">
@@ -8503,8 +8504,7 @@ function brancherRdv(m){
 
 /* Suivi en un clic, sans passer par « Éditer » : le statut, le jour et
    l'heure sont des boutons. La date reste modifiable pour un autre jour. */
-const SUIVI_JOURS = [["Aujourd'hui", 0], ["Demain", 1], ["Après-demain", 2], ["Dans 1 sem.", 7]];
-const SUIVI_HEURES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+const heureCourte = h => h.slice(0, 5).replace(/^0/, "").replace(":00", "h").replace(":", "h");
 function suiviHTML(f){
   const a = f.prochaine_action || "", h = dn(f).action_heure || "";
   const statuts = Object.keys(STATUTS_SUIVI).concat(plein(a) && !(a in STATUTS_SUIVI) ? [a] : []);
@@ -8515,10 +8515,9 @@ function suiviHTML(f){
       <div class="fd-panel hidden">
       <div class="fd-ligne">${statuts.map(l => `<button type="button" class="fd-btn ${STATUTS_SUIVI[l] || ""} ${l === a ? "on" : ""}" data-suivi="${esc(l)}">${esc(l)}</button>`).join("")}</div>
       <small class="fd-titre">Pour le</small>
-      <input type="hidden" data-d="action_heure" value="${esc(h)}">
-      <div class="fd-ligne">${SUIVI_JOURS.map(([l, n]) => `<button type="button" class="fd-btn" data-fd-j="${n}">${l}</button>`).join("")}
-        <input type="date" class="fd-date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}" aria-label="Autre date"></div>
-      <div class="fd-ligne">${SUIVI_HEURES.map(x => `<button type="button" class="fd-btn" data-fd-h="${x}">${x.replace(":00", "h").replace(/^0/, "")}</button>`).join("")}</div>
+      <div class="fd-ligne">
+        <input type="date" class="fd-date" data-c="prochaine_action_date" value="${esc(f.prochaine_action_date ?? "")}" aria-label="Date">
+        <input type="time" class="fd-date fd-heure" data-d="action_heure" step="300" value="${esc(h)}" aria-label="Heure"></div>
       <button type="button" class="fd-ok">OK</button>
       </div>
     </div>`;
@@ -8532,25 +8531,18 @@ function brancherSuivi(m){
   bouton.onclick = () => ouvrir(panel.classList.contains("hidden"));
   z.querySelector(".fd-ok").onclick = () => ouvrir(false);
   const marquer = () => {
-    const quand = [date.value ? dateCourte(date.value) : "", heure.value ? heure.value.replace(":00", "h").replace(/^0/, "") : ""].filter(Boolean).join(" ");
+    const quand = [date.value ? dateCourte(date.value) : "", heure.value ? heureCourte(heure.value) : ""].filter(Boolean).join(" ");
     bouton.className = "fd-ouvrir " + (STATUTS_SUIVI[action.value] || "") + (date.value && date.value < today() ? " retard" : "");
     bouton.innerHTML = `<i class="pl-pt"></i>${esc(action.value || "Choisir un statut")}${quand ? ` · ${esc(quand)}` : ""}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`;
     z.querySelectorAll("[data-suivi]").forEach(b => b.classList.toggle("on", b.dataset.suivi === action.value));
-    z.querySelectorAll("[data-fd-j]").forEach(b => b.classList.toggle("on", !!date.value && date.value === ajouteJours(today(), +b.dataset.fdJ)));
-    z.querySelectorAll("[data-fd-h]").forEach(b => b.classList.toggle("on", b.dataset.fdH === heure.value));
   };
   const changer = el => { marquer(); el.dispatchEvent(new Event("change", { bubbles:true })); };
   z.querySelectorAll("[data-suivi]").forEach(b => b.onclick = () => {
     action.value = action.value === b.dataset.suivi ? "" : b.dataset.suivi;
     changer(action);
   });
-  z.querySelectorAll("[data-fd-j]").forEach(b => b.onclick = () => { date.value = ajouteJours(today(), +b.dataset.fdJ); changer(date); });
-  z.querySelectorAll("[data-fd-h]").forEach(b => b.onclick = () => {
-    heure.value = heure.value === b.dataset.fdH ? "" : b.dataset.fdH;
-    if (heure.value && !date.value) date.value = today();
-    changer(heure);
-  });
   date.addEventListener("change", () => setTimeout(marquer));
+  heure.addEventListener("change", () => { if (heure.value && !date.value){ date.value = today(); date.dispatchEvent(new Event("change", { bubbles:true })); } marquer(); });
   marquer();
 }
 
