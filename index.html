@@ -12461,7 +12461,7 @@ function viewClients(){
           <td class="num opt-md" data-l="Palier 5 atteint le">${dateFR(date)}</td>
           <td data-l="Étape actuelle">${esc(ETAPES[etapeIdx(f.etape)].label)}${f.statut !== "actif" ? ` <span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>` : ""}</td>
           <td class="num" data-l="Montant"><b>${eur(montant)}</b></td>
-          <td class="num opt-md" data-l="Part commerciale">${eur(PART_CLIENT)}</td>
+          <td class="num opt-md" data-l="Part commerciale">${(pc => `${eur(pc.total)}${pc.bonus ? `<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:400">dont ${eur(pc.bonus)} de bonus</small>` : ""}`)(partCommerciale(f))}</td>
           <td class="opt-sm" data-l="Responsable">${resp ? esc(resp.full_name || resp.email) : `<span class="dim">—</span>`}</td>
         </tr>`;
       }).join("")}</tbody>
@@ -14107,17 +14107,31 @@ setInterval(() => document.querySelectorAll("[data-presence-ex]").forEach(td =>
    (un commercial en reçoit la version masquée). Chaque membre qui y a travaillé
    touche la part de son rôle ; le responsable touche en plus le bonus. */
 const ficheVendue = f => !!dn(f).masquee || etapeIdx(f.etape) >= etapeIdx("onboarding");
+function partsFiche(f){
+  const ids = new Set([f.responsable_id, ...(f.intervenants || [])].filter(Boolean));
+  const out = [];
+  for (const id of ids){
+    const t = state.team.find(x => x.id === id);
+    if (!t || t.role === "admin") continue;
+    out.push({ id, part:(PARTS_ROLE[t.mission] || PARTS_ROLE.both).part,
+               bonus: id === f.responsable_id ? bonusVente(montantFiche(f)) : 0 });
+  }
+  return out;
+}
+/* Part commerciale d'une vente : rôles des intervenants + bonus du responsable.
+   Sans commercial sur la fiche, la part de référence plus le bonus. */
+function partCommerciale(f){
+  const parts = partsFiche(f);
+  if (!parts.length) return { total:PART_CLIENT + bonusVente(montantFiche(f)), bonus:bonusVente(montantFiche(f)) };
+  return { total:parts.reduce((s, x) => s + x.part + x.bonus, 0), bonus:parts.reduce((s, x) => s + x.bonus, 0) };
+}
 function ventesParMembre(){
   const par = new Map();
   for (const f of (state.fiches || []).filter(ficheVendue)){
-    const ids = new Set([f.responsable_id, ...(f.intervenants || [])].filter(Boolean));
-    for (const id of ids){
-      const t = state.team.find(x => x.id === id);
-      if (!t || t.role === "admin") continue;
-      const r = par.get(id) || { n:0, com:0 };
-      r.n += 1;
-      r.com += (PARTS_ROLE[t.mission] || PARTS_ROLE.both).part + (id === f.responsable_id ? bonusVente(montantFiche(f)) : 0);
-      par.set(id, r);
+    for (const x of partsFiche(f)){
+      const r = par.get(x.id) || { n:0, com:0 };
+      r.n += 1; r.com += x.part + x.bonus;
+      par.set(x.id, r);
     }
   }
   return par;
