@@ -8337,7 +8337,7 @@ function lignePipeline(f){
            <button type="button" class="pl-non" data-non="${f.id}">Non</button>
            <button type="button" class="pl-oui" data-oui="${f.id}">Oui</button>
          </div>`
-      : derniere || !isAdmin() || etapeIdx(f.etape) < etapeIdx("onboarding") ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="Étape suivante">→</button>`}
+      : derniere || (f.etape !== "prospect" && (!isAdmin() || etapeIdx(f.etape) < etapeIdx("onboarding"))) ? "" : `<button class="pl-go" data-next="${f.id}" aria-label="Passer à l'étape suivante" title="${f.etape === "prospect" ? "Passer en prise de contact" : "Étape suivante"}">→</button>`}
   </div>`;
 }
 
@@ -8513,8 +8513,10 @@ async function changerEtape(f, cible){
   } catch (err) { toast("Échec du changement d'étape : " + err.message, "err"); }
 }
 
-/* Closing : un seul bouton par étape, qui dit ce qui vient de se passer. */
+/* Un seul bouton par étape, qui dit ce qui vient de se passer : le
+   prospect passe en prise de contact, puis les étapes du closing. */
 const CLOSING = {
+  prospect:    ["Prise de contact →", "contact"],
   call:        ["Proposition envoyée", "proposition"],
   proposition: ["Offre acceptée", "paiement"],
   paiement:    ["Paiement reçu", "onboarding"]
