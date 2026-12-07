@@ -10,7 +10,7 @@
 <!-- Marque « N » dessinée en SVG : l'onglet a une identité, et le site
      public ne demande plus un favicon.ico qui n'existe pas. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%230d1013'/%3E%3Cpolygon%20points='14,48%2014,16%2022,16%2042,40%2042,16%2050,16%2050,48%2042,48%2022,24%2022,48'%20fill='%234d8dfd'/%3E%3C/svg%3E">
-<meta name="description" content="Norya fabrique et entretient les sites internet des commerces et des indépendants. Quelqu'un vient vous voir, et reste joignable une fois le site en ligne.">
+<meta name="description" content="Norya fabrique et entretient les sites internet des artisans et entreprises du bâtiment. Quelqu'un vient vous voir, et reste joignable une fois le site en ligne.">
 <link rel="preconnect" href="https://byrmapbnxnsxifpafbds.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -2070,10 +2070,8 @@ img,svg,video{max-width:100%}
 .ecs.open .ecs-back{display:block}
 
 .ecs-top{position:absolute;inset:0;z-index:20;pointer-events:none}
-.ecs-eyebrow,.ecs-tag{position:absolute;top:7%;margin:0;font-size:max(12.5px,1.12cqw);line-height:1.4;color:var(--text-2);font-weight:500}
-.ecs-eyebrow{left:2.78%;display:flex;gap:.6em;align-items:baseline;text-transform:uppercase;letter-spacing:.16em;font-size:max(10.5px,.82cqw);font-weight:600}
-.ecs-eyebrow i{flex:none;width:.55em;height:.55em;border-radius:50%;background:var(--lp-accent);box-shadow:0 0 12px var(--lp-accent);transform:translateY(-.1em)}
-.ecs-tag{left:27.01%}
+.ecs-tag{position:absolute;top:7%;margin:0;font-size:max(12.5px,1.12cqw);line-height:1.4;color:var(--text-2);font-weight:500}
+.ecs-tag{left:2.78%;max-width:44%}
 .ecs-head{position:absolute;left:52.78%;top:6.4%;width:44%}
 .ecs-head h1{margin:0;font-size:max(28px,3.55cqw);font-weight:500;line-height:1.1;letter-spacing:-.01em;text-transform:uppercase;color:var(--text)}
 .ecs-head h1 > span{display:block;overflow:hidden}
@@ -2093,8 +2091,8 @@ img,svg,video{max-width:100%}
 .ecs-pill.solid{background:var(--lp-ivory);border-color:var(--lp-ivory);color:var(--lp-ink)}
 .ecs-pill.solid:hover{background:var(--lp-accent);border-color:var(--lp-accent)}
 .ecs-pill svg{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.6}
-.ecs-eyebrow,.ecs-tag{opacity:0;transform:translateY(6px);transition:opacity .6s ease .1s,transform .6s cubic-bezier(.22,1,.36,1) .1s}
-.ecs.on .ecs-eyebrow,.ecs.on .ecs-tag{opacity:1;transform:none}
+.ecs-tag{opacity:0;transform:translateY(6px);transition:opacity .6s ease .1s,transform .6s cubic-bezier(.22,1,.36,1) .1s}
+.ecs.on .ecs-tag{opacity:1;transform:none}
 
 .ecs-titles{position:absolute;inset:0;z-index:15;pointer-events:none}
 .ecs-title{position:absolute;bottom:7%;width:21%;text-transform:uppercase;font-size:max(17px,2.15cqw);font-weight:500;line-height:1.12;letter-spacing:-.005em;
@@ -2129,7 +2127,7 @@ img,svg,video{max-width:100%}
 .ecs.open .ecs-active,.ecs.open .ecs-desc,.ecs.open .ecs-hint{opacity:1;transform:none}
 .ecs.open .ecs-bubble{opacity:1;transform:translateY(-50%) scale(1)}
 .ecs.open .ecs-bubble,.ecs.open .ecs-hint{pointer-events:auto}
-.ecs.open .ecs-tag,.ecs.open .ecs-eyebrow{color:rgba(255,255,255,.85)}
+.ecs.open .ecs-tag{color:rgba(255,255,255,.85)}
 
 /* Petits écrans : la même histoire, à la verticale. Titre en haut,
    puis les quatre étapes en cartes photo, toutes lisibles sans toucher. */
@@ -2138,8 +2136,8 @@ img,svg,video{max-width:100%}
   .ecs{height:auto;min-height:0;max-height:none;container-type:normal;padding:34px 20px 10px}
   .ecs-layer,.ecs-div,.ecs-hits,.ecs-back,.ecs-titles,.ecs-active,.ecs-desc,.ecs-bubble,.ecs-hint{display:none !important}
   .ecs-top{position:static;pointer-events:auto}
-  .ecs-eyebrow,.ecs-tag,.ecs-head{position:static;width:auto}
-  .ecs-tag{margin-top:14px;font-size:15px}
+  .ecs-tag,.ecs-head{position:static;width:auto}
+  .ecs-tag{margin-top:14px;font-size:15px;max-width:none}
   .ecs-head{margin-top:16px}
   .ecs-head h1{font-size:clamp(30px,9vw,44px)}
   .ecs-ctas{margin-top:24px}
@@ -2174,9 +2172,6 @@ img,svg,video{max-width:100%}
 .ffl-in{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--ffl-m);background:var(--ffl-paper);border-radius:2px;box-shadow:0 0 0 1px rgba(10,30,60,.16),0 10px 24px -10px rgba(0,0,0,.62);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s}
 .ffl-photo{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#13233a}
 .ffl-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.ffl-cap{flex:none;display:grid;grid-template-columns:1fr;column-gap:8px;row-gap:3px;align-items:baseline;padding-top:var(--ffl-m);color:#0f1a2b;font-size:var(--ffl-c);line-height:1.25}
-.ffl-name{font-weight:700;letter-spacing:-.005em;white-space:nowrap}
-.ffl-det{grid-column:1 / -1;font-size:.86em;color:#5e6878;white-space:nowrap}
 .ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-8px);box-shadow:0 0 0 1px rgba(10,30,60,.14),0 26px 44px -14px rgba(0,0,0,.7)}
 .ffl-cover{position:absolute;z-index:3;top:0;bottom:0;right:0;border-radius:2px 11px 11px 2px;
   background:linear-gradient(90deg,color-mix(in srgb,var(--ffl-tint) 30%,transparent),transparent 9%,transparent 93%,color-mix(in srgb,var(--ffl-tint) 26%,transparent)),
@@ -2200,7 +2195,7 @@ img,svg,video{max-width:100%}
 .ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 10px var(--ffl-tint)}
 @media (prefers-reduced-motion:reduce){
   .ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}
-  .ecs-layer,.ecs-layer img,.ecs-title,.ecs-active,.ecs-desc,.ecs-bubble,.ecs-hint,.ecs-pill,.ecs-head h1 > span > span,.ecs-eyebrow,.ecs-tag{transition-duration:.01ms !important;transition-delay:0s !important}
+  .ecs-layer,.ecs-layer img,.ecs-title,.ecs-active,.ecs-desc,.ecs-bubble,.ecs-hint,.ecs-pill,.ecs-head h1 > span > span,.ecs-tag{transition-duration:.01ms !important;transition-delay:0s !important}
 }
 
 /* ---------- Bandeau ivoire : la promesse, puis le contact ---------- */
@@ -2977,7 +2972,7 @@ tr.inactif{opacity:.65}
     </button>
     <nav class="lp-links">
       <button data-lp-goto="lpHero" data-ecs-start>La méthode</button>
-      <button data-lp-goto="lpPourQui">Pour qui</button>
+      <button data-lp-goto="lpPourQui">Nos métiers</button>
       <button class="lp-prio" data-lp-mail>Nous contacter</button>
     </nav>
     <div class="lp-actions"><button class="lp-login" id="lpLogin">Connexion</button></div>
@@ -2991,8 +2986,7 @@ tr.inactif{opacity:.65}
     <div class="ecs-hits" role="list"></div>
     <button type="button" class="ecs-back" aria-label="Revenir aux quatre colonnes"></button>
     <div class="ecs-top">
-      <p class="ecs-eyebrow"><i aria-hidden="true"></i>L'image en ligne des entreprises</p>
-      <p class="ecs-tag">Avant de vous appeler,<br>vos clients vous regardent.</p>
+      <p class="ecs-tag">Artisans et entreprises du bâtiment :<br>avant de vous appeler, vos clients vous regardent.</p>
       <div class="ecs-head">
         <h1><span><span>Vous perdez des clients</span></span><span><span>sans le savoir.</span></span></h1>
         <div class="ecs-ctas">
@@ -3012,16 +3006,14 @@ tr.inactif{opacity:.65}
   <!-- Le dossier : les métiers pour qui Norya travaille (construit par wireDossier). -->
   <section class="lp-dossier" id="lpPourQui">
     <div class="lp-section">
-      <span class="lp-eyebrow" data-reveal>Pour qui</span>
       <h2 class="lp-h2" data-reveal style="--d:80">Votre dossier, <span class="pale">ouvert devant vous.</span></h2>
-      <p class="lp-lead" data-reveal style="--d:160">Restaurant, artisan, salon ou commerce : on regarde ce que vos clients voient avant de vous appeler, et on vous le montre.</p>
+      <p class="lp-lead" data-reveal style="--d:160">Maçon, menuisier, couvreur ou peintre : on regarde ce que vos clients voient avant de vous appeler, et on vous le montre.</p>
     </div>
     <div class="lp-dossier-stage" id="lpDossier"></div>
   </section>
 
   <div class="lp-clair">
     <section class="lp-section" id="lpDiagnostic">
-      <span class="lp-eyebrow" data-reveal>Notre engagement</span>
       <h2 class="lp-h2" data-reveal style="--d:80">Notre intervention n'est pas une dépense, <span class="pale">c'est un investissement.</span></h2>
       <div class="lp-points">
         <div data-reveal style="--d:0"><b>Un diagnostic franc</b><span>On vous dit ce qui vous freine, même si la réponse est « pas grand-chose ».</span></div>
@@ -3034,7 +3026,7 @@ tr.inactif{opacity:.65}
       <div class="lp-band-in" data-reveal>
         <div>
           <h3>Vous êtes entre de bonnes mains.</h3>
-          <p>Dites-nous votre activité. On vous dit franchement ce qui vous freine, sans engagement.</p>
+          <p>Dites-nous votre métier. On vous dit franchement ce qui vous freine, sans engagement.</p>
         </div>
         <div class="lp-cta"><button type="button" class="ecs-pill solid" data-lp-mail>Nous contacter<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button></div>
       </div>
@@ -6501,7 +6493,7 @@ function contactModal(){
         <input class="input" id="cmTel" type="tel" autocomplete="tel" placeholder="06 12 34 56 78"></div>
       <div class="field"><label for="cmMsg">Votre message</label>
         <textarea class="textarea" id="cmMsg" rows="5"
-          placeholder="Votre activité, ce que vous avez déjà en ligne, ce qui vous semble freiner vos clients."></textarea></div>
+          placeholder="Votre métier, ce que vous avez déjà en ligne, ce qui vous semble freiner vos clients."></textarea></div>
       <input type="file" id="cmFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/heic,application/pdf">
       <div class="cm-joint">
         <button class="ihb ihb-ghost ihb-mini" type="button" id="cmAttach"><span class="ihb-label">Ajouter une pièce jointe</span><span class="ihb-fly"><span>Ajouter une pièce jointe</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
@@ -6626,13 +6618,13 @@ function showLanding(){
    raconte ; flèches, Échap et la bulle font défiler.
    ========================================================= */
 const LP_ETAPES = [
-  { haut:"On localise", bas:"le problème", img:"/vitrine/col-1.webp", rond:"/vitrine/rond-1.webp",
+  { haut:"On localise", bas:"le problème", img:"/vitrine/col-1.webp", pos:"22% 55%", rond:"/vitrine/rond-1.webp",
     texte:"On se met à la place de vos clients et on vous montre où vous les perdez : recherche Google, avis, site, premier contact." },
-  { haut:"On le traite", bas:"simplement", img:"/vitrine/col-2.webp", rond:"/vitrine/rond-2.webp",
+  { haut:"On le traite", bas:"simplement", img:"/vitrine/col-2.webp", pos:"35% 60%", rond:"/vitrine/rond-2.webp",
     texte:"Une solution claire, sans jargon. Vous savez ce qu'on fait, et pourquoi on le fait." },
-  { haut:"Vous en voyez", bas:"l'effet", img:"/vitrine/col-3.webp", rond:"/vitrine/rond-3.webp",
+  { haut:"Vous en voyez", bas:"l'effet", img:"/vitrine/col-3.webp", pos:"62% 35%", rond:"/vitrine/rond-3.webp",
     texte:"Une image qui inspire confiance avant même le premier appel. C'est à ça qu'on mesure notre travail." },
-  { haut:"Tout est clair", bas:"dès le départ", img:"/vitrine/col-4.webp", rond:"/vitrine/rond-4.webp",
+  { haut:"Tout est clair", bas:"dès le départ", img:"/vitrine/col-4.webp", pos:"72% 50%", rond:"/vitrine/rond-4.webp",
     texte:"Le prix, le délai et ce qui va changer vous sont annoncés avant de commencer. Aucune surprise." },
 ];
 
@@ -6646,7 +6638,7 @@ function wireShowcase(root){
   q(".ecs-titles").innerHTML = E.map((e, i) =>
     `<div class="ecs-title" style="left:${i * larg + 2.78}%;transition-delay:${180 + i * 70}ms"><span>${e.haut}</span><span>${e.bas}</span></div>`).join("");
   q(".ecs-m").innerHTML = E.map(e =>
-    `<article class="ecs-card"><img src="${e.img}" alt="" loading="lazy" decoding="async"><h3>${e.haut} ${e.bas}</h3><p>${e.texte}</p></article>`).join("");
+    `<article class="ecs-card"><img src="${e.img}" style="object-position:${e.pos}" alt="" loading="lazy" decoding="async"><h3>${e.haut} ${e.bas}</h3><p>${e.texte}</p></article>`).join("");
 
   const couches = [...root.querySelectorAll(".ecs-layer")];
   const titres = [...root.querySelectorAll(".ecs-title")];
@@ -6672,7 +6664,7 @@ function wireShowcase(root){
       const e = E[actif], suiv = E[(actif + 1) % nb];
       q(".ecs-active").innerHTML = `<div>${e.haut}</div><div>${e.bas}</div>`;
       q(".ecs-desc").textContent = e.texte;
-      q(".ecs-bubble img").src = e.rond;
+      q(".ecs-bubble img").src = suiv.rond;
       q(".ecs-bubble").setAttribute("aria-label", `Étape suivante : ${suiv.haut} ${suiv.bas}`);
     }
     q(".ecs-bubble").tabIndex = q(".ecs-hint").tabIndex = actif >= 0 ? 0 : -1;
@@ -6729,7 +6721,7 @@ function wireShowcase(root){
 }
 
 /* =========================================================
-   Vitrine : le dossier « Pour qui »
+   Vitrine : le dossier des métiers du bâtiment
    Adapté du composant « Frosted Folder Lookbook » : une chemise
    en plastique dépoli sur une table de nuit. Elle s'incline vers
    la souris ; au survol les fiches se soulèvent ; à l'ouverture
@@ -6741,10 +6733,10 @@ const LP_DOSSIER = {
   pied:"Confidentiel", marque:"Norya", ouvrir:"Ouvrir le dossier", fermer:"Refermer le dossier",
   teinte:"#7FA7D9", papier:"#F7F5F0", fond:"#0D1726",
   fiches:[
-    { image:"/vitrine/secteur-1.webp", alt:"Salle de restaurant dressée", titre:"Restaurants", detail:"Avis, carte, réservation" },
-    { image:"/vitrine/secteur-2.webp", alt:"Électricien au travail", titre:"Artisans", detail:"Confiance, devis, chantiers" },
-    { image:"/vitrine/secteur-3.webp", alt:"Salon de coiffure lumineux", titre:"Beauté", detail:"Photos, prise de rendez-vous" },
-    { image:"/vitrine/secteur-4.webp", alt:"Pains de campagne sur une table", titre:"Commerces", detail:"Horaires, accès, vitrine" },
+    { image:"/vitrine/secteur-1.webp", alt:"Ouvriers sur un chantier de gros œuvre" },
+    { image:"/vitrine/secteur-2.webp", alt:"Menuisier au travail sur une poutre" },
+    { image:"/vitrine/secteur-3.webp", alt:"Couvreur sur une toiture" },
+    { image:"/vitrine/secteur-4.webp", alt:"Peintre en façade sur une échelle" },
   ],
 };
 
@@ -6872,9 +6864,8 @@ const Dossier = (() => {
           <div class="ffl-back" aria-hidden="true"></div>
           <div class="ffl-tab" aria-hidden="true"></div>
           ${PAPER.map((k, i) => `<div class="ffl-paper${i === PAPER.length - 1 ? " ffl-ruled" : ""}" aria-hidden="true" style="left:${((.5 + k.dx - k.w / 2) * 100).toFixed(2)}%;top:${((.5 + k.dy - k.h / 2) * 100).toFixed(2)}%;width:${(k.w * 100).toFixed(2)}%;height:${(k.h * 100).toFixed(2)}%;transform:rotate(${k.r}deg)"></div>`).join("")}
-          ${list.map(sh => `<div class="ffl-sheet" role="group" aria-label="${esc(sh.titre)}" aria-hidden="true"><div class="ffl-in">
+          ${list.map(sh => `<div class="ffl-sheet" role="group" aria-label="${esc(sh.alt)}" aria-hidden="true"><div class="ffl-in">
             <div class="ffl-photo"><img src="${esc(sh.image)}" alt="${esc(sh.alt)}" width="640" height="860" decoding="async" loading="lazy" draggable="false"></div>
-            <div class="ffl-cap"><span class="ffl-name">${esc(sh.titre)}</span><span class="ffl-det">${esc(sh.detail)}</span></div>
           </div></div>`).join("")}
           <div class="ffl-cover" style="left:${SPINE * 100}%;transform-origin:0 50%">
             <div class="ffl-sheen" aria-hidden="true"></div>
@@ -11449,7 +11440,7 @@ function realisationModal(id){
       </div>
       <div class="grid2">
         <div class="field"><label for="rl_cat">Métier</label>
-          <input class="input" id="rl_cat" value="${esc(r?.categorie || "")}" placeholder="Restaurant"></div>
+          <input class="input" id="rl_cat" value="${esc(r?.categorie || "")}" placeholder="Maçonnerie"></div>
         <div class="field"><label for="rl_ordre">Ordre d'affichage</label>
           <input class="input" id="rl_ordre" type="number" value="${Number(r?.ordre ?? 0)}"></div>
       </div>
@@ -15578,7 +15569,7 @@ function prospectForm(id){
         <input class="input" id="f_name" value="${esc(p.company_name||"")}" placeholder="Le Bistrot du Port"></div>
       <div class="grid2">
         <div class="field"><label for="f_cat">Type</label>
-          <input class="input" id="f_cat" value="${esc(p.category||"")}" placeholder="Restaurant, pizzeria…"></div>
+          <input class="input" id="f_cat" value="${esc(p.category||"")}" placeholder="Plomberie, électricité…"></div>
         <div class="field"><label for="f_city">Ville</label>
           <input class="input" id="f_city" value="${esc(p.city||"")}" placeholder="Rennes"></div>
       </div>
