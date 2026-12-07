@@ -14103,12 +14103,33 @@ const presenceExempleHTML = id => exempleEnLigne(id)
 /* La page Équipe ouverte suit les changements sans rechargement. */
 setInterval(() => document.querySelectorAll("[data-presence-ex]").forEach(td =>
   td.innerHTML = presenceExempleHTML(td.dataset.presenceEx)), 60e3);
+/* Une vente compte dès que le paiement est reçu : la fiche passe en livraison
+   (un commercial en reçoit la version masquée). Chaque membre qui y a travaillé
+   touche la part de son rôle ; le responsable touche en plus le bonus. */
+const ficheVendue = f => !!dn(f).masquee || etapeIdx(f.etape) >= etapeIdx("onboarding");
+function ventesParMembre(){
+  const par = new Map();
+  for (const f of (state.fiches || []).filter(ficheVendue)){
+    const ids = new Set([f.responsable_id, ...(f.intervenants || [])].filter(Boolean));
+    for (const id of ids){
+      const t = state.team.find(x => x.id === id);
+      if (!t || t.role === "admin") continue;
+      const r = par.get(id) || { n:0, com:0 };
+      r.n += 1;
+      r.com += (PARTS_ROLE[t.mission] || PARTS_ROLE.both).part + (id === f.responsable_id ? bonusVente(montantFiche(f)) : 0);
+      par.set(id, r);
+    }
+  }
+  return par;
+}
 function teamCommissionRows(){
   const conclus = state.allProspects.filter(p => p.status === "conclu");
+  const ventes = ventesParMembre();
   return state.team.map(t => {
     const mine = conclus.filter(p => p.assigned_to === t.id);
-    const com  = mine.reduce((s,p) => s + commissionOf(p), 0);
-    return { t, n:mine.length, com };
+    const v = ventes.get(t.id) || { n:0, com:0 };
+    const com  = mine.reduce((s,p) => s + commissionOf(p), 0) + v.com;
+    return { t, n:mine.length + v.n, com };
   }).sort((a,b) => b.com - a.com);
 }
 
@@ -14127,7 +14148,7 @@ function viewEquipe(){
   /* Affichage : ventes à 0 pour tous, chiffre d'exemple pour l'administrateur,
      puis les trois membres d'exemple. */
   const lignes = [
-    ...rows.map(r => ({ ...r, n:0, com: r.t.role === "admin" ? CA_EXEMPLE_ADMIN : r.com })),
+    ...rows.map(r => r.t.role === "admin" ? { ...r, n:0, com:CA_EXEMPLE_ADMIN } : r),
     ...EQUIPE_EXEMPLE.map(x => ({ t:{ ...x, role:"exemple", is_active:true }, n:0, com:x.com, exemple:true }))
   ];
   return `
@@ -14138,7 +14159,7 @@ function viewEquipe(){
   <div class="card">
     <div class="stats">
       <div class="stat"><div class="k">Commissions dues</div><div class="v">${eur(totalDu)}</div></div>
-      <div class="stat"><div class="k">Ventes conclues</div><div class="v">0</div></div>
+      <div class="stat"><div class="k">Ventes conclues</div><div class="v">${totalVentes}</div></div>
     </div>
   </div>
 
