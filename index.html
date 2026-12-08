@@ -13451,7 +13451,7 @@ async function voirRib(profileId, nom){
    saisies et la signature, et le document est reconstruit à l'identique.
    Pour changer le contrat : ajouter une version, ne jamais modifier une
    version déjà signée. Tout le monde resignera la nouvelle à sa connexion. */
-const CONTRAT_VERSION = "2026-12-05";
+const CONTRAT_VERSION = "2026-12-08";
 const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
@@ -13473,8 +13473,30 @@ const CONTRATS = {
       "Le Partenaire dispose d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de ses données (articles 15 à 21 du RGPD). Il l'exerce en écrivant à {EMAIL}. Il peut aussi adresser une réclamation à la CNIL (cnil.fr).",
       "Les données des prospects et des clients appartiennent à Norya. Le Partenaire ne les utilise que pour sa mission, ne les copie ni ne les transmet, signale toute fuite sous 48 heures et les supprime à la fin du contrat."
     ]
+  },
+  /* Version du 8 décembre 2026 : réponses aux questions des closers (HT, délai
+     de versement, paiement fractionné, remboursements, droit de suite,
+     non-concurrence limitée, relances au-delà de 14 jours). */
+  "2026-12-08": {
+    titre:"Contrat d'apporteur d'affaires indépendant",
+    precisions:[
+      ["Statut du Partenaire", "Le Partenaire est un travailleur indépendant immatriculé. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination ni exclusivité, et gère seul ses cotisations, impôts et assurances. Il remet à Norya un justificatif d'immatriculation à la signature, puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année (article L8222-1 du Code du travail)."],
+      ["Cadre de la mission", "Le Partenaire présente les offres aux prix de la grille de Norya, au moyen du devis officiel généré par le CRM. Il ne prend aucun engagement au nom de Norya, n'accorde aucune remise sans accord écrit et n'encaisse aucune somme : le client paie toujours Norya directement. Le closer intervient sur des rendez-vous préqualifiés par les setters. Un prospect est qualifié lorsqu'il s'agit d'une entreprise du bâtiment présentant un problème vérifié dans sa présence en ligne, dont le dirigeant a été joint, reconnaît le besoin et a accepté un rendez-vous par téléphone ou en visio."],
+      ["Commission", "Les montants sont exprimés hors taxes ; la TVA s'y ajoute si le Partenaire y est assujetti. La commission forfaitaire est fixe, quel que soit le tarif de la grille retenu ou la remise validée par écrit par Norya, et elle est calculée sans déduction des frais de paiement supportés par Norya. Le bonus revient au commercial responsable de la vente dans le CRM. La commission n'est due que sur les sommes encaissées par Norya : en cas d'acompte ou de paiement en plusieurs fois, elle est versée au prorata de chaque paiement reçu. Les abonnements et options mensuels, dont le suivi mensuel, ne donnent pas lieu à commission. Lorsque plusieurs membres interviennent sur une même vente, la répartition suit le journal du CRM."],
+      ["Versement", "Les commissions sont versées par virement au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."],
+      ["Annulation et remboursement", "Si le client est remboursé à son initiative (rétractation, annulation ou impayé), la commission correspondante est déduite des versements suivants. Si le remboursement résulte d'un manquement de Norya dans la réalisation ou la livraison de la prestation, la commission reste acquise au Partenaire."],
+      ["Outils et frais", "Le CRM, les prospects vérifiés, les scripts, l'audit et le devis sont fournis sans frais et restent la propriété de Norya. Une fiche sans aucune action ni relance datée pendant 14 jours peut être confiée à un autre membre ; une relance programmée dans le CRM, même au-delà de 14 jours, maintient la fiche chez le Partenaire. Les frais du Partenaire (téléphone, internet, déplacements) restent à sa charge."],
+      ["Bonne conduite", "Le Partenaire présente les offres avec honnêteté, sans promettre de résultat non garanti, reste courtois, cesse toute relance à la demande du prospect et tient ses fiches à jour dans le CRM le jour même."],
+      ["Confidentialité et non-détournement", "Les prix internes, méthodes, prestataires, scripts et documents de Norya sont confidentiels pendant le contrat et deux ans après. Pendant le contrat et douze mois après, le Partenaire ne propose pas d'offre concurrente aux clients et prospects avec lesquels il a personnellement travaillé, c'est-à-dire dont il a mené le rendez-vous ou à qui il a envoyé un devis. Le nom et le logo de Norya ne servent qu'à la mission ; les identifiants du CRM sont personnels."],
+      ["Durée et fin", "Le contrat est à durée indéterminée. Pendant le premier mois, chacun peut y mettre fin sans préavis ; ensuite, avec un préavis de 7 jours par e-mail. Il prend fin sans préavis en cas de faute grave : encaissement d'une somme, fausse déclaration, extraction de données ou dénigrement de Norya. À la fin du contrat, l'accès au CRM est fermé."],
+      ["Commissions après la fin du contrat", "Les commissions des ventes signées avant la fin du contrat restent dues, même si le paiement intervient après. Le Partenaire bénéficie en outre d'un droit de suite de 90 jours : la commission est due sur les ventes signées dans les 90 jours suivant la fin du contrat avec les prospects dont il a mené le rendez-vous et à qui un devis a été envoyé avant cette date. Jusqu'au dernier versement, Norya lui adresse chaque mois par e-mail un relevé des encaissements et des commissions restant dues."],
+      ["Dispositions générales", "Le contrat est personnel et ne peut être cédé. Toute nouvelle version doit être signée par le Partenaire pour s'appliquer. Il est soumis au droit français : en cas de désaccord, les parties cherchent une solution amiable pendant 30 jours, puis saisissent les tribunaux du siège de Norya. La signature électronique, horodatée par le serveur, vaut consentement (articles 1366 et 1367 du Code civil)."]
+    ]
   }
 };
+/* Le motif et la protection des données ne changent pas d'une version à l'autre. */
+CONTRATS["2026-12-08"].motif = CONTRATS["2026-12-05"].motif;
+CONTRATS["2026-12-08"].rgpd = CONTRATS["2026-12-05"].rgpd;
 
 /* Zone de signature au doigt ou à la souris, partagée par le contrat et les devis. */
 function padSignature(cv){
@@ -13515,6 +13537,8 @@ const MISSIONS = {
   both:{ label:"Full Cycle", texte:"Prospecter les entreprises du bâtiment et artisans fournis par Norya, obtenir le rendez-vous diagnostic, le mener, puis accompagner le prospect jusqu'à l'acceptation du devis et au paiement." }
 };
 function conditionsHTML(c){
+  /* Depuis la version du 8 décembre : montants HT et versement mensuel. */
+  const v2 = (c.version || CONTRAT_VERSION) >= "2026-12-08";
   const mi = MISSIONS[c.mission] || MISSIONS.both;
   const part = (PARTS_ROLE[c.mission] || PARTS_ROLE.both).part;
   const lignes = [
@@ -13524,9 +13548,11 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (setting ${PARTS_ROLE.setter.part} € + closing ${PARTS_ROLE.closer.part} € + bonus Full Cycle ${BONUS_FULL_CYCLE} €)`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.`],
+    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (setting ${PARTS_ROLE.setter.part} € + closing ${PARTS_ROLE.closer.part} € + bonus Full Cycle ${BONUS_FULL_CYCLE} €)`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
     ["Barème de l'équipe", `${Object.entries(PARTS_ROLE).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
-    ["Versement", "Automatique, par virement, dans les heures qui suivent le paiement du client"],
+    ["Versement", v2
+      ? "Par virement, au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
+      : "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
   ];
