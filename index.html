@@ -8730,7 +8730,7 @@ function ouvrirFiche(id){
       </div>
       <div class="fm-onglets">
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
-        <button type="button" id="fmAudit" class="fm-audit">Générer un audit <small>PDF client</small></button>
+        <button type="button" id="fmAudit" class="fm-audit">Générer l'audit <small>PDF client</small></button>
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
@@ -8787,7 +8787,10 @@ function ouvrirFiche(id){
 
   /* Panneaux Estimation / Détails : un seul ouvert à la fois. */
   /* Audit client : on enregistre la fiche, puis on passe à l'écran d'audit. */
-  m.querySelector("#fmAudit").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirAuditClient(f.id); };
+  m.querySelector("#fmAudit").onclick = async () => {
+    if (!isAdmin()) return genererAuditDirect(f.id, enregistrer);
+    await enregistrer(); avantFermeture = null; ouvrirAuditClient(f.id);
+  };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
     const ouvrir = b.getAttribute("aria-expanded") !== "true";
@@ -12785,9 +12788,10 @@ function auditScore(sel){
 const auditNiveau = s => s >= 75 ? ["Bonne présence", "#16a34a"] : s >= 50 ? ["Présence à renforcer", "#ea580c"] : ["Présence fragile", "#dc2626"];
 
 /* Ouvre un document imprimable dans un nouvel onglet (audit, devis). */
-function ouvrirDocument(html, nom){
+function ouvrirDocument(html, nom, dejaOuverte = null){
   const url = URL.createObjectURL(new Blob([html], { type:"text/html" }));
-  const fen = window.open(url, "_blank");
+  /* Une fenêtre ouverte pendant le clic (avant une attente réseau) reçoit le document. */
+  const fen = dejaOuverte && !dejaOuverte.closed ? (dejaOuverte.location.href = url, dejaOuverte) : window.open(url, "_blank");
   if (!fen){
     const a = document.createElement("a");
     a.href = url; a.download = nom + ".html";
@@ -12812,14 +12816,46 @@ body{margin:0;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#16181d;
 const docBarre = `<div class="barre"><span>Choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</span><button onclick="print()">Enregistrer en PDF</button></div>`;
 const docImpression = `<script>addEventListener("load", () => setTimeout(() => print(), 500));<\/script>`;
 
-/* ---------- Écran du commercial ---------- */
+/* ---------- Audit pré-réglé ----------
+   La base remplit donnees.audit_client à l'arrivée de chaque prospect
+   (fonction audit_prerempli) à partir de ce que la prospection a relevé.
+   Le commercial génère le PDF d'un clic ; l'administrateur peut le retoucher. */
+function auditDeFiche(f){
+  const prec = dn(f).audit_client || {};
+  const sel = {};
+  Object.entries(prec.sel || {}).forEach(([k, v]) => { if (AUDIT_ITEM[k]) sel[k] = String(v ?? ""); });
+  const forts = (prec.forts || []).filter(k => AUDIT_FORTS.some(([x]) => x === k));
+  return { sel, forts, constat:plein(prec.constat) ? String(prec.constat) : constatAuto(sel) };
+}
+/* Phrase à retenir : le point le plus grave, dit simplement. */
+function constatAuto(sel){
+  const it = ["c", "i", "a"].flatMap(g => auditRetenus(sel).flatMap(x => x.items).filter(i => i.g === g))[0];
+  return it ? `${it.t} : ${it.x.charAt(0).toLowerCase()}${it.x.slice(1)}` : "";
+}
+/* Bouton « Générer l'audit » côté commercial : le document part tout de suite.
+   La fenêtre est ouverte dans le geste du clic, avant l'enregistrement de la fiche. */
+async function genererAuditDirect(id, avant){
+  const fen = window.open("", "_blank");
+  try { await avant?.(); } catch {}
+  const f = state.fiches.find(x => x.id === id);
+  if (!f){ fen?.close(); return; }
+  const a = auditDeFiche(f);
+  if (!auditRetenus(a.sel).length){
+    fen?.close();
+    toast("Aucun point relevé sur ce prospect : coche ce que tu as vu.");
+    return ouvrirAuditClient(id);
+  }
+  ouvrirDocument(documentAuditHTML(f, a), `Audit ${f.entreprise} Norya`, fen);
+}
+
+/* ---------- Écran de réglage (administrateur) ---------- */
 function ouvrirAuditClient(id){
   const f = state.fiches.find(x => x.id === id);
   if (!f) return;
   const prec = dn(f).audit_client || {};
   const sel = {}, forts = new Set((prec.forts || []).filter(k => AUDIT_FORTS.some(([x]) => x === k)));
   Object.entries(prec.sel || {}).forEach(([k, v]) => { if (AUDIT_ITEM[k]) sel[k] = v; });
-  const constat = prec.constat ?? f.probleme_visible ?? "";
+  const constat = prec.constat ?? constatAuto(sel);
   const m = modal({ title:"Audit : " + f.entreprise, wide:true,
     body:`<div class="au">
       <p class="au-intro">Coche ce que tu as vu. Ajoute une précision si besoin, par exemple « 4 avis ».</p>
@@ -13131,6 +13167,9 @@ async function ouvrirDevis(id){
   if (DELAIS_AUTO.includes(dv.delai)) dv.delai = delaiAuto(dv.piliersSel);
   dv.client = { ...devisDefaut(f).client, ...(dv.client || {}) };
   if (!plein(dv.client.adresse)) dv.client.adresse = adresseFiche(f);
+  /* Le commercial ne modifie que les informations du prospect : prix,
+     conditions et coordonnées de Norya (IBAN compris) ne lui sont pas affichés. */
+  const admin = isAdmin();
   const champ = (lab, attr, val, type = "text", extra = "") =>
     `<div class="field"><label>${lab}</label><input class="input" ${attr} type="${type}" value="${esc(val ?? "")}" ${extra}></div>`;
   const m = modal({ title:"Devis : " + f.entreprise, wide:true,
@@ -13143,7 +13182,7 @@ async function ouvrirDevis(id){
         ${champ("Email", 'data-cl="email"', dv.client.email, "email")}
         ${champ("Téléphone", 'data-cl="tel"', dv.client.tel, "tel")}
       </div></details>
-
+      ${admin ? `
       <details class="au-cat" open style="--cc:#7c3aed"><summary><span class="au-pastille"></span>Devis</summary><div class="dv-in fm-grid">
         ${champ("Numéro", 'data-dv="numero"', dv.numero)}
         ${champ("Date", 'data-dv="date"', dv.date, "date")}
@@ -13184,7 +13223,7 @@ async function ouvrirDevis(id){
         <div class="field full"><label>Conditions particulières</label><textarea class="textarea" data-dv="notes" rows="2" placeholder="Facultatif">${esc(dv.notes)}</textarea></div>
       </div></details>
 
-      ${realAdmin() ? `<details class="au-cat" style="--cc:#64748b"><summary><span class="au-pastille"></span>Coordonnées de Norya <small>communes à tous les devis</small></summary><div class="dv-in fm-grid">
+      <details class="au-cat" style="--cc:#64748b"><summary><span class="au-pastille"></span>Coordonnées de Norya <small>communes à tous les devis</small></summary><div class="dv-in fm-grid">
         ${champ("Nom", 'data-em="nom"', em.nom)}
         ${champ("Forme juridique", 'data-em="forme"', em.forme, "text", 'placeholder="EI, SASU, SARL…"')}
         ${champ("Capital social", 'data-em="capital"', em.capital, "text", 'placeholder="Si société, ex : 1 000 €"')}
@@ -13209,6 +13248,7 @@ async function ouvrirDevis(id){
 
   const libres = m.querySelector("#dvLibres");
   const peindreLibres = () => {
+    if (!libres) return;
     libres.innerHTML = dv.lignes.map((l, i) => `<div class="dv-ligne libre" data-li="${i}">
       <input class="input" data-lt placeholder="Désignation" value="${esc(l.t)}">
       <input class="input dv-q" data-lq type="number" min="1" step="1" value="${esc(l.q)}" title="Quantité">
@@ -13219,6 +13259,7 @@ async function ouvrirDevis(id){
 
   const lire = () => {
     m.querySelectorAll("[data-cl]").forEach(el => dv.client[el.dataset.cl] = el.value.trim());
+    if (!admin) return;
     const val = k => m.querySelector(`[data-dv="${k}"]`);
     ["numero", "date", "delai", "debut", "notes"].forEach(k => dv[k] = val(k).value.trim());
     dv.validite = +val("validite").value;
@@ -13259,19 +13300,22 @@ async function ouvrirDevis(id){
     const de = m.querySelector('[data-dv="delai"]');
     if (DELAIS_AUTO.includes(de.value.trim())) de.value = sel.length ? delaiAuto(sel) : "";
   };
-  prixEl.addEventListener("input", () => {
-    const part = partPiliers(dv.piliersSel);
-    if (part) dv.prix = (Number(prixEl.value) || 0) * 100 / part;
-    peindrePiliers(false);
-  });
-  tous.addEventListener("change", () => {
-    m.querySelectorAll("[data-pil]").forEach(x => x.checked = tous.checked);
-    lire(); peindrePiliers();
-  });
+  if (admin){
+    prixEl.addEventListener("input", () => {
+      const part = partPiliers(dv.piliersSel);
+      if (part) dv.prix = (Number(prixEl.value) || 0) * 100 / part;
+      peindrePiliers(false);
+    });
+    tous.addEventListener("change", () => {
+      m.querySelectorAll("[data-pil]").forEach(x => x.checked = tous.checked);
+      lire(); peindrePiliers();
+    });
+  }
   m.querySelectorAll("[data-pil]").forEach(x => x.addEventListener("change", () => { lire(); peindrePiliers(); }));
 
   /* Paiement cohérent : 100 % d'acompte = rien à étaler ; au moins un moyen de paiement. */
   const coherencePaiement = () => {
+    if (!admin) return;
     const ac = m.querySelector('[data-dv="acompte"]'), ec = m.querySelector('[data-dv="echeances"]');
     const tout = +ac.value === 100;
     if (tout) ec.value = "1";
@@ -13300,17 +13344,17 @@ async function ouvrirDevis(id){
   };
   m.addEventListener("input", peindre);
   m.addEventListener("change", peindre);
-  m.querySelector("#dvAjout").onclick = () => { lire(); dv.lignes.push({ t:"", q:1, pu:0 }); peindreLibres(); peindre(); libres.querySelector("[data-li]:last-child [data-lt]").focus(); };
-  libres.addEventListener("click", e => {
+  if (admin) m.querySelector("#dvAjout").onclick = () => { lire(); dv.lignes.push({ t:"", q:1, pu:0 }); peindreLibres(); peindre(); libres.querySelector("[data-li]:last-child [data-lt]").focus(); };
+  libres?.addEventListener("click", e => {
     const b = e.target.closest("[data-lsup]"); if (!b) return;
     lire(); dv.lignes.splice(+b.closest("[data-li]").dataset.li, 1); peindreLibres(); peindre();
   });
-  peindrePiliers();
+  if (admin) peindrePiliers();
   peindre();
 
   const emAvant = JSON.stringify(em);
   const sauver = async () => {
-    if (realAdmin() && JSON.stringify(em) !== emAvant){
+    if (admin && realAdmin() && JSON.stringify(em) !== emAvant){
       try { await store.saveParametre("entreprise", em); }
       catch (err){ toast("Coordonnées non enregistrées : " + err.message, "err"); }
     }
@@ -13319,7 +13363,7 @@ async function ouvrirDevis(id){
     try {
       /* Le prix de vente de la fiche suit le devis (hors abonnement mensuel). */
       const ht = devisCalcul(dv).ht;
-      const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), devis:garde, ...(ht > 0 ? { offre_montant:Math.round(ht) } : {}) } });
+      const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), devis:garde, ...(admin && ht > 0 ? { offre_montant:Math.round(ht) } : {}) } });
       if (maj) rangerFiche(maj);
     } catch (err){ toast("Devis non enregistré : " + err.message, "err"); }
   };
