@@ -3449,8 +3449,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   <!-- Réalisations : avant / après sur Google, Instagram et LinkedIn (monterRealisations). -->
   <section class="lp-real" id="lpRealisations">
     <div class="lp-section">
-      <h2 class="lp-h2" data-reveal style="--d:80">Nos réalisations, <span class="pale">avant et après.</span></h2>
-      <p class="lp-lead" data-reveal style="--d:160">Google, Instagram, LinkedIn : ce que voyaient leurs clients, et ce qu'ils voient aujourd'hui.</p>
+      <h2 class="lp-h2" data-reveal style="--d:80">Nos <span class="pale">réalisations.</span></h2>
+      <p class="lp-lead" data-reveal style="--d:160">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd'hui.</p>
     </div>
     <div class="lp-warp" id="lpWarp"></div>
     <div class="lp-dossiers" id="lpDossiers"></div>
@@ -7495,27 +7495,28 @@ const Dossier = (() => {
    Sans capture fournie, la carte dessine un gabarit de la plateforme :
    il suffit de remplir « image » dans LP_REALISATIONS.
    ========================================================= */
-const LP_PLATEFORMES = [["google", "Google"], ["instagram", "Instagram"], ["linkedin", "LinkedIn"]];
+/* Chaque réalisation : son site, sa fiche Google et ses avis. On en ajoutera d'autres (avant/après, réseaux). */
+const LP_VOLETS = [["site", "Site internet"], ["fiche", "Fiche Google"], ["avis", "Avis Google"]];
 const LP_REALISATIONS = [
-  { client:"Client 1", lieu:"Réalisation à venir", art:"aurora", seed:3,
-    captures:{ google:{ avant:"", apres:"" }, instagram:{ avant:"", apres:"" }, linkedin:{ avant:"", apres:"" } } },
-  { client:"Client 2", lieu:"Réalisation à venir", art:"glacier", seed:7,
-    captures:{ google:{ avant:"", apres:"" }, instagram:{ avant:"", apres:"" }, linkedin:{ avant:"", apres:"" } } },
-  { client:"Client 3", lieu:"Réalisation à venir", art:"ember", seed:11,
-    captures:{ google:{ avant:"", apres:"" }, instagram:{ avant:"", apres:"" }, linkedin:{ avant:"", apres:"" } } }
+  { nom:"Breizh Bâtiment", lieu:"Rennes", site:"https://breizhbatiment.fr", note:"5,0", avis:36, art:"aurora", seed:3, img:"/vitrine/real/breizh-" },
+  { nom:"Les 12 Travaux", lieu:"Vezin-le-Coquet", site:"https://www.les12travaux.bzh", note:"4,9", avis:23, art:"glacier", seed:7, img:"/vitrine/real/douze-" },
+  { nom:"STAC", lieu:"Saint-Grégoire", site:"https://www.stac35.com", note:"4,7", avis:23, art:"ember", seed:11, img:"/vitrine/real/stac-" }
 ];
-const MESH_AVANT = ["#151a22", "#232832", "#343a45", "#1c2029", "#49505c", "#2a2f39", "#5c6370"];
-const MESH_APRES = ["#0b1626", "#14304f", "#2c5a8c", "#7fa7d9", "#1b3658", "#0f1e33", "#b9d2f0"];
-/* Les six cartes d'une réalisation : Google, Instagram, LinkedIn, chacun avant puis après. */
+const MESH_REAL = ["#0b1626", "#14304f", "#2c5a8c", "#7fa7d9", "#1b3658", "#0f1e33", "#b9d2f0"];
+const domaine = u => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+function sousTitreVolet(r, k){
+  return k === "site" ? domaine(r.site) : k === "fiche" ? r.note + " ★ · " + r.avis + " avis" : r.note + " sur 5";
+}
+/* Les cartes d'une réalisation, dans l'ordre des volets. */
 function cartesRealisation(r){
-  return LP_PLATEFORMES.flatMap(([k, nom]) => ["avant", "apres"].map(moment => ({
-    plateforme:k, nom, moment,
-    title:nom + "\n" + (moment === "avant" ? "Avant" : "Après Norya"),
-    footer:r.client + (r.lieu ? " · " + r.lieu : ""),
-    image:(r.captures?.[k] || {})[moment] || "",
-    mesh:moment === "avant" ? MESH_AVANT : MESH_APRES,
-    glow:moment === "avant" ? "#8a919c" : "#7fa7d9"
-  })));
+  return LP_VOLETS.map(([k, nom]) => ({
+    plateforme:k, nom,
+    title:nom + "\n" + sousTitreVolet(r, k),
+    footer:"Réalisation · " + r.nom + " · " + r.lieu,
+    image:r.img + k + ".webp",
+    cadrage:k === "avis" ? "contenir" : "haut",
+    mesh:MESH_REAL, glow:"#7fa7d9"
+  }));
 }
 
 const Warp = (() => {
@@ -7712,17 +7713,21 @@ const Warp = (() => {
     ctx.fillStyle = "rgba(255,255,255,.96)";
     ctx.fillText(lignes[0], 16, 30);
     ctx.font = fontStr(500, 10.5);
-    ctx.fillStyle = card.moment === "avant" ? "rgba(255,255,255,.62)" : "rgba(185,210,240,.95)";
+    ctx.fillStyle = "rgba(185,210,240,.95)";
     ctx.fillText(lignes[1] || "", 16, 46);
     const X = 14, Y = 58, SW = CW - 28, SH = 226;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(X, Y, SW, SH, 10); ctx.clip();
     const img = card._img;
     if (img && img.complete && img.naturalWidth){
-      const r = Math.max(SW / img.naturalWidth, SH / img.naturalHeight);
+      /* « haut » : pleine largeur, calée en haut ; « contenir » : image entière, centrée sur fond blanc. */
+      const contenir = card.cadrage === "contenir";
+      const r = contenir ? Math.min(SW / img.naturalWidth, SH / img.naturalHeight) : Math.max(SW / img.naturalWidth, SH / img.naturalHeight);
       const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
-      ctx.drawImage(img, X + (SW - dw) / 2, Y, dw, dh);
-    } else gabarit(ctx, card, X, Y, SW, SH);
+      if (contenir){ ctx.fillStyle = "#ffffff"; ctx.fillRect(X, Y, SW, SH); }
+      ctx.drawImage(img, X + (SW - dw) / 2, contenir ? Y + (SH - dh) / 2 : Y, dw, dh);
+    } else if (["google", "instagram", "linkedin"].includes(card.plateforme)) gabarit(ctx, card, X, Y, SW, SH);
+    else { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(X, Y, SW, SH); }
     ctx.restore();
     ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(X + .5, Y + .5, SW - 1, SH - 1, 10); ctx.stroke();
@@ -8368,7 +8373,7 @@ const Verre = (() => {
             ${visibles.map((fi, v) => { const j = rng(hashString(fi.name) + v); return `
             <div role="listitem" class="gf-sheet-slot"><button type="button" class="gf-sheet${fi.image ? " gf-sheet--art" : ""}" data-i="${v}"
               style="--gf-slot:${fanSlot(v, visibles.length)};--gf-depth:${visibles.length - 1 - v};--gf-jx:${((j() - 0.5) * 10).toFixed(2)}px;--gf-jr:${((j() - 0.5) * 3.2).toFixed(2)}deg;z-index:${v + 1}">
-              ${fi.image ? `<img class="gf-sheet-art" src="${esc(fi.image)}" alt="" width="272" height="184" draggable="false">`
+              ${fi.image ? `<img class="gf-sheet-art" src="${esc(fi.image)}" alt="" width="272" height="184" draggable="false" style="${fi.volet === "avis" ? "object-fit:contain;background:#fff;padding:34px 10px 6px;box-sizing:border-box" : "object-position:top"}">`
                 : `<span class="gf-lines" aria-hidden="true"><i style="width:86%"></i><i style="width:92%"></i><i style="width:64%"></i><i style="width:88%"></i><i style="width:42%"></i></span>`}
               <span class="gf-sheet-head"><span class="gf-sheet-name">${esc(fi.name)}</span>${fi.meta ? `<span class="gf-sheet-meta">${esc(fi.meta)}</span>` : ""}</span>
             </button></div>`; }).join("")}
@@ -8440,13 +8445,13 @@ function monterRealisations(){
   const scene = $("#lpWarp"), rangee = $("#lpDossiers");
   if (!scene || !rangee) return;
   let choisie = 0;
-  const carrousel = Warp.monter(scene, { cards:cartesRealisation(LP_REALISATIONS[0]), background:"#0D1726", ariaLabel:"Réalisations : avant et après" });
+  const carrousel = Warp.monter(scene, { cards:cartesRealisation(LP_REALISATIONS[0]), background:"#0D1726", ariaLabel:"Nos réalisations" });
   LP_REALISATIONS.forEach((r, n) => {
-    const fichiers = LP_PLATEFORMES.map(([k, nom]) => ({ name:nom, meta:"Avant / après", image:r.captures?.[k]?.apres || "", plateforme:k }));
-    Verre.monter(rangee, { label:r.client, meta:r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140,
+    const fichiers = LP_VOLETS.map(([k, nom]) => ({ name:nom, meta:sousTitreVolet(r, k), image:r.img + k + ".webp", volet:k }));
+    Verre.monter(rangee, { label:r.nom, meta:"Réalisation · " + r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140,
       onFile:(fi) => {
         if (choisie !== n){ choisie = n; carrousel.cartes(cartesRealisation(r)); }
-        carrousel.aller(LP_PLATEFORMES.findIndex(([k]) => k === fi.plateforme) * 2);
+        carrousel.aller(LP_VOLETS.findIndex(([k]) => k === fi.volet));
         scene.scrollIntoView({ behavior:"smooth", block:"center" });
       } });
   });
