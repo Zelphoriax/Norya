@@ -3454,7 +3454,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
     </div>
     <div class="lp-warp" id="lpWarp"></div>
     <div class="lp-dossiers" id="lpDossiers"></div>
-    <p class="lp-real-note">Glissez pour tourner, ouvrez un dossier pour voir une réalisation.</p>
+    <p class="lp-real-note">Glissez pour tourner, cliquez sur une carte ou un document pour voir la page.</p>
   </section>
 
   <div class="lp-clair">
@@ -7498,25 +7498,30 @@ const Dossier = (() => {
 /* Chaque réalisation : son site, sa fiche Google et ses avis. On en ajoutera d'autres (avant/après, réseaux). */
 const LP_VOLETS = [["site", "Site internet"], ["fiche", "Fiche Google"], ["avis", "Avis Google"]];
 const LP_REALISATIONS = [
-  { nom:"Breizh Bâtiment", lieu:"Rennes", site:"https://breizhbatiment.fr", note:"5,0", avis:36, art:"aurora", seed:3, img:"/vitrine/real/breizh-" },
-  { nom:"Les 12 Travaux", lieu:"Vezin-le-Coquet", site:"https://www.les12travaux.bzh", note:"4,9", avis:23, art:"glacier", seed:7, img:"/vitrine/real/douze-" },
-  { nom:"STAC", lieu:"Saint-Grégoire", site:"https://www.stac35.com", note:"4,7", avis:23, art:"ember", seed:11, img:"/vitrine/real/stac-" }
+  { nom:"Breizh Bâtiment", lieu:"Rennes", site:"https://breizhbatiment.fr", google:"https://www.google.com/maps/search/?api=1&query=Breizh+Batiment+2+Rue+Ambroisine+Garnier-Leray+35000+Rennes", note:"5,0", avis:36, art:"aurora", seed:3, img:"/vitrine/real/breizh-" },
+  { nom:"Les 12 Travaux", lieu:"Vezin-le-Coquet", site:"https://www.les12travaux.bzh", google:"https://www.google.com/maps/search/?api=1&query=Les+12+Travaux+9+Rue+du+Lieutenant+Colonel+Dubois+35132+Vezin-le-Coquet", note:"4,9", avis:23, art:"glacier", seed:7, img:"/vitrine/real/douze-" },
+  { nom:"STAC", lieu:"Saint-Grégoire", site:"https://www.stac35.com", google:"https://www.google.com/maps/search/?api=1&query=STAC+14+Rue+d%27Ouessant+35760+Saint-Gr%C3%A9goire", note:"4,7", avis:23, art:"ember", seed:11, img:"/vitrine/real/stac-",
+    temoignages:[{ auteur:"Ophélie Verdier", image:"/vitrine/real/stac-avis-ophelie.webp" }, { auteur:"Camille Martin", image:"/vitrine/real/stac-avis-camille.webp" }] }
 ];
 const MESH_REAL = ["#0b1626", "#14304f", "#2c5a8c", "#7fa7d9", "#1b3658", "#0f1e33", "#b9d2f0"];
 const domaine = u => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 function sousTitreVolet(r, k){
   return k === "site" ? domaine(r.site) : k === "fiche" ? r.note + " ★ · " + r.avis + " avis" : r.note + " sur 5";
 }
-/* Les cartes d'une réalisation, dans l'ordre des volets. */
+/* Les cartes d'une réalisation : ses volets, puis ses avis clients. Un clic ouvre le site (volet « site ») ou la page Google. */
 function cartesRealisation(r){
-  return LP_VOLETS.map(([k, nom]) => ({
-    plateforme:k, nom,
-    title:nom + "\n" + sousTitreVolet(r, k),
-    footer:"Réalisation · " + r.nom + " · " + r.lieu,
-    image:r.img + k + ".webp",
-    cadrage:k === "avis" ? "contenir" : "haut",
-    mesh:MESH_REAL, glow:"#7fa7d9"
-  }));
+  const pied = "Réalisation · " + r.nom + " · " + r.lieu;
+  return [
+    ...LP_VOLETS.map(([k, nom]) => ({
+      plateforme:k, nom, title:nom + "\n" + sousTitreVolet(r, k), footer:pied,
+      image:r.img + k + ".webp", cadrage:k === "avis" ? "contenir" : "haut",
+      href:k === "site" ? r.site : r.google, mesh:MESH_REAL, glow:"#7fa7d9"
+    })),
+    ...(r.temoignages || []).map(t => ({
+      plateforme:"temoignage", nom:"Avis client", title:"Avis client\n" + t.auteur, footer:pied,
+      image:t.image, cadrage:"contenir", href:r.google, mesh:MESH_REAL, glow:"#7fa7d9"
+    }))
+  ];
 }
 
 const Warp = (() => {
@@ -8165,8 +8170,15 @@ void main(){
       L.mode = "drag"; L.dragX = e.clientX; L.downX = e.clientX; L.dragP = L.P; L.v = 0; L.moved = false; L.lastT = performance.now() / 1000;
       kick();
     });
+    /* La carte de face mène à sa page (site ou fiche Google), dans un nouvel onglet. */
+    const carteDeFace = () => list[mod(lastIndex, N)];
+    const ouvrirCarte = () => { const h = carteDeFace()?.href; if (h) window.open(h, "_blank", "noopener"); };
     wrap.addEventListener("pointermove", e => {
-      if (L.mode !== "drag") return;
+      if (L.mode !== "drag"){
+        const [r, u] = uCss(), x = (e.clientX - r.left - r.width / 2) / u;
+        wrap.style.cursor = Math.abs(x) <= 140 && carteDeFace()?.href ? "pointer" : "";
+        return;
+      }
       const [, u] = uCss(), now = performance.now() / 1000;
       const P = L.dragP - (e.clientX - L.dragX) / (u * 300), dt = Math.max(1 / 240, now - L.lastT);
       L.v = 0.6 * L.v + 0.4 * ((P - L.P) / dt); L.P = P; L.lastT = now;
@@ -8181,6 +8193,7 @@ void main(){
         L.mode = "rest";
         const [r, u] = uCss(), x = (e.clientX - r.left - r.width / 2) / u;
         if (x > 168) versIndex(lastIndex + 1); else if (x < -168) versIndex(lastIndex - 1);
+        else if (Math.abs(x) <= 140) ouvrirCarte();
         return;
       }
       if (now - L.lastT > 0.08) L.v = 0;
@@ -8193,6 +8206,7 @@ void main(){
     wrap.addEventListener("pointerup", lacher);
     wrap.addEventListener("pointercancel", lacher);
     wrap.addEventListener("keydown", e => {
+      if (e.key === "Enter"){ e.preventDefault(); ouvrirCarte(); return; }
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       e.preventDefault();
       versIndex(lastIndex + (e.key === "ArrowRight" ? 1 : -1));
@@ -8371,12 +8385,12 @@ const Verre = (() => {
           <svg class="gf-rim gf-back-rim" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><path d="${BACK_PATH}"/></svg>
           <div class="gf-files" role="list" aria-label="${esc(f.label)} : captures">
             ${visibles.map((fi, v) => { const j = rng(hashString(fi.name) + v); return `
-            <div role="listitem" class="gf-sheet-slot"><button type="button" class="gf-sheet${fi.image ? " gf-sheet--art" : ""}" data-i="${v}"
+            <div role="listitem" class="gf-sheet-slot"><${fi.href ? `a href="${esc(fi.href)}" target="_blank" rel="noopener"` : `button type="button"`} class="gf-sheet${fi.image ? " gf-sheet--art" : ""}" data-i="${v}"
               style="--gf-slot:${fanSlot(v, visibles.length)};--gf-depth:${visibles.length - 1 - v};--gf-jx:${((j() - 0.5) * 10).toFixed(2)}px;--gf-jr:${((j() - 0.5) * 3.2).toFixed(2)}deg;z-index:${v + 1}">
-              ${fi.image ? `<img class="gf-sheet-art" src="${esc(fi.image)}" alt="" width="272" height="184" draggable="false" style="${fi.volet === "avis" ? "object-fit:contain;background:#fff;padding:34px 10px 6px;box-sizing:border-box" : "object-position:top"}">`
+              ${fi.image ? `<img class="gf-sheet-art" src="${esc(fi.image)}" alt="" width="272" height="184" draggable="false" style="${fi.volet === "avis" || fi.volet === "temoignage" ? "object-fit:contain;background:#fff;padding:34px 10px 6px;box-sizing:border-box" : "object-position:top"}">`
                 : `<span class="gf-lines" aria-hidden="true"><i style="width:86%"></i><i style="width:92%"></i><i style="width:64%"></i><i style="width:88%"></i><i style="width:42%"></i></span>`}
               <span class="gf-sheet-head"><span class="gf-sheet-name">${esc(fi.name)}</span>${fi.meta ? `<span class="gf-sheet-meta">${esc(fi.meta)}</span>` : ""}</span>
-            </button></div>`; }).join("")}
+            </${fi.href ? "a" : "button"}></div>`; }).join("")}
           </div>
           <div class="gf-front" style="clip-path:path('${FRONT_PATH}')">
             <div class="gf-tint" aria-hidden="true"></div>
@@ -8398,12 +8412,13 @@ const Verre = (() => {
     const hit = root.querySelector(".gf-hit");
     const ouvrir = o => {
       root.toggleAttribute("data-open", o);
+      if (o) f.onOpen?.();
       hit.setAttribute("aria-expanded", o);
       hit.setAttribute("aria-label", (o ? "Fermer " : "Ouvrir ") + f.label);
       filesEl.inert = !o;
     };
     hit.onclick = () => ouvrir(!root.hasAttribute("data-open"));
-    filesEl.querySelectorAll(".gf-sheet").forEach(b => b.onclick = () => f.onFile?.(visibles[+b.dataset.i], +b.dataset.i));
+    filesEl.querySelectorAll("button.gf-sheet").forEach(b => b.onclick = () => f.onFile?.(visibles[+b.dataset.i], +b.dataset.i));
     document.addEventListener("keydown", e => { if (e.key === "Escape" && root.hasAttribute("data-open")){ ouvrir(false); hit.focus(); } });
     document.addEventListener("pointerdown", e => { if (root.hasAttribute("data-open") && !root.contains(e.target)) ouvrir(false); });
 
@@ -8444,16 +8459,16 @@ const Verre = (() => {
 function monterRealisations(){
   const scene = $("#lpWarp"), rangee = $("#lpDossiers");
   if (!scene || !rangee) return;
-  let choisie = 0;
-  const carrousel = Warp.monter(scene, { cards:cartesRealisation(LP_REALISATIONS[0]), background:"#0D1726", ariaLabel:"Nos réalisations" });
+  /* Le carrousel enchaîne toutes les réalisations ; ouvrir un dossier l'amène sur la première carte de celle-ci. */
+  const paquets = LP_REALISATIONS.map(cartesRealisation);
+  const carrousel = Warp.monter(scene, { cards:paquets.flat(), background:"#0D1726", ariaLabel:"Nos réalisations" });
+  let debut = 0;
   LP_REALISATIONS.forEach((r, n) => {
-    const fichiers = LP_VOLETS.map(([k, nom]) => ({ name:nom, meta:sousTitreVolet(r, k), image:r.img + k + ".webp", volet:k }));
+    const premiere = debut; debut += paquets[n].length;
+    const fichiers = LP_VOLETS.map(([k, nom]) => ({ name:nom, meta:sousTitreVolet(r, k), image:r.img + k + ".webp", volet:k, href:k === "site" ? r.site : r.google }));
+    if (r.temoignages?.length) fichiers.push({ name:"Avis clients", meta:r.temoignages.length + " témoignages", image:r.temoignages[0].image, volet:"temoignage", href:r.google });
     Verre.monter(rangee, { label:r.nom, meta:"Réalisation · " + r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140,
-      onFile:(fi) => {
-        if (choisie !== n){ choisie = n; carrousel.cartes(cartesRealisation(r)); }
-        carrousel.aller(LP_VOLETS.findIndex(([k]) => k === fi.volet));
-        scene.scrollIntoView({ behavior:"smooth", block:"center" });
-      } });
+      onOpen:() => carrousel.aller(premiere) });
   });
 }
 
