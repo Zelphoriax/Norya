@@ -3612,6 +3612,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
         <h1><span><span>Vous perdez des clients</span></span><span><span>sans le savoir.</span></span></h1>
         <div class="ecs-ctas">
           <button type="button" class="ecs-pill solid" data-lp-mail>Nous contacter<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+          <button type="button" class="ecs-pill" data-voir-film>Voir le film<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"/></svg></button>
         </div>
       </div>
     </div>
@@ -7255,8 +7256,8 @@ let signupOrigine = "login";
    Intro de la vitrine (adaptée du composant « Guideline Fan Preloader »)
    Un court film d'ouverture aux couleurs de Norya : repères en
    pointillés, éventail de photos de chantier, puis trois tableaux.
-   Joué une fois par visite, passable d'un clic, puis la vitrine
-   apparaît derrière. Les temps et positions viennent du composant
+   Il ne se lance jamais seul : le bouton « Voir le film » de la vitrine
+   l'ouvre, « Passer » le coupe, puis la vitrine réapparaît derrière. Les temps et positions viennent du composant
    d'origine (canevas de référence 720 x 540, en secondes).
    ========================================================= */
 const NoryaIntro = (() => {
@@ -7376,9 +7377,8 @@ const NoryaIntro = (() => {
       }
     }
     return { scene, late, v0, v1, h0, h1, ox, oy, zoom, label,
-      pin:clamp((t - .9) / .07), place:clamp((t - .95) / .08), cards, block, obj, words,
-      pan:Math.pow(clamp((t - end) / GFP_EXIT), 2.3), dir:n === 4 ? 1 : -1,
-      percent:Math.floor(clamp(t / end) * 100) };
+      cards, block, obj, words,
+      pan:Math.pow(clamp((t - end) / GFP_EXIT), 2.3), dir:n === 4 ? 1 : -1 };
   }
 
   function turnM(pitch, roll, yaw, spin){
@@ -7412,7 +7412,7 @@ const NoryaIntro = (() => {
   ".gfp-on .gfp-stage{opacity:1}" +
   ".gfp-s3 .gfp-stage{--q:var(--gfp-u);--lw:max(1px,round(nearest," + u(1) + ",1px));--dot:max(2px,round(nearest," + u(3) + ",2px))}" +
   ".gfp-s4 .gfp-stage{--dot:max(6px,round(nearest," + q(11) + ",2px))}" +
-  ".gfp-v,.gfp-h,.gfp-dot,.gfp-cell,.gfp-ph,.gfp-block,.gfp-label,.gfp-wm,.gfp-badge,.gfp-title,.gfp-big,.gfp-small{position:absolute}" +
+  ".gfp-v,.gfp-h,.gfp-dot,.gfp-cell,.gfp-ph,.gfp-block,.gfp-label,.gfp-wm,.gfp-title,.gfp-big,.gfp-small{position:absolute}" +
   ".gfp-v{top:-100cqh;height:300cqh;width:var(--lw);margin-left:calc(round(down,var(--lw) / 2,1px) * -1);" +
   "background:repeating-linear-gradient(to bottom,var(--gfp-line) 0,var(--gfp-line) " + q(4) + ",transparent " + q(4) + ",transparent " + q(8) + ")}" +
   ".gfp-h{left:-100cqw;width:300cqw;height:var(--lw);margin-top:calc(round(down,var(--lw) / 2,1px) * -1);" +
@@ -7430,6 +7430,8 @@ const NoryaIntro = (() => {
   ".gfp-mono img{filter:grayscale(1) contrast(1.08)}" +
   ".gfp-cream::after,.gfp-duo::after{content:'';position:absolute;inset:0;mix-blend-mode:multiply}" +
   ".gfp-cream::after{background:#F4F1EA}" +
+  /* Sans photo, aucun voile de couleur : le cadre reste vide. */
+  ".gfp-ph:not(:has(img))::after{display:none}.gfp-duo:not(:has(img)){background:none}" +
   ".gfp-duo{background:#0D1726}.gfp-duo img{filter:grayscale(1) contrast(1.6) brightness(.85);mix-blend-mode:screen}.gfp-duo::after{background:#9DBDE6}" +
   ".gfp-nuit img{filter:brightness(.7) contrast(1.2) saturate(.85)}" +
   ".gfp-late .gfp-a,.gfp-b{display:none}.gfp-late .gfp-b{display:block}" +
@@ -7462,16 +7464,11 @@ const NoryaIntro = (() => {
   ".gfp-g{display:none}.gfp-s1 .gfp-g1,.gfp-s2 .gfp-g2,.gfp-s3 .gfp-g3,.gfp-s4.gfp-late .gfp-g4{display:block}" +
   ".gfp-label{margin:0;white-space:nowrap;text-transform:uppercase;font-family:" + SANS + ";font-weight:500;font-size:max(8px," + q(12) + ");line-height:1.15;letter-spacing:.04em;font-variant-numeric:tabular-nums}" +
   ".gfp-label span,.gfp-wm span,.gfp-title span,.gfp-big span,.gfp-small span{display:block}" +
-  ".gfp-label .gfp-n{display:inline}" +
   ".gfp-g3 .gfp-label{font-size:max(8px," + q(11.5) + ")}" +
   ".gfp-g4 .gfp-label{font-size:max(7px," + q(9.5) + ");line-height:1.45}" +
   ".gfp-r{text-align:right}" +
   ".gfp-top{left:calc(var(--lx) * 1cqw);bottom:" + FB0 + u(9) + ")}" +
   ".gfp-bot{right:" + FR1 + u(10) + ");top:calc(var(--y1) + " + u(8) + ")}" +
-  ".gfp-badge{left:calc(var(--x0) + " + u(5) + ");top:calc(var(--y1) + " + u(16) + ");display:flex;align-items:baseline;white-space:nowrap;text-transform:uppercase;font-family:" + SANS + ";font-weight:300;line-height:1}" +
-  ".gfp-pin{flex:none;align-self:center;width:max(11px," + u(20) + ");height:max(14px," + u(26) + ");margin-right:" + u(5) + ";fill:var(--gfp-accent)}" +
-  ".gfp-place{font-size:max(17px," + u(31) + ");font-weight:700;letter-spacing:-.04em;margin-right:.2em}" +
-  ".gfp-region{font-size:max(8px," + u(15) + ");letter-spacing:.02em}" +
   ".gfp-wm,.gfp-title,.gfp-big,.gfp-small{margin:0;white-space:nowrap;text-transform:uppercase;font-family:" + SANS + ";font-weight:800;letter-spacing:-.045em;color:var(--gfp-accent)}" +
   ".gfp-wm{left:calc(var(--x1) + " + u(3) + ");top:calc(var(--y0) - var(--gfp-fit) * " + u(64) + ");font-size:calc(var(--gfp-fit) * " + u(55) + ");line-height:calc(var(--gfp-fit) * " + u(48.5) + ");color:var(--gfp-ink)}" +
   ".gfp-c1{left:" + right(10) + ";bottom:" + FB0 + q(8) + ")}" +
@@ -7488,7 +7485,7 @@ const NoryaIntro = (() => {
   ".gfp-small{right:" + FR0 + q(9) + ");bottom:" + FB1 + q(6) + ");text-align:right;font-size:max(12px," + q(20) + ");line-height:1.18}" +
   ".gfp-b1{left:" + right(6) + ";bottom:" + FB0 + q(6) + ")}" +
   ".gfp-b2{left:calc(var(--x0) + " + q(10) + ");top:calc(var(--y1) + " + q(28) + ")}" +
-  ".gfp-card{position:absolute;left:50%;top:50%;width:" + u(GFP_MAX) + ";height:" + u(GFP_MAX) + ";margin:" + u(GFP_MAX / -2) + " 0 0 " + u(GFP_MAX / -2) + ";overflow:hidden;opacity:0;background:#132036}" +
+  ".gfp-card{position:absolute;left:50%;top:50%;width:" + u(GFP_MAX) + ";height:" + u(GFP_MAX) + ";margin:" + u(GFP_MAX / -2) + " 0 0 " + u(GFP_MAX / -2) + ";overflow:hidden;opacity:0;background:#1F3150;box-shadow:inset 0 0 0 1px rgba(244,241,234,.08)}" +
   ".gfp-out{transition:opacity .4s linear;opacity:0}" +
   ".gfp-passer{position:absolute;z-index:5;right:18px;bottom:18px;padding:9px 16px;border-radius:999px;border:0;cursor:pointer;" +
   "background:rgba(244,241,234,.12);color:#F4F1EA;font:600 12px/1 " + SANS + ";letter-spacing:.12em;text-transform:uppercase;" +
@@ -7496,40 +7493,37 @@ const NoryaIntro = (() => {
   ".gfp-passer:hover{background:rgba(244,241,234,.22)}" +
   "@media (prefers-reduced-motion:reduce){.gfp-ov{will-change:auto}}";
 
-  /* Le texte, en français et à l'image de Norya. Aucun chiffre inventé :
-     le seul nombre affiché est le pourcentage de chargement. */
+  /* Le texte, en français et à l'image de Norya : aucun chiffre, aucune
+     numérotation, et les trois réalisations de la vitrine en études de cas. */
   const TEXTE = {
     marque:["Norya"],
-    titre:["Ce qu'ils", "voient"],
-    mots:["Vu", "Choisi", "Appelé"],
-    top:["Entreprises du bâtiment", "et artisans", "Dossier 01"],
-    bottom:["Votre image en ligne", "Avant le premier appel"],
-    cube:["Site", "Fiche Google", "Avis"],
-    cubeNote:["Vu sous tous les angles"],
-    cubeSide:["Audit", "Image / Confiance", "Étape 02"],
-    ring:["Recherche", "Avis", "Premier contact"],
-    ringNote:["Ce que voient", "vos clients"],
-    ringSide:["Étape 03", "Diagnostic"],
-    print:["Recto / Verso", "Étape 04", "Un seul interlocuteur"],
-    printNote:["Prix annoncé", "Sans engagement"],
-    compteur:"Chargement",
-    lieu:"FR",
-    region:"Bâtiment",
+    titre:["Les 12", "Travaux"],
+    mots:["Avant", "de vous", "appeler"],
+    top:["Entreprises du bâtiment", "et artisans"],
+    bottom:["Ce que vos clients", "voient avant d'appeler"],
+    cube:["Étude de cas", "Breizh Bâtiment", "Rennes"],
+    cubeNote:["Site, fiche Google, avis"],
+    cubeSide:["Une image", "qui rassure", "dès la recherche"],
+    ring:["Étude de cas", "Vezin-le-Coquet"],
+    ringNote:["Chaque avis", "compte"],
+    ringSide:["Ce que les clients", "lisent en premier"],
+    print:["Étude de cas", "STAC", "Saint-Grégoire"],
+    printNote:["Votre image en ligne,", "avec un seul interlocuteur"],
   };
-  const PHOTOS = ["/vitrine/secteur-1.webp", "/vitrine/col-2.webp", "/vitrine/secteur-2.webp", "/vitrine/col-1.webp",
-                  "/vitrine/col-3.webp", "/vitrine/secteur-3.webp", "/vitrine/col-4.webp"];
+  /* Les photos du film arrivent plus tard : sans photo, les cadres
+     restent unis. Sept images carrées ; la quatrième mène l'éventail. */
+  const PHOTOS = [];
   /* Manrope en très gras est plus large qu'une police condensée : la place
      par ligne est réduite d'autant pour que les mots tiennent. */
   const fit = (lines, room) => Math.min(1, room / lines.reduce((m, l) => Math.max(m, l.length), 1));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
   const spans = list => list.map(l => `<span>${esc(l)}</span>`).join("");
-  const compteur = `<span>${esc(TEXTE.compteur)} <span class="gfp-n">000</span></span>`;
   const wide = (list, counted) => {
-    let longest = counted ? TEXTE.compteur.length + 4 : 0;
+    let longest = 0;
     for (const l of list) longest = Math.max(longest, l.length);
     return `--w:${(longest * .7).toFixed(2)}em`;
   };
-  const img = i => `<img src="${PHOTOS[i]}" alt="" width="480" height="480" decoding="async" draggable="false">`;
+  const img = i => PHOTOS[i] ? `<img src="${PHOTOS[i]}" alt="" width="480" height="480" decoding="async" draggable="false">` : "";
   const face = (name, normal, i) => `<div class="gfp-face ${name}" data-n="${normal}">${i < 0 ? "" : img(i)}</div>`;
   const photo = (i, grade) => `<div class="gfp-ph ${grade}">${img(i)}</div>`;
 
@@ -7553,32 +7547,27 @@ const NoryaIntro = (() => {
         <i class="gfp-dot gfp-d00"></i><i class="gfp-dot gfp-d01"></i><i class="gfp-dot gfp-d10"></i><i class="gfp-dot gfp-d11"></i>
         <div class="gfp-g gfp-g1">
           <p class="gfp-label gfp-r gfp-top">${spans(TEXTE.top)}</p>
-          <p class="gfp-label gfp-r gfp-bot">${spans(TEXTE.bottom)}${compteur}</p>
-          <div class="gfp-badge">
-            <svg class="gfp-pin" viewBox="0 0 20 26"><path fill-rule="evenodd" d="M10 0C4.5 0 0 4.4 0 9.8 0 17 10 26 10 26s10-9 10-16.2C20 4.4 15.5 0 10 0zm0 13.7a3.9 3.9 0 110-7.8 3.9 3.9 0 010 7.8z"/></svg>
-            <span class="gfp-lieu"><span class="gfp-place">${esc(TEXTE.lieu)}</span><span class="gfp-region">${esc(TEXTE.region)}</span></span>
-          </div>
+          <p class="gfp-label gfp-r gfp-bot">${spans(TEXTE.bottom)}</p>
           <p class="gfp-wm">${spans(TEXTE.marque)}</p>
         </div>
         <div class="gfp-g gfp-g2">
           <p class="gfp-label gfp-c1" style="${wide(TEXTE.cube)}">${spans(TEXTE.cube)}</p>
           <p class="gfp-label gfp-c2" style="${wide(TEXTE.cubeNote)}">${spans(TEXTE.cubeNote)}</p>
-          <p class="gfp-label gfp-r gfp-c3">${compteur}</p>
           <p class="gfp-label gfp-r gfp-c4">${spans(TEXTE.cubeSide)}</p>
         </div>
         <div class="gfp-g gfp-g3">
           <p class="gfp-label gfp-r gfp-k1">${spans(TEXTE.ring)}</p>
           <p class="gfp-title">${spans(TEXTE.titre)}</p>
-          <p class="gfp-label gfp-k2" style="${wide(TEXTE.ringNote, true)}">${spans(TEXTE.ringNote)}${compteur}</p>
+          <p class="gfp-label gfp-k2" style="${wide(TEXTE.ringNote, true)}">${spans(TEXTE.ringNote)}</p>
           <p class="gfp-label gfp-r gfp-k3">${spans(TEXTE.ringSide)}</p>
         </div>
         <p class="gfp-big">${TEXTE.mots.map(m => `<span class="gfp-mot">${esc(m)}</span>`).join("")}</p>
         <div class="gfp-g gfp-g4">
           <p class="gfp-small">${spans(TEXTE.mots)}</p>
           <p class="gfp-label gfp-b1" style="${wide(TEXTE.print)}">${spans(TEXTE.print)}</p>
-          <p class="gfp-label gfp-b2">${spans(TEXTE.printNote)}${compteur}</p>
+          <p class="gfp-label gfp-b2">${spans(TEXTE.printNote)}</p>
         </div>
-        ${PHOTOS.map(src => `<div class="gfp-card"><img src="${src}" alt="" width="480" height="480" decoding="sync" draggable="false"></div>`).join("")}
+        ${[0,1,2,3,4,5,6].map(i => `<div class="gfp-card">${PHOTOS[i] ? `<img src="${PHOTOS[i]}" alt="" width="480" height="480" decoding="sync" draggable="false">` : ""}</div>`).join("")}
       </div>
       <button type="button" class="gfp-passer">Passer</button>
     </div>`;
@@ -7598,9 +7587,7 @@ const NoryaIntro = (() => {
 
     const ov = root.querySelector(".gfp-ov"), stage = root.querySelector(".gfp-stage");
     const solid = root.querySelector(".gfp-solid"), form = root.querySelector(".gfp-form");
-    const pin = root.querySelector(".gfp-pin"), lieu = root.querySelector(".gfp-lieu");
     const cardEls = [...root.querySelectorAll(".gfp-card")], wordEls = [...root.querySelectorAll(".gfp-mot")];
-    const counters = root.querySelectorAll(".gfp-n");
     let alive = true, raf = 0, timer = 0, hold = 0, cls = "", on = false, kind = -1;
     const count = Math.min(4, Math.max(1, Math.round(scenes))), total = gfpLength(count);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -7638,15 +7625,12 @@ const NoryaIntro = (() => {
       s.setProperty("--bk", p.block.k.toFixed(4)); s.setProperty("--bo", p.block.o.toFixed(3));
       const away = p.dir * 100 * p.pan, x = p.ox / 7.2;
       s.transform = x || p.oy ? `translate3d(${x.toFixed(3)}cqw,${(p.oy / 5.4).toFixed(3)}cqh,0)` : "";
-      pin.style.opacity = p.pin; lieu.style.opacity = p.place;
       wordEls.forEach((w, i) => { w.style.opacity = p.words[i]; });
       cardEls.forEach((el, i) => {
         const c = p.cards[i];
         el.style.opacity = c.o; el.style.zIndex = c.z;
         el.style.transform = `translate3d(calc(${c.x.toFixed(2)} * var(--gfp-u) + ${c.px.toFixed(3)} * var(--gfp-w)),calc(${c.y.toFixed(2)} * var(--gfp-u) + ${c.py.toFixed(3)} * var(--gfp-t)),0) scale(${c.k.toFixed(4)})`;
       });
-      const pct = ("00" + p.percent).slice(-3);
-      counters.forEach(el => { if (el.textContent !== pct) el.textContent = pct; });
       ov.style.transform = p.pan > 0 ? `translate3d(${away.toFixed(3)}%,0,0)` : "";
       turn(p.obj);
     };
@@ -7679,18 +7663,11 @@ const NoryaIntro = (() => {
     apply(reduce ? GFP_REST : 0);
     const waits = [];
     if (document.fonts?.load) waits.push(Promise.all([document.fonts.load("800 40px Manrope"), document.fonts.load("500 12px Manrope")]).catch(() => {}));
-    cardEls.forEach(el => { const im = el.querySelector("img"); if (im.decode) waits.push(im.decode().catch(() => {})); });
+    cardEls.forEach(el => { const im = el.querySelector("img"); if (im?.decode) waits.push(im.decode().catch(() => {})); });
     Promise.race([Promise.all(waits), new Promise(r => { timer = setTimeout(r, 2500); })]).then(begin);
   }
 
-  /* Une fois par visite : les visiteurs qui reviennent sur la page
-     pendant la même session vont droit au contenu. */
-  const CLE = "noryaIntroVue";
-  function unefoisParVisite(){
-    try { if (sessionStorage.getItem(CLE)) return; sessionStorage.setItem(CLE, "1"); } catch { /* stockage refusé : on joue quand même */ }
-    jouer();
-  }
-  return { jouer, unefoisParVisite, pose };
+  return { jouer, pose };
 })();
 
 
@@ -7709,7 +7686,10 @@ function voirVitrineDepuisCrm(){
     render();
   };
 }
-document.addEventListener("click", e => { if (e.target.closest?.("#voirVitrine")) voirVitrineDepuisCrm(); });
+document.addEventListener("click", e => {
+  if (e.target.closest?.("#voirVitrine")) voirVitrineDepuisCrm();
+  if (e.target.closest?.("[data-voir-film]")) NoryaIntro.jouer();
+});
 
 function showLanding(){
   $("#app").classList.add("hidden");
@@ -7722,7 +7702,6 @@ function showLanding(){
   const lp = $("#landing");
   lp.classList.remove("hidden");
   if (!lp.dataset.wired){ wireLanding(lp); lp.dataset.wired = "1"; }
-  NoryaIntro.unefoisParVisite();
   if (location.hash === "#connexion")
     history.replaceState(null, "", location.pathname + location.search);
 }
