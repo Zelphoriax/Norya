@@ -2178,6 +2178,58 @@ img,svg,video{max-width:100%}
 .ecs.on .ecs-head h1 > span > span{transform:none;opacity:1}
 .film-bientot{flex-basis:100%;font-size:13px;color:rgba(244,241,234,.82);opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none}
 .film-bientot.on{opacity:1;transform:none}
+/* Qui sommes-nous + FAQ (vitrine) */
+.qsn,.faq{position:relative;z-index:1;scroll-margin-top:72px}
+.qsn-in,.faq-in{max-width:1100px;margin:0 auto;padding:96px 30px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:stretch}
+.qsn-eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.qsn-photo{position:relative;min-height:520px;border-radius:24px;overflow:hidden;background:linear-gradient(160deg,#1E3A5F,#0D1726 70%)}
+.qsn-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qsn-sans-photo{position:absolute;inset:0;display:grid;place-items:center}
+.qsn-sans-photo span{font-size:clamp(90px,12vw,160px);font-weight:700;letter-spacing:-.05em;color:rgba(244,241,234,.1)}
+.qsn-legende{position:absolute;left:24px;right:24px;bottom:22px;margin:0;display:flex;flex-direction:column;gap:2px}
+.qsn-legende b{font-size:20px;font-weight:600;letter-spacing:-.01em;color:#F4F1EA}
+.qsn-legende span{font-size:13px;color:rgba(244,241,234,.66)}
+.qsn-texte{display:flex;flex-direction:column;justify-content:center}
+.qsn-texte .lp-h2{max-width:16ch}
+.qsn-p{margin:18px 0 0;max-width:52ch;color:var(--text-2);font-size:15px;line-height:1.7}
+.qsn-port{margin-top:40px}
+.qsn-port .qsn-eyebrow{margin-bottom:6px}
+.qsn-port a{display:grid;grid-template-columns:1fr auto 16px;gap:16px;align-items:center;padding:16px 0;color:var(--text);text-decoration:none;border-bottom:1px solid var(--line);transition:opacity .3s}
+.qsn-port a b{font-weight:600;font-size:17px}
+.qsn-port a span{font-size:13px;color:var(--muted)}
+.qsn-port a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.qsn-port a:hover svg{transform:translate(2px,-2px)}
+.qsn-port:hover a:not(:hover){opacity:.5}
+.faq-gauche{display:flex;flex-direction:column}
+.faq-liste{margin-top:34px}
+.faq-item{border-bottom:1px solid var(--line)}
+.faq-row{appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:1fr 14px;gap:24px;align-items:center;padding:22px 0;cursor:pointer;color:var(--text);text-align:left;font:inherit;opacity:.4;transition:opacity .35s cubic-bezier(.22,1,.36,1)}
+.faq-item.open .faq-row{opacity:1}
+.faq-item:not(.open):hover .faq-row{opacity:.7}
+.faq-q{font-size:18px;letter-spacing:-.01em;line-height:1.25;font-weight:500}
+.faq-icon{position:relative;width:14px;height:14px}
+.faq-icon i{position:absolute;background:currentColor;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.faq-v{left:50%;top:0;width:1.5px;height:100%;transform:translateX(-50%)}
+.faq-h{left:0;top:50%;width:100%;height:1.5px;transform:translateY(-50%)}
+.faq-item.open .faq-v{transform:translateX(-50%) rotate(90deg)}
+.faq-item.open .faq-h{transform:translateY(-50%) rotate(180deg)}
+.faq-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1)}
+.faq-item.open .faq-wrap{grid-template-rows:1fr}
+.faq-content{overflow:hidden;min-height:0}
+.faq-content p{margin:0;padding:0 38px 24px 0;font-size:15px;line-height:1.6;color:var(--text-2)}
+.faq-droite{position:relative;min-height:560px;border-radius:24px;overflow:hidden;background:#0E1726}
+.faq-droite img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(28px) saturate(1.1);transform:scale(1.18);
+  transition:opacity .8s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1),filter .8s cubic-bezier(.22,1,.36,1)}
+.faq-droite img.active{opacity:1;filter:blur(0) saturate(1);transform:scale(1.04)}
+.faq-droite::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(13,23,38,0) 55%,rgba(13,23,38,.45))}
+@media (max-width:860px){
+  .lp-links .lp-nav-plus{display:none}
+  .qsn-in,.faq-in{grid-template-columns:1fr;gap:32px;padding:70px 20px}
+  .qsn-photo{min-height:380px}
+  .faq-droite{min-height:260px}
+  .faq-q{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.faq-wrap,.faq-row,.faq-icon i,.faq-droite img{transition-duration:.15s}}
 .ecs-ctas{display:flex;flex-wrap:wrap;gap:max(8px,.7cqw);margin-top:max(18px,2.1cqw);pointer-events:auto}
 .ecs-pill{
   display:inline-flex;align-items:center;gap:.6em;height:max(40px,2.95cqw);padding:0 max(18px,1.45cqw);
@@ -3597,6 +3649,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       <button data-lp-goto="lpHero" data-ecs-start>La méthode</button>
       <button data-lp-goto="lpPourQui">Nos métiers</button>
       <button data-lp-goto="lpRealisations">Réalisations</button>
+      <button class="lp-nav-plus" data-lp-goto="lpQui">Qui sommes-nous</button>
+      <button class="lp-nav-plus" data-lp-goto="lpFaq">FAQ</button>
       <button class="lp-prio" data-lp-mail>Nous contacter</button>
     </nav>
     <div class="lp-actions"><button class="lp-login" id="lpLogin">Connexion</button></div>
@@ -3641,6 +3695,40 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
     <div class="lp-warp" id="lpWarp"></div>
     <div class="lp-real-cta"><a class="lp-real-lien" id="lpRealLien" href="https://breizhbatiment.fr" target="_blank" rel="noopener"><span>Visiter breizhbatiment.fr</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg></a></div>
     <div class="lp-dossiers" id="lpDossiers"></div>
+  </section>
+
+  <!-- Qui sommes-nous : présentation d'Aksel Dudoret, avec ses réalisations. La photo arrive plus tard. -->
+  <section class="qsn" id="lpQui">
+    <div class="qsn-in">
+      <div class="qsn-photo" data-reveal>
+        <div class="qsn-sans-photo" aria-hidden="true"><span>AD</span></div>
+        <p class="qsn-legende"><b>Aksel Dudoret</b><span>Fondateur de Norya</span></p>
+      </div>
+      <div class="qsn-texte">
+        <span class="qsn-eyebrow" data-reveal>Qui sommes-nous</span>
+        <h2 class="lp-h2" data-reveal style="--d:80">Aksel Dudoret, <span class="pale">votre seul interlocuteur.</span></h2>
+        <p class="qsn-p" data-reveal style="--d:140">J'ai créé Norya pour les entreprises du bâtiment et artisans qui font du bon travail, mais que leurs clients ne trouvent pas, ou ne choisissent pas, en ligne.</p>
+        <p class="qsn-p" data-reveal style="--d:200">Je regarde ce que vos clients voient avant de vous appeler, je vous le montre franchement, puis je m'en occupe. Du diagnostic à la mise en ligne, vous parlez à la même personne.</p>
+        <div class="qsn-port" data-reveal style="--d:260">
+          <span class="qsn-eyebrow">Réalisations</span>
+          <a href="https://breizhbatiment.fr" target="_blank" rel="noopener"><b>Breizh Bâtiment</b><span>Rennes</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+          <a href="https://www.les12travaux.bzh" target="_blank" rel="noopener"><b>Les 12 Travaux</b><span>Vezin-le-Coquet</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+          <a href="https://www.stac35.com" target="_blank" rel="noopener"><b>STAC</b><span>Saint-Grégoire</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ : accordéon à gauche, photo synchronisée à droite (construite par monterFaq). -->
+  <section class="faq" id="lpFaq">
+    <div class="faq-in">
+      <div class="faq-gauche">
+        <span class="qsn-eyebrow" data-reveal>Questions fréquentes</span>
+        <h2 class="lp-h2" data-reveal style="--d:80">Vos questions, <span class="pale">nos réponses.</span></h2>
+        <div class="faq-liste" id="faqListe"></div>
+      </div>
+      <div class="faq-droite" id="faqImages" aria-hidden="true"></div>
+    </div>
   </section>
 
   <div class="lp-clair">
@@ -9168,7 +9256,43 @@ function monterRealisations(){
 }
 
 /* Une seule fois : la page publique ne se reconstruit jamais. */
+const FAQ = [
+  { q:"Que fait Norya ?", img:"/vitrine/col-1.webp",
+    r:"On s'occupe de l'image en ligne des entreprises du bâtiment et artisans : site, fiche Google, avis et réseaux sociaux. Le but est simple : que vos clients vous fassent confiance avant même de vous appeler." },
+  { q:"L'audit est vraiment gratuit ?", img:"/vitrine/col-2.webp",
+    r:"Oui. On regarde ce que vos clients voient quand ils vous cherchent, et on vous le montre. Vous décidez ensuite, sans engagement." },
+  { q:"Combien ça coûte ?", img:"/vitrine/col-4.webp",
+    r:"Le prix et le délai vous sont annoncés avant de commencer, selon ce qu'il y a à faire chez vous. Pas de surprise en cours de route." },
+  { q:"Je dois m'en occuper moi-même ?", img:"/vitrine/secteur-2.webp",
+    r:"Non. Vous continuez vos chantiers, on s'occupe du reste. On vous demande seulement quelques informations sur votre entreprise, et votre accord avant chaque mise en ligne." },
+  { q:"Vous faites de faux avis ?", img:"/vitrine/col-3.webp",
+    r:"Jamais. Pas de faux avis, pas de faux abonnés. On vous aide à obtenir les vrais avis de vos clients satisfaits et à y répondre." },
+  { q:"Comment on commence ?", img:"/vitrine/secteur-1.webp",
+    r:"Contactez-nous ou prenez rendez-vous. On fait le point sur votre métier, puis on lance votre audit." },
+];
+
+// FAQ : une seule question ouverte à la fois ; la photo de droite suit la dernière ouverte.
+function monterFaq(){
+  const liste = $("#faqListe"), imgs = $("#faqImages");
+  if (!liste || liste.dataset.ok) return;
+  liste.dataset.ok = "1";
+  liste.innerHTML = FAQ.map((f, i) => `<div class="faq-item${i ? "" : " open"}">
+      <button class="faq-row" type="button" aria-expanded="${!i}"><span class="faq-q">${esc(f.q)}</span><span class="faq-icon" aria-hidden="true"><i class="faq-v"></i><i class="faq-h"></i></span></button>
+      <div class="faq-wrap"><div class="faq-content"><p>${esc(f.r)}</p></div></div>
+    </div>`).join("");
+  imgs.innerHTML = FAQ.map((f, i) => `<img src="${f.img}" alt="" loading="lazy" decoding="async" draggable="false"${i ? "" : ' class="active"'}>`).join("");
+  const items = [...liste.children], photos = [...imgs.children];
+  items.forEach((it, i) => it.querySelector(".faq-row").onclick = () => {
+    const ouvrir = !it.classList.contains("open");
+    items.forEach(x => { x.classList.remove("open"); x.querySelector(".faq-row").setAttribute("aria-expanded", "false"); });
+    if (!ouvrir) return;
+    it.classList.add("open"); it.querySelector(".faq-row").setAttribute("aria-expanded", "true");
+    photos.forEach((p, k) => p.classList.toggle("active", k === i));
+  });
+}
+
 function wireLanding(lp){
+  monterFaq();
   /* Le pied de page est celui de l'application, avec la phrase
      tournée vers le visiteur plutôt que vers l'équipe. */
   $("#landingFooter").innerHTML = siteFooter(true);
