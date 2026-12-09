@@ -1149,6 +1149,100 @@ th.act-col,td.act-col{width:1%;white-space:nowrap;padding-right:14px}
 .select:disabled{cursor:not-allowed}
 .select option{background:var(--surface-2);color:var(--text)}
 
+
+/* =========================================================
+   Liquid Glass (CRM)
+   Surfaces en verre : flou et saturation de ce qui passe derrière,
+   reflets intérieurs sur les bords. Des halos colorés bougent lentement derrière le verre
+   pour qu'il ait quelque chose à réfracter. Activé par html.lg.
+   ========================================================= */
+.lg-fond{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+html.lg .lg-fond{display:block}
+.lg-fond i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.38;will-change:transform;
+  animation:lgFlotte 32s ease-in-out infinite alternate}
+.lg-fond i:nth-child(1){width:560px;height:560px;left:-160px;top:-180px;background:var(--accent)}
+.lg-fond i:nth-child(2){width:480px;height:480px;right:-140px;top:18%;background:#8b5cf6;animation-duration:38s;animation-delay:-9s}
+.lg-fond i:nth-child(3){width:620px;height:620px;left:28%;bottom:-300px;background:#14b8a6;opacity:.26;animation-duration:44s;animation-delay:-18s}
+.lg-fond i:nth-child(4){width:300px;height:300px;left:58%;top:6%;background:#ec4899;opacity:.18;animation-duration:27s;animation-delay:-4s}
+@keyframes lgFlotte{50%{transform:translate(90px,50px) scale(1.12)}100%{transform:translate(-40px,90px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.lg-fond i{animation:none}}
+
+html.lg{
+  --lg-verre:rgba(255,255,255,.045);
+  --lg-verre-2:rgba(255,255,255,.075);
+  --lg-verre-3:rgba(255,255,255,.11);
+  --lg-bord:rgba(255,255,255,.13);
+  --lg-flou:blur(22px) saturate(170%);
+  --lg-reflet:inset 1px 1px 0 rgba(255,255,255,.2),inset -1px -1px 0 rgba(255,255,255,.05),inset 0 0 22px rgba(255,255,255,.035),0 22px 50px -24px rgba(0,0,0,.75);
+  /* Reflets du bouton « liquid glass » d'origine (version sombre). */
+  --lg-bouton:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15);
+}
+html.lg[data-theme="blanc"]{
+  --lg-verre:rgba(255,255,255,.5);
+  --lg-verre-2:rgba(255,255,255,.62);
+  --lg-verre-3:rgba(255,255,255,.75);
+  --lg-bord:rgba(255,255,255,.75);
+  --lg-reflet:inset 1px 1px 0 rgba(255,255,255,.9),inset -1px -1px 0 rgba(0,0,0,.04),0 22px 50px -24px rgba(15,23,42,.25);
+  --lg-bouton:0 0 6px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3px rgba(0,0,0,.9),inset -3px -3px .5px -3px rgba(0,0,0,.85),inset 1px 1px 1px -.5px rgba(0,0,0,.6),inset -1px -1px 1px -.5px rgba(0,0,0,.6),inset 0 0 6px 6px rgba(0,0,0,.12),inset 0 0 2px 2px rgba(0,0,0,.06),0 0 12px rgba(255,255,255,.15);
+}
+html.lg[data-theme="blanc"] .lg-fond i{opacity:.22}
+
+/* Panneaux en verre */
+html.lg #app .card,html.lg #app .pl-etape,html.lg .modal,html.lg #app .sidebar,html.lg .toast{
+  background:var(--lg-verre);border-color:var(--lg-bord);box-shadow:var(--lg-reflet);
+  -webkit-backdrop-filter:var(--lg-flou);backdrop-filter:var(--lg-flou);
+}
+html.lg #app .sidebar{border-right:1px solid var(--lg-bord);border-radius:0 22px 22px 0}
+html.lg .modal{background:color-mix(in srgb,var(--surface) 55%,transparent)}
+html.lg .modal-head{background:color-mix(in srgb,var(--surface) 40%,transparent);-webkit-backdrop-filter:var(--lg-flou);backdrop-filter:var(--lg-flou)}
+html.lg .overlay{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+html.lg #app .stats{background:var(--lg-bord)}
+html.lg #app .stat,html.lg #app .pl-head{background:transparent}
+html.lg #app .card-head,html.lg #app .pl-head{border-color:var(--lg-bord)}
+
+/* Cartes de prospect : verre plus dense, posé sur le verre de l'étape */
+html.lg #app .pl-row,html.lg #app .urg-row,html.lg #app .rdv-row{background:var(--lg-verre-2);border-color:var(--lg-bord);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.16),inset -1px -1px 0 rgba(255,255,255,.04)}
+html.lg #app .pl-row:hover{background:var(--lg-verre-3);transform:translateY(-1px)}
+html.lg #app .pl-row{transition:background .2s,transform .2s,border-color .2s}
+
+/* Champs */
+html.lg #app .input,html.lg #app .select,html.lg #app .textarea,html.lg .modal .input,html.lg .modal .select,html.lg .modal .textarea,
+html.lg #app .search{background:var(--lg-verre);border-color:var(--lg-bord);box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+
+/* Menu : la page active devient une pastille de verre */
+html.lg #app .nav button:hover{background:var(--lg-verre)}
+html.lg #app .nav button.on{background:var(--lg-verre-2);box-shadow:var(--lg-bouton)}
+
+/* Boutons « liquid glass » : reflets du composant d'origine et léger
+   grossissement au survol. */
+html.lg .ihb,html.lg .rdv-btn,html.lg .fm-act,html.lg .fm-edit,html.lg .pl-roles button,html.lg .fm-onglets button,
+html.lg .sim-roles button,html.lg .fm-choix-prix button,html.lg .rdvp-jours button,html.lg .rdvp-heures button{
+  position:relative;isolation:isolate;background:transparent;border-color:transparent;box-shadow:var(--lg-bouton);
+  transition:transform .3s ease,box-shadow .3s ease,background .3s ease;
+}
+html.lg .ihb::before,html.lg .rdv-btn::before,html.lg .pl-roles button::before,html.lg .fm-act::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;
+  -webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%);
+}
+@media (hover:hover){
+  html.lg .ihb:hover,html.lg .rdv-btn:hover,html.lg .fm-act:hover,html.lg .pl-roles button:hover,html.lg .fm-onglets button:hover{transform:scale(1.04)}
+}
+/* Le point passe à gauche du texte au lieu de le chevaucher. */
+html.lg .ihb{padding-left:34px}
+html.lg .ihb-mini{padding-left:26px}
+html.lg .ihb .ihb-dot{left:16px;top:calc(50% - 4px);opacity:.9}
+html.lg .ihb-mini .ihb-dot{left:11px}
+html.lg .ihb.ihb-ghost .ihb-dot{background:rgba(255,255,255,.55)}
+html.lg[data-theme="blanc"] .ihb.ihb-ghost .ihb-dot{background:rgba(0,0,0,.35)}
+html.lg .ihb:focus-visible .ihb-dot{left:0;top:0}
+html.lg .rdv-btn.on,html.lg .pl-roles button.on,html.lg .fm-choix-prix button.on,html.lg .sim-roles button.on,
+html.lg .rdvp-jours button.on,html.lg .rdvp-heures button.on,html.lg .fm-act.suite{
+  background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text);
+}
+html.lg .pl-roles button.on{color:var(--text)}
+html.lg #app .kb-chip,html.lg #app .tag{backdrop-filter:blur(6px)}
+
 /* Cartes */
 .card{
   background:var(--surface);border:1px solid var(--line);
@@ -3622,6 +3716,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 
 <!-- ============================ APPLICATION ============================ -->
 <div id="app" class="hidden">
+  <div class="lg-fond" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <aside class="sidebar" id="sidebar">
     <div class="sb-brand"><div class="mark">N</div><span>Norya</span></div>
     <nav class="nav" id="nav">
@@ -3922,6 +4017,10 @@ const IMAGE_MIN = 1000 / 30 - 1;
 
 /* Le fond animé est coupé par défaut : il charge l'écran pour qui n'a pas
    l'habitude. Chacun peut le rallumer dans Réglages (choix gardé sur l'appareil). */
+/* Liquid Glass : activé par défaut, désactivable dans Réglages. */
+const liquidGlassActif = () => { try { return localStorage.getItem("noryaGlass") !== "0"; } catch { return true; } };
+const poserLiquidGlass = on => { document.documentElement.classList.toggle("lg", on); try { localStorage.setItem("noryaGlass", on ? "1" : "0"); } catch {} };
+document.documentElement.classList.toggle("lg", liquidGlassActif());
 const fondAnimeActif = () => { try { return localStorage.getItem("noryaFondAnime") === "1"; } catch { return false; } };
 const Sparkles = (() => {
   const canvas = document.getElementById("sparklesBg");
@@ -9487,7 +9586,12 @@ const estJourAppel = iso => {
   const j = new Date(iso + "T12:00:00").getDay();
   return j !== 0 && j !== 6 && !joursFeries(+iso.slice(0, 4)).has(iso);
 };
-const jourAppel = iso => { let d = iso; while (d && !estJourAppel(d)) d = ajouteJours(d, 1); return d; };
+/* 15 jours au plus : une date illisible ne doit jamais bloquer la page. */
+const jourAppel = iso => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return iso;
+  let d = iso; for (let i = 0; i < 15 && !estJourAppel(d); i++) d = ajouteJours(d, 1);
+  return d;
+};
 function dateAppel(iso, F = state.fiches, qui = viewer()?.id){
   if (!iso || estJourAppel(iso)) return iso;
   const a = jourAppel(iso), b = jourAppel(ajouteJours(a, 1));
@@ -15879,6 +15983,11 @@ function viewReglages(){
             <small>${t.label}</small>
           </button>`).join("")}
       </div>
+      <div class="toggle" id="liquidGlass" role="checkbox" tabindex="0" aria-checked="${liquidGlassActif()}" style="margin-top:18px">
+        <div class="txt"><b>Liquid Glass</b>
+          <small>${liquidGlassActif() ? "Interface en verre, avec reflets et transparence." : "Désactivé : interface classique, opaque."}</small></div>
+        <div class="switch" aria-checked="${liquidGlassActif()}"></div>
+      </div>
       <div class="toggle" id="fondAnime" role="checkbox" tabindex="0" aria-checked="${fondAnimeActif()}" style="margin-top:18px">
         <div class="txt"><b>Fond animé</b>
           <small>${fondAnimeActif() ? "Des particules bougent derrière l'écran." : "Désactivé : fond fixe, plus lisible."}</small></div>
@@ -16455,6 +16564,9 @@ function wire(){
   const fa = $("#fondAnime");
   if (fa){
     const flipFa = () => { Sparkles.activer(!fondAnimeActif()); render(); };
+    const lgT = $("#liquidGlass");
+    if (lgT){ const flipLg = () => { poserLiquidGlass(!liquidGlassActif()); render(); };
+      lgT.onclick = flipLg; lgT.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flipLg(); } }; }
     fa.onclick = flipFa;
     fa.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flipFa(); } };
   }
