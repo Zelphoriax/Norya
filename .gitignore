@@ -54,3 +54,4 @@ dist/
 
 # Dossier de déploiement manuel (copie de dist/ + archives), reconstruit à la demande
 /deploy/
+apercu/
