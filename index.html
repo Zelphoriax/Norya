@@ -3825,13 +3825,13 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       <h2 class="aq-nom" id="aqNom"><span class="sr-only">Aksel Dudoret</span></h2>
       <div class="aq-grille">
         <div class="aq-intro">
-          <p class="aq-roles aq-ecrit" style="--aq-d:800ms"><span>Fondateur de Norya</span><i>/</i><span>Conseil</span><i>/</i><span>Réalisation</span></p>
+          <p class="aq-roles aq-ecrit" style="--aq-d:800ms"><span>Chef de projet</span><i>/</i><span>Norya</span></p>
           <p class="aq-titre"><span class="aq-ecrit" style="--aq-d:900ms">Votre image en ligne,</span><span class="aq-ecrit" style="--aq-d:990ms">construite comme</span><span class="aq-ecrit" style="--aq-d:1080ms">un chantier.</span></p>
           <hr class="aq-trait">
-          <p class="aq-desc aq-ecrit" style="--aq-d:1350ms">J'accompagne les entreprises du bâtiment et artisans. Je regarde ce que vos clients voient avant de vous appeler, je vous le montre franchement, puis je m'en occupe. Du diagnostic à la mise en ligne, vous parlez à la même personne.</p>
-          <ul class="aq-liens aq-ecrit" style="--aq-d:1500ms"><li><button type="button" data-lp-goto="lpRealisations">Réalisations</button></li><li class="sep" aria-hidden="true">/</li><li><button type="button" data-lp-goto="lpFaq">FAQ</button></li><li class="sep" aria-hidden="true">/</li><li><button type="button" data-lp-mail>Me contacter</button></li></ul>
+          <p class="aq-desc aq-ecrit" style="--aq-d:1350ms">Norya aide les entreprises du bâtiment et artisans à avoir une image en ligne aussi sérieuse que leur travail. On regarde ce que vos clients voient avant de vous appeler, on vous le montre franchement, puis on s'en occupe. Chaque projet est suivi par un chef de projet, du diagnostic à la mise en ligne.</p>
+          <ul class="aq-liens aq-ecrit" style="--aq-d:1500ms"><li><button type="button" data-lp-goto="lpRealisations">Réalisations</button></li><li class="sep" aria-hidden="true">/</li><li><button type="button" data-lp-goto="lpFaq">FAQ</button></li><li class="sep" aria-hidden="true">/</li><li><button type="button" data-lp-mail>Nous contacter</button></li></ul>
         </div>
-        <section class="aq-pad" id="aqPad" aria-label="Mes engagements"></section>
+        <section class="aq-pad" id="aqPad" aria-label="Nos engagements"></section>
         <figure class="aq-livre" id="aqLivre"></figure>
       </div>
     </div>
@@ -9376,15 +9376,19 @@ function monterRealisations(){
 /* Une seule fois : la page publique ne se reconstruit jamais. */
 const FAQ = [
   { q:"Que fait Norya ?", img:"",
-    r:"On s'occupe de l'image en ligne des entreprises du bâtiment et artisans : site, fiche Google, avis et réseaux sociaux. Le but est simple : que vos clients vous fassent confiance avant même de vous appeler." },
+    r:"Norya rend l'image en ligne des entreprises du bâtiment et artisans aussi sérieuse que leur travail. Quand un client vous cherche avant d'appeler, il doit avoir envie de vous choisir, pas d'hésiter." },
+  { q:"Quelle est votre offre ?", img:"",
+    r:"Le Programme Autorité Pro : 2 semaines de réalisation, puis 3 semaines d'accompagnement. On fait l'audit de ce que vos clients voient, on corrige votre image partout, on met en avant vos preuves de sérieux, on travaille votre visibilité et vos avis, puis on ajuste avec vous après la livraison." },
+  { q:"Combien coûte le Programme Autorité Pro ?", img:"",
+    r:"2 500 €. Le prix et le délai vous sont confirmés avant de commencer : pas de surprise en cours de route." },
+  { q:"Pourquoi ce prix ?", img:"",
+    r:"Parce qu'il couvre tout le travail, de l'audit jusqu'aux 3 semaines de suivi, sans que vous ayez rien à gérer. Et parce qu'un seul chantier signé en plus suffit en général à le rembourser : le programme est pensé pour vous rapporter plus qu'il ne coûte." },
+  { q:"Combien de temps avant que ce soit en ligne ?", img:"",
+    r:"La réalisation prend 2 semaines. Votre nouvelle image est en ligne à la fin de cette phase, puis on la suit et on l'ajuste pendant 3 semaines." },
   { q:"L'audit est vraiment gratuit ?", img:"",
     r:"Oui. On regarde ce que vos clients voient quand ils vous cherchent, et on vous le montre. Vous décidez ensuite, sans engagement." },
-  { q:"Combien ça coûte ?", img:"",
-    r:"Le prix et le délai vous sont annoncés avant de commencer, selon ce qu'il y a à faire chez vous. Pas de surprise en cours de route." },
   { q:"Je dois m'en occuper moi-même ?", img:"",
     r:"Non. Vous continuez vos chantiers, on s'occupe du reste. On vous demande seulement quelques informations sur votre entreprise, et votre accord avant chaque mise en ligne." },
-  { q:"Vous faites de faux avis ?", img:"",
-    r:"Jamais. Pas de faux avis, pas de faux abonnés. On vous aide à obtenir les vrais avis de vos clients satisfaits et à y répondre." },
   { q:"Comment on commence ?", img:"",
     r:"Contactez-nous ou prenez rendez-vous. On fait le point sur votre métier, puis on lance votre audit." },
 ];
@@ -9410,14 +9414,14 @@ function monterFaq(){
   });
 }
 
-/* Qui sommes-nous. La photo d'Aksel arrive plus tard : renseigner AKSEL_PHOTO suffira. */
+/* Qui sommes-nous : Aksel Dudoret, chef de projet. La photo arrive plus tard : renseigner AKSEL_PHOTO suffira. */
 const AKSEL_PHOTO = "";
 const AQ_ENGAGEMENTS = {
   salut: "Cher client,",
   messages: [
-    "Je vous montre ce que vos clients voient vraiment, sans détour.",
-    "Pas de faux avis, pas de faux abonnés. Jamais.",
-    "Un seul interlocuteur, du diagnostic à la mise en ligne.",
+    "Vous montrer ce que vos clients voient vraiment, sans détour.",
+    "Votre accord avant chaque mise en ligne.",
+    "Un chef de projet qui suit votre dossier jusqu'au bout.",
     "Un prix et un délai annoncés avant de commencer."
   ]
 };
@@ -9429,8 +9433,8 @@ const AQ_LIVRES = [
     c:"#ECE5D5", s:"#C9B48A", chap:"Vezin-le-Coquet", titre:"Chaque avis compte", href:"https://www.les12travaux.bzh",
     texte:"Les avis sont souvent la première chose qu'un client lit. Le travail a porté sur ce qu'il découvre en arrivant." },
   { lab:"STAC", lieu:"Saint-Grégoire", lignes:["STAC"], sujets:["Image en ligne"], art:"blocs",
-    c:"#D6E4E6", s:"#5E8FA8", chap:"Saint-Grégoire", titre:"Un seul interlocuteur", href:"https://www.stac35.com",
-    texte:"Toute l'image en ligne suivie par la même personne, du premier regard jusqu'à la mise en ligne." }
+    c:"#D6E4E6", s:"#5E8FA8", chap:"Saint-Grégoire", titre:"La même image partout", href:"https://www.stac35.com",
+    texte:"Toute l'image en ligne reprise ensemble, pour qu'elle dise la même chose, qu'on la découvre sur Google ou sur le site." }
 ];
 const AQ_ART = {
   toit:`<svg viewBox="0 0 100 139" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="139" fill="#DCE7F5"/><circle cx="68" cy="88" r="30" fill="#EAF1FA"/><path d="M22 112 50 84 78 112Z" fill="#7FA7D9"/><rect x="30" y="110" width="40" height="29" fill="#B9CFEA"/><rect x="45" y="120" width="10" height="19" rx="1.5" fill="#7FA7D9"/><rect y="132" width="100" height="7" fill="#C7D8EE"/></svg>`,
@@ -9485,8 +9489,8 @@ function monterQui(lp){
   const pad = $("#aqPad"), msgs = AQ_ENGAGEMENTS.messages;
   const demain = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString("fr-FR", { day:"numeric", month:"short" }); };
   let idx = 0, tape = 0, etape = "frappe", minuteur = 0;
-  const feuille = () => `<div class="aq-feuille vient"><p class="aq-sur">Mes engagements</p><span class="aq-tampon">Signé</span><p class="aq-salut">${esc(AQ_ENGAGEMENTS.salut)}</p><p class="aq-texte"></p></div>`;
-  const pli = () => `<div class="aq-pli"><p class="aq-sur">Engagement scellé · ${esc(demain())}</p><span class="aq-env" aria-hidden="true"><span class="aq-env-lettre"></span><span class="aq-env-g"></span><span class="aq-env-d"></span><span class="aq-env-b"></span><span class="aq-env-rabat"></span><span class="aq-cachet">A</span><span class="aq-oblit"><span>Norya</span><em>${esc(demain())}</em></span></span></div>`;
+  const feuille = () => `<div class="aq-feuille vient"><p class="aq-sur">Nos engagements</p><span class="aq-tampon">Signé</span><p class="aq-salut">${esc(AQ_ENGAGEMENTS.salut)}</p><p class="aq-texte"></p></div>`;
+  const pli = () => `<div class="aq-pli"><p class="aq-sur">Engagement scellé · ${esc(demain())}</p><span class="aq-env" aria-hidden="true"><span class="aq-env-lettre"></span><span class="aq-env-g"></span><span class="aq-env-d"></span><span class="aq-env-b"></span><span class="aq-env-rabat"></span><span class="aq-cachet">N</span><span class="aq-oblit"><span>Norya</span><em>${esc(demain())}</em></span></span></div>`;
   pad.innerHTML = `<p class="sr-only">${esc(AQ_ENGAGEMENTS.salut)} ${msgs.map(esc).join(" ")}</p><div class="aq-vue" aria-hidden="true" style="display:flex;flex-direction:column;flex:1"></div>`;
   const vue = pad.querySelector(".aq-vue");
   const poserFeuille = () => {
