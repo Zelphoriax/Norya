@@ -2956,6 +2956,11 @@ tr.inactif{opacity:.65}
 
 /* ---------- Réalisations : carrousel avant / après et dossiers en verre ---------- */
 .lp-real{position:relative;z-index:1;padding:80px 0 30px;scroll-margin-top:60px}
+.lp-real-cta{display:flex;justify-content:center;margin:6px 0 0}
+.lp-real-lien{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(127,167,217,.45);color:#F4F1EA;text-decoration:none;font-size:14px;font-weight:600;background:rgba(127,167,217,.08);transition:background .2s,border-color .2s}
+.lp-real-lien:hover{background:rgba(127,167,217,.18);border-color:#7FA7D9}
+.lp-real-lien:focus-visible{outline:2px solid #7FA7D9;outline-offset:3px}
+.lp-real-lien svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lp-warp{position:relative;width:min(1100px,100%);margin:34px auto 0;height:clamp(300px,54vw,580px);outline:none;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .lp-warp:active{cursor:grabbing}
 .lp-warp:focus-visible{box-shadow:0 0 0 2px #7FA7D9;border-radius:14px}
@@ -3386,6 +3391,36 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   .gf-tilt { transform: none; }
 }
 
+
+.lp-dossier-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 18px;margin:4px 0 0;padding:0 20px;color:#c9d3e0;font-size:15px}
+.lp-dossier-cta p{margin:0}
+.lp-dossier-cta strong{color:#F4F1EA}
+.ffl-in:has(.ffl-doc){container-type:inline-size}
+.ffl-doc{position:relative;flex:1 1 0;min-height:0;color:#0D1726;font-family:"Manrope","Inter",system-ui,sans-serif;display:flex;flex-direction:column;gap:4cqw;overflow:hidden;text-align:left}
+.fa-tete{display:flex;justify-content:space-between;align-items:center;font-size:5.6cqw;border-bottom:1px solid rgba(13,23,38,.12);padding-bottom:3cqw}
+.fa-tete b{font-weight:800;letter-spacing:-.02em}
+.fa-tag{background:#0D1726;color:#F4F1EA;border-radius:99px;padding:1.2cqw 3.2cqw;font-size:4.4cqw;font-weight:700}
+.ffl-doc h4{margin:0;font-size:8.4cqw;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.fa-sous{margin:0;font-size:5cqw;line-height:1.35;color:#5d6b7e}
+.fa-score{display:flex;align-items:center;gap:4cqw}
+.fa-score svg{width:25cqw;height:25cqw;flex:none}
+.fa-score strong{display:block;font-size:12cqw;font-weight:800;line-height:1}
+.fa-score small{font-size:5cqw;color:#5d6b7e;font-weight:600}
+.fa-score span{display:block;font-size:4.6cqw;color:#5d6b7e}
+.fa-barres{list-style:none;margin:0;padding:0;display:grid;gap:2.6cqw;font-size:4.8cqw}
+.fa-barres li{display:grid;grid-template-columns:1fr 34cqw;align-items:center;gap:3cqw}
+.fa-barres i{display:block;height:2.2cqw;border-radius:2cqw;background:linear-gradient(90deg,#2c5a8c calc(var(--v) * 100%),rgba(13,23,38,.1) 0)}
+.fa-liste{list-style:none;margin:0;padding:0;display:grid;gap:2.8cqw;font-size:5cqw;line-height:1.3}
+.fa-liste li{display:grid;grid-template-columns:5.5cqw 1fr;gap:2.2cqw}
+.fa-liste li::before{content:"✕";color:#c2433f;font-weight:800}
+.fa-liste li.ok::before{content:"✓";color:#2f8a5b}
+.fa-note{margin:auto 0 0;font-size:4.6cqw;line-height:1.35;color:#5d6b7e;border-top:1px dashed rgba(13,23,38,.2);padding-top:2.6cqw}
+.fa-gratuit{margin:auto 0 0;font-size:5.4cqw;font-weight:700;color:#2c5a8c}
+.fa-big{margin:2cqw 0 0;font-size:11cqw;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.fa-rdv{display:block;margin-top:auto;text-align:center;background:#0D1726;color:#F4F1EA;text-decoration:none;border-radius:3cqw;padding:4.2cqw 3cqw;font-size:6cqw;font-weight:700;transition:background .2s}
+.fa-rdv:hover{background:#2c5a8c}
+.fa-rdv:focus-visible{outline:2px solid #2c5a8c;outline-offset:2px}
+.fa-exemple{position:absolute;right:0;bottom:0;font-size:3.8cqw;color:#8a94a3;text-transform:uppercase;letter-spacing:.12em}
 </style>
 </head>
 <body>
@@ -3441,9 +3476,10 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   <section class="lp-dossier" id="lpPourQui">
     <div class="lp-section">
       <h2 class="lp-h2" data-reveal style="--d:80">Votre dossier, <span class="pale">ouvert devant vous.</span></h2>
-      <p class="lp-lead" data-reveal style="--d:160">Maçon, menuisier, couvreur ou peintre : on regarde ce que vos clients voient avant de vous appeler, et on vous le montre.</p>
+      <p class="lp-lead" data-reveal style="--d:160">Maçon, menuisier, couvreur ou peintre : on regarde ce que vos clients voient avant de vous appeler, et on vous le montre. Ouvrez le dossier : voici votre audit, offert.</p>
     </div>
     <div class="lp-dossier-stage" id="lpDossier"></div>
+    <div class="lp-dossier-cta"><p>L'audit est <strong>gratuit</strong> et sans engagement.</p><a class="lp-real-lien" href="#rdv"><span>Prendre rendez-vous</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
   </section>
 
   <!-- Réalisations : avant / après sur Google, Instagram et LinkedIn (monterRealisations). -->
@@ -3453,8 +3489,9 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       <p class="lp-lead" data-reveal style="--d:160">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd'hui.</p>
     </div>
     <div class="lp-warp" id="lpWarp"></div>
+    <div class="lp-real-cta"><a class="lp-real-lien" id="lpRealLien" href="https://breizhbatiment.fr" target="_blank" rel="noopener"><span>Visiter breizhbatiment.fr</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg></a></div>
     <div class="lp-dossiers" id="lpDossiers"></div>
-    <p class="lp-real-note">Glissez pour tourner, cliquez sur une carte ou un document pour voir la page.</p>
+    <p class="lp-real-note">Glissez pour tourner, ouvrez un dossier pour voir une réalisation, cliquez sur une carte ou un document pour ouvrir la page.</p>
   </section>
 
   <div class="lp-clair">
@@ -7173,15 +7210,31 @@ function wireShowcase(root){
    la pince saute, la couverture pivote sur le dos et les fiches
    glissent sur la table. Tout le mouvement est fait de ressorts.
    ========================================================= */
+/* Le dossier contient un exemple d'audit (gratuit) et, en dernière page, le bouton de prise de rendez-vous. */
+const LP_AUDIT_TETE = `<div class="fa-tete"><b>Norya</b><span class="fa-tag">Audit offert</span></div>`;
 const LP_DOSSIER = {
-  titre:"Votre dossier", sousTitre:"Votre image en ligne", ligne:"Sans engagement",
+  titre:"Votre dossier", sousTitre:"Audit de votre image en ligne", ligne:"Gratuit · sans engagement",
   pied:"Confidentiel", marque:"Norya", ouvrir:"Ouvrir le dossier", fermer:"Refermer le dossier",
   teinte:"#7FA7D9", papier:"#F7F5F0", fond:"#0D1726",
   fiches:[
-    { image:"/vitrine/secteur-1.webp", alt:"Ouvriers sur un chantier de gros œuvre" },
-    { image:"/vitrine/secteur-2.webp", alt:"Menuisier au travail sur une poutre" },
-    { image:"/vitrine/secteur-3.webp", alt:"Couvreur sur une toiture" },
-    { image:"/vitrine/secteur-4.webp", alt:"Peintre en façade sur une échelle" },
+    { alt:"Audit, page 1 : score global", html:`${LP_AUDIT_TETE}
+      <h4>Audit de présence en ligne</h4><p class="fa-sous">Votre entreprise · votre ville</p>
+      <div class="fa-score"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(13,23,38,.1)" stroke-width="3.2"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2c5a8c" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="58 100" transform="rotate(-90 18 18)"/></svg>
+        <div><strong>58<small>/100</small></strong><span>Score global</span></div></div>
+      <ul class="fa-barres"><li>Fiche Google<i style="--v:.55"></i></li><li>Site internet<i style="--v:.4"></i></li><li>Avis clients<i style="--v:.7"></i></li><li>Réseaux<i style="--v:.3"></i></li></ul>
+      <p class="fa-gratuit">Gratuit et sans engagement</p><span class="fa-exemple">Exemple</span>` },
+    { alt:"Audit, page 2 : fiche Google", html:`${LP_AUDIT_TETE}
+      <h4>Fiche Google</h4><p class="fa-sous">4,1 ★ · 12 avis</p>
+      <ul class="fa-liste"><li>Aucune photo de chantier</li><li>Métier mal classé sur Google</li><li>Avis sans réponse</li><li class="ok">Horaires et téléphone à jour</li></ul>
+      <p class="fa-note">Priorité : vos photos de chantiers et des réponses à chaque avis.</p><span class="fa-exemple">Exemple</span>` },
+    { alt:"Audit, page 3 : site et réseaux", html:`${LP_AUDIT_TETE}
+      <h4>Site & réseaux</h4><p class="fa-sous">Ce que voit un client sur son téléphone</p>
+      <ul class="fa-liste"><li>Site lent et mal affiché sur mobile</li><li>Pas de demande de devis en ligne</li><li>Deux numéros différents selon la page</li><li class="ok">Page Facebook active</li></ul>
+      <p class="fa-note">Priorité : un seul numéro partout et un devis en un clic.</p><span class="fa-exemple">Exemple</span>` },
+    { alt:"Audit, page 4 : prendre rendez-vous", html:`${LP_AUDIT_TETE}
+      <p class="fa-big">Votre audit est gratuit.</p>
+      <p class="fa-sous">On analyse votre fiche Google, votre site et vos avis, puis on vous présente le résultat en 30 minutes, par téléphone ou en visio. Sans engagement.</p>
+      <a class="fa-rdv" href="#rdv">Prendre rendez-vous</a>` },
   ],
 };
 
@@ -7309,8 +7362,9 @@ const Dossier = (() => {
           <div class="ffl-back" aria-hidden="true"></div>
           <div class="ffl-tab" aria-hidden="true"></div>
           ${PAPER.map((k, i) => `<div class="ffl-paper${i === PAPER.length - 1 ? " ffl-ruled" : ""}" aria-hidden="true" style="left:${((.5 + k.dx - k.w / 2) * 100).toFixed(2)}%;top:${((.5 + k.dy - k.h / 2) * 100).toFixed(2)}%;width:${(k.w * 100).toFixed(2)}%;height:${(k.h * 100).toFixed(2)}%;transform:rotate(${k.r}deg)"></div>`).join("")}
-          ${list.map(sh => `<div class="ffl-sheet" role="group" aria-label="${esc(sh.alt)}" aria-hidden="true"><div class="ffl-in">
-            <div class="ffl-photo"><img src="${esc(sh.image)}" alt="${esc(sh.alt)}" width="640" height="860" decoding="async" loading="lazy" draggable="false"></div>
+          ${list.map(sh => `<div class="ffl-sheet" role="group" aria-label="${esc(sh.alt)}" aria-hidden="true" inert><div class="ffl-in">
+            ${sh.html ? `<div class="ffl-doc">${sh.html}</div>`
+              : `<div class="ffl-photo"><img src="${esc(sh.image)}" alt="${esc(sh.alt)}" width="640" height="860" decoding="async" loading="lazy" draggable="false"></div>`}
           </div></div>`).join("")}
           <div class="ffl-cover" style="left:${SPINE * 100}%;transform-origin:0 50%">
             <div class="ffl-sheen" aria-hidden="true"></div>
@@ -7451,7 +7505,7 @@ const Dossier = (() => {
       root.classList.toggle("ffl-open", to);
       hint.setAttribute("aria-expanded", String(to));
       hint.querySelector("span").textContent = to ? o.fermer : o.ouvrir;
-      sheets.forEach(s => s.setAttribute("aria-hidden", String(!to)));
+      sheets.forEach(s => { s.setAttribute("aria-hidden", String(!to)); s.inert = !to; });
       kick();
     }
 
@@ -7498,8 +7552,10 @@ const Dossier = (() => {
 /* Chaque réalisation : son site, sa fiche Google et ses avis. On en ajoutera d'autres (avant/après, réseaux). */
 const LP_VOLETS = [["site", "Site internet"], ["fiche", "Fiche Google"], ["avis", "Avis Google"]];
 const LP_REALISATIONS = [
-  { nom:"Breizh Bâtiment", lieu:"Rennes", site:"https://breizhbatiment.fr", google:"https://www.google.com/maps/search/?api=1&query=Breizh+Batiment+2+Rue+Ambroisine+Garnier-Leray+35000+Rennes", note:"5,0", avis:36, art:"aurora", seed:3, img:"/vitrine/real/breizh-" },
-  { nom:"Les 12 Travaux", lieu:"Vezin-le-Coquet", site:"https://www.les12travaux.bzh", google:"https://www.google.com/maps/search/?api=1&query=Les+12+Travaux+9+Rue+du+Lieutenant+Colonel+Dubois+35132+Vezin-le-Coquet", note:"4,9", avis:23, art:"glacier", seed:7, img:"/vitrine/real/douze-" },
+  { nom:"Breizh Bâtiment", lieu:"Rennes", site:"https://breizhbatiment.fr", google:"https://www.google.com/maps/search/?api=1&query=Breizh+Batiment+2+Rue+Ambroisine+Garnier-Leray+35000+Rennes", note:"5,0", avis:36, art:"aurora", seed:3, img:"/vitrine/real/breizh-",
+    temoignages:[{ auteur:"Armin", image:"/vitrine/real/breizh-avis-armin.webp" }, { auteur:"David Kerboeuf", image:"/vitrine/real/breizh-avis-david.webp" }] },
+  { nom:"Les 12 Travaux", lieu:"Vezin-le-Coquet", site:"https://www.les12travaux.bzh", google:"https://www.google.com/maps/search/?api=1&query=Les+12+Travaux+9+Rue+du+Lieutenant+Colonel+Dubois+35132+Vezin-le-Coquet", note:"4,9", avis:23, art:"glacier", seed:7, img:"/vitrine/real/douze-",
+    temoignages:[{ auteur:"René Georgeault", image:"/vitrine/real/douze-avis-rene.webp" }, { auteur:"Mia Delicee", image:"/vitrine/real/douze-avis-mia.webp" }] },
   { nom:"STAC", lieu:"Saint-Grégoire", site:"https://www.stac35.com", google:"https://www.google.com/maps/search/?api=1&query=STAC+14+Rue+d%27Ouessant+35760+Saint-Gr%C3%A9goire", note:"4,7", avis:23, art:"ember", seed:11, img:"/vitrine/real/stac-",
     temoignages:[{ auteur:"Ophélie Verdier", image:"/vitrine/real/stac-avis-ophelie.webp" }, { auteur:"Camille Martin", image:"/vitrine/real/stac-avis-camille.webp" }] }
 ];
@@ -8085,9 +8141,13 @@ void main(){
       glowArr.set([gc[0] / 255, gc[1] / 255, gc[2] / 255], j * 3);
       shapeArr.set(s.layer >= 0 ? glowShape(s.pose) : [0, 1, 0], j * 3);
     });
+    let faceVue = -1, carteVue = null;
     const draw = now => {
       if (disposed) return;
       const { P, Pb, mix } = progressAt(now), setA = poseSet(P);
+      /* La carte réellement de face (position de l'anneau), pour le bouton et le clic. */
+      const iv = mod(Math.round(P), N);
+      if (iv !== faceVue || list[iv] !== carteVue){ faceVue = iv; carteVue = list[iv]; opts.onFace?.(carteVue); }
       if (gls){
         const { gl, prog, loc } = gls;
         gl.viewport(0, 0, W, H); gl.useProgram(prog);
@@ -8171,7 +8231,7 @@ void main(){
       kick();
     });
     /* La carte de face mène à sa page (site ou fiche Google), dans un nouvel onglet. */
-    const carteDeFace = () => list[mod(lastIndex, N)];
+    const carteDeFace = () => carteVue || list[mod(lastIndex, N)];
     const ouvrirCarte = () => { const h = carteDeFace()?.href; if (h) window.open(h, "_blank", "noopener"); };
     wrap.addEventListener("pointermove", e => {
       if (L.mode !== "drag"){
@@ -8193,7 +8253,6 @@ void main(){
         L.mode = "rest";
         const [r, u] = uCss(), x = (e.clientX - r.left - r.width / 2) / u;
         if (x > 168) versIndex(lastIndex + 1); else if (x < -168) versIndex(lastIndex - 1);
-        else if (Math.abs(x) <= 140) ouvrirCarte();
         return;
       }
       if (now - L.lastT > 0.08) L.v = 0;
@@ -8204,6 +8263,12 @@ void main(){
       kick();
     };
     wrap.addEventListener("pointerup", lacher);
+    /* Ouvrir la page au « click » (et pas au relâché) : c'est le geste que tous les navigateurs acceptent pour un nouvel onglet. */
+    wrap.addEventListener("click", e => {
+      if (L.moved) return;
+      const [r, u] = uCss(), x = (e.clientX - r.left - r.width / 2) / u;
+      if (Math.abs(x) <= 140) ouvrirCarte();
+    });
     wrap.addEventListener("pointercancel", lacher);
     wrap.addEventListener("keydown", e => {
       if (e.key === "Enter"){ e.preventDefault(); ouvrirCarte(); return; }
@@ -8412,7 +8477,7 @@ const Verre = (() => {
     const hit = root.querySelector(".gf-hit");
     const ouvrir = o => {
       root.toggleAttribute("data-open", o);
-      if (o) f.onOpen?.();
+      if (o) f.onOpen?.(); else f.onClose?.();
       hit.setAttribute("aria-expanded", o);
       hit.setAttribute("aria-label", (o ? "Fermer " : "Ouvrir ") + f.label);
       filesEl.inert = !o;
@@ -8420,7 +8485,7 @@ const Verre = (() => {
     hit.onclick = () => ouvrir(!root.hasAttribute("data-open"));
     filesEl.querySelectorAll("button.gf-sheet").forEach(b => b.onclick = () => f.onFile?.(visibles[+b.dataset.i], +b.dataset.i));
     document.addEventListener("keydown", e => { if (e.key === "Escape" && root.hasAttribute("data-open")){ ouvrir(false); hit.focus(); } });
-    document.addEventListener("pointerdown", e => { if (root.hasAttribute("data-open") && !root.contains(e.target)) ouvrir(false); });
+    document.addEventListener("pointerdown", e => { if (root.hasAttribute("data-open") && !root.contains(e.target) && !(f.ignorer || []).some(el => el?.contains(e.target))) ouvrir(false); });
 
     /* Lumière et parallaxe suivent le pointeur, sans rien reconstruire. */
     let raf = 0, px = 0, py = 0;
@@ -8457,18 +8522,23 @@ const Verre = (() => {
 /* Section Réalisations : le carrousel montre la réalisation choisie,
    chaque dossier en ouvre une, chaque fichier amène sa capture devant. */
 function monterRealisations(){
-  const scene = $("#lpWarp"), rangee = $("#lpDossiers");
+  const scene = $("#lpWarp"), rangee = $("#lpDossiers"), lien = $("#lpRealLien");
   if (!scene || !rangee) return;
-  /* Le carrousel enchaîne toutes les réalisations ; ouvrir un dossier l'amène sur la première carte de celle-ci. */
-  const paquets = LP_REALISATIONS.map(cartesRealisation);
-  const carrousel = Warp.monter(scene, { cards:paquets.flat(), background:"#0D1726", ariaLabel:"Nos réalisations" });
-  let debut = 0;
+  /* Tous dossiers fermés, le carrousel enchaîne les réalisations ; un dossier ouvert le limite à ses propres éléments. */
+  const paquets = LP_REALISATIONS.map(cartesRealisation), tout = paquets.flat();
+  const surFace = c => {
+    if (!lien || !c?.href) return;
+    lien.href = c.href;
+    lien.querySelector("span").textContent = c.plateforme === "site" ? "Visiter " + domaine(c.href) : "Voir la fiche Google";
+  };
+  const carrousel = Warp.monter(scene, { cards:tout, background:"#0D1726", ariaLabel:"Nos réalisations", onFace:surFace });
+  let ouvert = -1;
   LP_REALISATIONS.forEach((r, n) => {
-    const premiere = debut; debut += paquets[n].length;
     const fichiers = LP_VOLETS.map(([k, nom]) => ({ name:nom, meta:sousTitreVolet(r, k), image:r.img + k + ".webp", volet:k, href:k === "site" ? r.site : r.google }));
     if (r.temoignages?.length) fichiers.push({ name:"Avis clients", meta:r.temoignages.length + " témoignages", image:r.temoignages[0].image, volet:"temoignage", href:r.google });
-    Verre.monter(rangee, { label:r.nom, meta:"Réalisation · " + r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140,
-      onOpen:() => carrousel.aller(premiere) });
+    Verre.monter(rangee, { label:r.nom, meta:"Réalisation · " + r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140, ignorer:[scene, lien],
+      onOpen:() => { ouvert = n; carrousel.cartes(paquets[n]); carrousel.aller(0); },
+      onClose:() => { if (ouvert !== n) return; ouvert = -1; carrousel.cartes(tout); } });
   });
 }
 
