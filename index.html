@@ -2190,11 +2190,9 @@ img,svg,video{max-width:100%}
 .ecs-title{position:absolute;bottom:7%;width:21%;text-transform:uppercase;font-size:max(17px,2.15cqw);font-weight:500;line-height:1.12;letter-spacing:-.005em;
   opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .62s cubic-bezier(.22,1,.36,1),color .4s ease}
 .ecs-title span{display:block}
-/* Au repos, chaque colonne n'affiche que son numéro ; le titre monte
-   au survol, pour un bandeau plus aéré. */
-.ecs-num{display:block;font-weight:500;font-size:max(13px,.95cqw);letter-spacing:.18em;color:var(--muted);transition:color .35s ease}
-.ecs-title.hot .ecs-num{color:var(--lp-accent)}
-.ecs-mots{position:absolute;left:0;bottom:calc(100% + .5em);width:100%;opacity:0;transform:translateY(10px);
+/* Au repos, les colonnes restent vides ; le titre apparaît au survol,
+   pour un bandeau plus aéré. */
+.ecs-mots{opacity:0;transform:translateY(10px);
   transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1)}
 .ecs-mots span + span{color:var(--muted)}
 .ecs-title.hot .ecs-mots{opacity:1;transform:none}
@@ -7270,9 +7268,9 @@ function wireShowcase(root){
   q(".ecs-hits").innerHTML = E.map(e =>
     `<button type="button" role="listitem" aria-label="${e.haut} ${e.bas}"></button>`).join("");
   q(".ecs-titles").innerHTML = E.map((e, i) =>
-    `<div class="ecs-title" style="left:${i * larg + 2.78}%;transition-delay:${180 + i * 70}ms"><b class="ecs-num">${String(i + 1).padStart(2, "0")}</b><div class="ecs-mots"><span>${e.haut}</span><span>${e.bas}</span></div></div>`).join("");
+    `<div class="ecs-title" style="left:${i * larg + 2.78}%;transition-delay:${180 + i * 70}ms"><div class="ecs-mots"><span>${e.haut}</span><span>${e.bas}</span></div></div>`).join("");
   q(".ecs-m").innerHTML = E.map(e =>
-    `<article class="ecs-card"><img src="${e.img}" style="object-position:${e.pos}" alt="" loading="lazy" decoding="async"><h3>${e.haut} ${e.bas}</h3><p>${e.texte}</p></article>`).join("");
+    `<article class="ecs-card"><img src="${e.img}" style="object-position:${e.pos}" alt="" loading="lazy" decoding="async"><h3>${e.haut} ${e.bas}</h3></article>`).join("");
 
   const couches = [...root.querySelectorAll(".ecs-layer")];
   const titres = [...root.querySelectorAll(".ecs-title")];
