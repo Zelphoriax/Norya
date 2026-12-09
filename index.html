@@ -2220,6 +2220,7 @@ img,svg,video{max-width:100%}
 .faq-droite{position:relative;min-height:560px;border-radius:24px;overflow:hidden;background:#0E1726}
 .faq-droite img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(28px) saturate(1.1);transform:scale(1.18);
   transition:opacity .8s cubic-bezier(.22,1,.36,1),transform 1.2s cubic-bezier(.22,1,.36,1),filter .8s cubic-bezier(.22,1,.36,1)}
+.faq-vide{position:absolute;inset:0}
 .faq-droite img.active{opacity:1;filter:blur(0) saturate(1);transform:scale(1.04)}
 .faq-droite::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(13,23,38,0) 55%,rgba(13,23,38,.45))}
 @media (max-width:860px){
@@ -9257,17 +9258,17 @@ function monterRealisations(){
 
 /* Une seule fois : la page publique ne se reconstruit jamais. */
 const FAQ = [
-  { q:"Que fait Norya ?", img:"/vitrine/col-1.webp",
+  { q:"Que fait Norya ?", img:"",
     r:"On s'occupe de l'image en ligne des entreprises du bâtiment et artisans : site, fiche Google, avis et réseaux sociaux. Le but est simple : que vos clients vous fassent confiance avant même de vous appeler." },
-  { q:"L'audit est vraiment gratuit ?", img:"/vitrine/col-2.webp",
+  { q:"L'audit est vraiment gratuit ?", img:"",
     r:"Oui. On regarde ce que vos clients voient quand ils vous cherchent, et on vous le montre. Vous décidez ensuite, sans engagement." },
-  { q:"Combien ça coûte ?", img:"/vitrine/col-4.webp",
+  { q:"Combien ça coûte ?", img:"",
     r:"Le prix et le délai vous sont annoncés avant de commencer, selon ce qu'il y a à faire chez vous. Pas de surprise en cours de route." },
-  { q:"Je dois m'en occuper moi-même ?", img:"/vitrine/secteur-2.webp",
+  { q:"Je dois m'en occuper moi-même ?", img:"",
     r:"Non. Vous continuez vos chantiers, on s'occupe du reste. On vous demande seulement quelques informations sur votre entreprise, et votre accord avant chaque mise en ligne." },
-  { q:"Vous faites de faux avis ?", img:"/vitrine/col-3.webp",
+  { q:"Vous faites de faux avis ?", img:"",
     r:"Jamais. Pas de faux avis, pas de faux abonnés. On vous aide à obtenir les vrais avis de vos clients satisfaits et à y répondre." },
-  { q:"Comment on commence ?", img:"/vitrine/secteur-1.webp",
+  { q:"Comment on commence ?", img:"",
     r:"Contactez-nous ou prenez rendez-vous. On fait le point sur votre métier, puis on lance votre audit." },
 ];
 
@@ -9280,7 +9281,8 @@ function monterFaq(){
       <button class="faq-row" type="button" aria-expanded="${!i}"><span class="faq-q">${esc(f.q)}</span><span class="faq-icon" aria-hidden="true"><i class="faq-v"></i><i class="faq-h"></i></span></button>
       <div class="faq-wrap"><div class="faq-content"><p>${esc(f.r)}</p></div></div>
     </div>`).join("");
-  imgs.innerHTML = FAQ.map((f, i) => `<img src="${f.img}" alt="" loading="lazy" decoding="async" draggable="false"${i ? "" : ' class="active"'}>`).join("");
+  // Photos fournies plus tard : sans photo, le cadre reste vide.
+  imgs.innerHTML = FAQ.map((f, i) => !f.img ? `<span class="faq-vide${i ? "" : " active"}"></span>` : `<img src="${f.img}" alt="" loading="lazy" decoding="async" draggable="false"${i ? "" : ' class="active"'}>`).join("");
   const items = [...liste.children], photos = [...imgs.children];
   items.forEach((it, i) => it.querySelector(".faq-row").onclick = () => {
     const ouvrir = !it.classList.contains("open");
