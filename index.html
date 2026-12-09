@@ -2290,6 +2290,43 @@ img,svg,video{max-width:100%}
   .ecs-layer,.ecs-layer img,.ecs-title,.ecs-active,.ecs-desc,.ecs-bubble,.ecs-hint,.ecs-pill,.ecs-head h1 > span > span,.ecs-tag{transition-duration:.01ms !important;transition-delay:0s !important}
 }
 
+
+/* ---------- Liquid Glass sur la vitrine ----------
+   Mêmes principes que le CRM : des halos lents derrière, des surfaces
+   en verre sans bordure. Les photos du bandeau et le dossier gardent
+   leur rendu ; seuls le fond, la barre, les boutons et les blocs passent
+   en verre. */
+html.lg .landing{background:var(--bg)}
+html.lg .landing .lg-fond{display:block}
+html.lg .landing .lg-fond i:nth-child(1){background:#3A6EA5;opacity:.45}
+html.lg .landing .lg-fond i:nth-child(2){background:var(--lp-accent);opacity:.28}
+html.lg .landing .lg-fond i:nth-child(3){background:#1E4E7A;opacity:.4}
+html.lg .landing .lg-fond i:nth-child(4){background:var(--lp-ivory);opacity:.07}
+html.lg .landing .ecs{background:transparent}
+html.lg .landing .ecs-div i{opacity:.45}
+/* Le dossier se pose sur le même fond, sans rectangle autour. */
+html.lg .landing .ffl-root{background:transparent}
+/* Un voile nuit sous le verre : la barre reste lisible même au-dessus
+   du bandeau ivoire. */
+html.lg .landing .lp-nav,html.lg .landing .lp-nav.stuck{
+  background:color-mix(in srgb,var(--lp-ink) 62%,transparent);border-bottom-color:transparent;
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+html.lg .landing .lp-links{padding:4px;border-radius:999px;background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+html.lg .landing .lp-links button:hover{background:rgba(255,255,255,.08)}
+html.lg .landing .lp-login{border-color:transparent;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html.lg .landing .lp-login:hover{background:rgba(255,255,255,.13)}
+html.lg .landing .ecs-pill:not(.solid){border-color:transparent;background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+html.lg .landing .ecs-pill:not(.solid):hover{background:rgba(255,255,255,.16);color:var(--text)}
+html.lg .landing .ecs-pill.solid{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 30px -12px rgba(127,167,217,.55)}
+/* Bandeau ivoire : verre clair qui laisse passer les halos */
+html.lg .landing .lp-clair{background:color-mix(in srgb,var(--bg) 93%,transparent);
+  -webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
+html.lg .landing .lp-points{border-top-color:transparent}
+html.lg .landing .lp-clair .lp-band-in{border-color:transparent;background:color-mix(in srgb,var(--lp-ink) 88%,transparent);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+
 /* ---------- Bandeau ivoire : la promesse, puis le contact ---------- */
 .lp-clair{
   --bg:#F4F1EA;--surface:#FBFAF6;--surface-2:#ECE7DC;--text:#0D1726;--text-2:#3A4659;--muted:#6B7586;--line:#DDD6C8;
@@ -3522,6 +3559,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 
 <!-- ============================ SITE PUBLIC ============================ -->
 <div id="landing" class="landing hidden">
+  <div class="lg-fond" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <header class="lp-nav" id="lpNav">
     <button class="lp-brand" data-lp-top aria-label="Norya, haut de page">
       <svg class="lp-logo" viewBox="0 0 40 40" aria-hidden="true">
