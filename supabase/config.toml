@@ -424,3 +424,6 @@ verify_jwt = false
 # jeton secret de l'adresse qui identifie le membre.
 [functions.agenda]
 verify_jwt = false
+
+[functions.creer-acces]
+verify_jwt = false

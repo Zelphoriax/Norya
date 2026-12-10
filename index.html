@@ -5033,6 +5033,26 @@ const store = {
     const { data, error } = await sb.rpc("suivi_agence", agence ? { p_agence:agence } : {});
     if (error) throw error; return data || [];
   },
+  async agenceEspace(agence){
+    const { data, error } = await sb.rpc("agence_espace", agence ? { p_agence:agence } : {});
+    if (error) throw error; return data || {};
+  },
+  async demanderAcces(){
+    const { error } = await sb.rpc("demander_acces_prospects");
+    if (error) throw error;
+  },
+  /* Compte créé côté serveur (fonction creer-acces) : la session de
+     l'administrateur reste ouverte, aucun mail n'est envoyé. */
+  async creerAcces(corps){
+    const { data, error } = await sb.functions.invoke("creer-acces", { body:corps });
+    if (error){
+      let msg = error.message;
+      try { msg = (await error.context.json()).error || msg; } catch {}
+      throw new Error(msg);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
   async updateEmail(email){
     const { error } = await sb.auth.updateUser({ email });
     if (error) throw error;
@@ -5827,6 +5847,28 @@ const demoStore = {
     return { ok:true };
   },
   async updateProfile(id, patch){ Object.assign(this._team.find(t=>t.id===id), patch); },
+  async agenceEspace(agence){
+    const id = agence || state.me.id, ag = this._team.find(t => t.id === id) || {};
+    const setters = this._team.filter(t => t.agence_id === id);
+    const il = h => new Date(Date.now() - h * 3600e3).toISOString();
+    const noms = setters.map(t => t.full_name);
+    const interagis = noms.length ? [
+      { entreprise:"Kerlann Couverture", metier:"Couvreur", ville:"Vannes", etape:"contact", statut:"actif", dernier:il(2), setter:noms[0] },
+      { entreprise:"Maçonnerie Le Goff", metier:"Maçon", ville:"Rennes", etape:"prospect", statut:"actif", dernier:il(5), setter:noms[1] || noms[0] },
+      { entreprise:"Élec Armor", metier:"Électricien", ville:"Brest", etape:"contact", statut:"perdu", dernier:il(30), setter:noms[0] }] : [];
+    return { a_verifier:103, presents:83, touches_24h:2, acces:!!ag.acces_prospects, demande_le:ag.acces_demande_le || null,
+      interagis, tous:ag.acces_prospects ? [{ entreprise:"Menuiserie Tanguy", metier:"Menuisier", ville:"Quimper", etape:"prospect" }] : null,
+      rdv:noms.length ? [{ debut:il(-26), statut:"attribue", entreprise:"Kerlann Couverture", setter:noms[0], cree:il(3) },
+                         { debut:il(48), statut:"fait", entreprise:"Plomberie Riou", setter:noms[1] || noms[0], cree:il(120) }] : [],
+      setters:setters.map(t => ({ id:t.id, nom:t.full_name, actif:t.is_active, vu:t.last_seen_at || null, depuis:t.created_at })) };
+  },
+  async demanderAcces(){ const ag = this._team.find(t => t.id === state.me.id); ag.acces_demande_le = new Date().toISOString(); },
+  async creerAcces(c){
+    if (this._team.some(t => t.email === c.email)) throw new Error("Un compte existe déjà avec cette adresse.");
+    this._team.push({ id:"x" + Date.now(), email:c.email, full_name:c.full_name, role:c.role, is_active:true,
+      agence_id:c.agence_id || null, mission:c.role === "commercial" ? "setter" : null, taux_setters:c.taux_setters ?? 20,
+      created_at:new Date().toISOString() });
+  },
   async suiviAgence(agence){
     const me = state.me;
     const id = agence || (me.role === "partenaire" ? me.id : me.agence_id);
@@ -6349,7 +6391,7 @@ const viewer = () => state.viewAs
 /* Vrai rôle du compte connecté, indépendamment de l'aperçu. */
 const realAdmin = () => state.me?.role === "admin";
 /* Droits appliqués à l'écran : l'aperçu retire les privilèges. */
-const isAdmin = () => !state.viewAs && realAdmin();
+const isAdmin = () => !state.viewAs && !state.apercuAgence && realAdmin();
 
 // Le film n'est pas encore prêt : on prévient au lieu de le lancer (NoryaIntro.jouer() le jouera plus tard).
 function filmBientot(btn){
@@ -6369,13 +6411,17 @@ function filmBientot(btn){
    Une agence (ex. Closer One Academy) a un compte « partenaire » en lecture
    seule : elle suit les chiffres de ses setters, rien d'autre. Ses setters
    sont des commerciaux rattachés (agence_id) avec un accès réduit. */
-const estPartenaire = () => !state.viewAs && state.me?.role === "partenaire";
+const estPartenaire = () => (!state.viewAs && state.me?.role === "partenaire") || !!state.apercuAgence;
+/* Agence affichée : la sienne, ou celle que l'administrateur prévisualise. */
+const agenceCourante = () => state.apercuAgence
+  ? ((state.agences || []).find(a => a.id === state.apercuAgence) || { id:state.apercuAgence })
+  : state.me;
 const agenceDe = t => !t?.agence_id ? null
   : ((state.agences || []).find(a => a.id === t.agence_id)
      || { id:t.agence_id, full_name:"Agence partenaire", taux_setters:20 });
 const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
-const VUES_PARTENAIRE = ["suivi", "guide"];
+const VUES_PARTENAIRE = ["pipeline", "rdv", "equipe", "suivi", "guide"];
 const VUES_SETTER_AGENCE = ["pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
@@ -10465,7 +10511,7 @@ function bootPartenaire(){
                    "reactions", "fiches", "ficheEvents", "realisations", "sessions", "applications", "contacts", "transferts"])
     state[k] = [];
   state.rdvs = [];
-  state.view = "suivi";
+  state.view = "pipeline";
   render();
 }
 
@@ -12724,15 +12770,18 @@ function appliquerNavRole(){
   if (permises) suivi.classList.remove("role-off");
   suivi.querySelector(".nav-label").textContent = estPartenaire() ? "Suivi des setters"
     : setterAgence() ? "Mes résultats" : "Agences partenaires";
-  if (estPartenaire()){
-    const g = $("#navGuide .nav-label");
-    if (g) g.textContent = "Guide";
-  }
+  const libelles = estPartenaire()
+    ? { navGuide:"Guide", equipe:"Vos setters", suivi:"Suivi mensuel" }
+    : { navGuide:"Guide commerciaux", equipe:"Équipe" };
+  const g = $("#navGuide .nav-label"); if (g) g.textContent = libelles.navGuide;
+  const eq = document.querySelector('#nav button[data-view="equipe"] .nav-label'); if (eq) eq.textContent = libelles.equipe;
+  if (libelles.suivi) suivi.querySelector(".nav-label").textContent = libelles.suivi;
   paintNav();
 }
 
 /* Chiffres agrégés, calculés par la base (suivi_agence) : jamais de fiche. */
 function cleSuivi(){
+  if (state.apercuAgence) return state.apercuAgence;
   if (isAdmin()) return state.suiviAgence || (state.agences || [])[0]?.id || null;
   if (state.viewAs) return viewer().agence_id || null;     // aperçu d'un setter par l'admin
   return "moi";
@@ -12761,7 +12810,7 @@ function viewSuivi(){
   }
   const admin = isAdmin(), partenaire = estPartenaire(), seul = !admin && !partenaire;
   const agence = admin ? (state.agences || []).find(a => a.id === cleSuivi())
-    : partenaire ? state.me : agenceDe(viewer());
+    : partenaire ? agenceCourante() : agenceDe(viewer());
   const taux = Number(agence?.taux_setters ?? 20);
   const titre = partenaire ? "Suivi de vos setters" : seul ? "Mes résultats" : "Agences partenaires";
 
@@ -12836,6 +12885,193 @@ function wireSuivi(){
   $("#suiviAgence")?.addEventListener("change", e => { state.suiviAgence = e.target.value; state.suiviRows = undefined; render(); });
 }
 
+/* ---------- Espace de l'agence partenaire ----------
+   Pipeline résumé, rendez-vous et équipe de ses setters. Les données
+   viennent d'une seule fonction de la base (agence_espace) qui ne rend
+   aucun téléphone ni e-mail de prospect. */
+function cleEspace(){ return state.apercuAgence || "moi"; }
+async function chargerEspace(){
+  const cle = cleEspace();
+  state.espaceCle = cle; state.espace = null; state.espaceErr = null;
+  try {
+    const e = await store.agenceEspace(cle === "moi" ? null : cle);
+    if (state.espaceCle !== cle) return;
+    state.espace = e || {};
+  } catch (e) {
+    if (state.espaceCle !== cle) return;
+    state.espace = {}; state.espaceErr = e.message || "Lecture impossible";
+  }
+  if (["pipeline", "rdv", "equipe"].includes(state.view)) render();
+}
+function espacePret(titre){
+  if (state.espaceCle !== cleEspace() || state.espace === undefined){ state.espace = null; setTimeout(chargerEspace, 0); }
+  if (!state.espace) return `<div class="page-head"><h2>${titre}</h2></div>
+    <div class="card"><p class="dim" style="margin:0">Chargement…</p></div>`;
+  return "";
+}
+const etapeLabel = k => (ETAPES.find(e => e.key === k) || {}).label || k || "—";
+const quandCourt = d => d ? new Date(d).toLocaleDateString("fr-FR", { day:"numeric", month:"short" })
+  + " à " + new Date(d).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) : "—";
+const statStat = (k, v, accent) => `<div class="stat"><div class="k">${k}</div><div class="v"${accent ? ` style="color:var(--accent)"` : ""}>${v}</div></div>`;
+const tableProspects = (rows, avecSetter) => `<div class="tbl-wrap"><table>
+  <thead><tr><th>Entreprise</th><th class="opt-md">Métier</th><th class="opt-md">Ville</th><th>Étape</th>${
+    avecSetter ? `<th>Setter</th><th class="opt-lg">Dernière action</th>` : ""}</tr></thead>
+  <tbody>${rows.map(f => `<tr>
+    <td><b>${esc(f.entreprise || "—")}</b>${f.statut === "perdu" ? ` <span class="pill refuse">Perdu</span>` : ""}</td>
+    <td class="opt-md"><span class="dim">${esc(f.metier || "—")}</span></td>
+    <td class="opt-md"><span class="dim">${esc(f.ville || "—")}</span></td>
+    <td>${esc(etapeLabel(f.etape))}</td>${avecSetter ? `
+    <td>${esc(f.setter || "—")}</td><td class="opt-lg"><span class="dim">${quandCourt(f.dernier)}</span></td>` : ""}
+  </tr>`).join("")}</tbody></table></div>`;
+
+function viewAgencePipeline(){
+  const attente = espacePret("Pipeline"); if (attente) return attente;
+  const e = state.espace, interagis = e.interagis || [];
+  const apercu = !!state.apercuAgence;
+  const liste = e.acces
+    ? `<div class="card-head"><h3>Liste des prospects · ${(e.tous || []).length}</h3></div>
+       ${(e.tous || []).length ? tableProspects((e.tous || []).slice(0, 300), false) : `<p class="dim" style="margin:0;padding:0 18px 18px">Aucun prospect disponible.</p>`}
+       ${(e.tous || []).length > 300 ? `<div class="tbl-foot">Les 300 plus récents sont affichés.</div>` : ""}`
+    : `<div class="card-head"><h3>Liste des prospects</h3></div>
+       <div style="padding:0 18px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+         <p style="margin:0;flex:1;min-width:240px;color:var(--text-2);font-size:13px;line-height:1.6">
+           La liste complète des prospects est réservée à Norya. Pour la consulter, demandez l'autorisation à Aksel.
+           ${e.demande_le ? `<br><b>Demande envoyée le ${quandCourt(e.demande_le)}</b>, en attente de réponse.` : ""}</p>
+         ${apercu ? "" : `<button class="ihb" id="demAcces" ${e.demande_le ? "disabled" : ""}><span class="ihb-label">${e.demande_le ? "Demande envoyée" : "Demander l'accès à Aksel"}</span><span class="ihb-fly"><span>Demander l'accès</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`}
+       </div>`;
+  return `
+  <div class="page-head"><h2>Pipeline</h2></div>
+  ${state.espaceErr ? `<div class="card"><p style="margin:0;color:var(--red)">${esc(state.espaceErr)}</p></div>` : ""}
+  <div class="card"><div class="stats">
+    ${statStat("En cours de vérification", e.a_verifier ?? 0)}
+    ${statStat("Prospects disponibles", e.presents ?? 0)}
+    ${statStat("Travaillés par vos setters · 24 h", e.touches_24h ?? 0, true)}
+  </div>
+  <p class="dim" style="margin:0;padding:12px 18px 16px;font-size:12.5px;line-height:1.6">
+    « En cours de vérification » : prospects ajoutés que Norya contrôle avant de les ouvrir aux setters.</p></div>
+  <div class="card">
+    <div class="card-head"><h3>Prospects travaillés par vos setters · ${interagis.length}</h3></div>
+    ${interagis.length ? tableProspects(interagis, true)
+      : `<p class="dim" style="margin:0;padding:0 18px 18px">Vos setters n'ont encore travaillé aucun prospect.</p>`}
+  </div>
+  <div class="card">${liste}</div>`;
+}
+
+const RDV_STATUT_AGENCE = { a_attribuer:["En attente", ""], attribue:["Confirmé", "conclu"], fait:["Honoré", "conclu"],
+                            absent:["Absent", "refuse"], annule:["Annulé", "refuse"] };
+function viewAgenceRdv(){
+  const attente = espacePret("Rendez-vous"); if (attente) return attente;
+  const rdv = state.espace.rdv || [], maintenant = Date.now();
+  const avenir = rdv.filter(r => new Date(r.debut) >= maintenant && !["annule"].includes(r.statut)).reverse();
+  const passes = rdv.filter(r => !avenir.includes(r));
+  const ligne = r => { const [l, c] = RDV_STATUT_AGENCE[r.statut] || [r.statut, ""];
+    return `<tr><td><b>${quandCourt(r.debut)}</b></td><td>${esc(r.entreprise || "—")}</td>
+      <td>${esc(r.setter || "—")}</td><td><span class="pill ${c}">${esc(l)}</span></td>
+      <td class="opt-lg"><span class="dim">${quandCourt(r.cree)}</span></td></tr>`; };
+  const table = rows => `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Entreprise</th><th>Setter</th><th>Statut</th><th class="opt-lg">Réservé le</th></tr></thead>
+    <tbody>${rows.map(ligne).join("")}</tbody></table></div>`;
+  return `
+  <div class="page-head"><h2>Rendez-vous</h2></div>
+  <div class="card"><div class="stats">
+    ${statStat("À venir", avenir.length, true)}
+    ${statStat("Honorés", rdv.filter(r => r.statut === "fait").length)}
+    ${statStat("Absents", rdv.filter(r => r.statut === "absent").length)}
+    ${statStat("Annulés", rdv.filter(r => r.statut === "annule").length)}
+  </div></div>
+  <div class="card"><div class="card-head"><h3>À venir</h3></div>
+    ${avenir.length ? table(avenir) : `<p class="dim" style="margin:0;padding:0 18px 18px">Aucun rendez-vous à venir.</p>`}</div>
+  <div class="card"><div class="card-head"><h3>Passés et annulés</h3></div>
+    ${passes.length ? table(passes) : `<p class="dim" style="margin:0;padding:0 18px 18px">Aucun rendez-vous passé.</p>`}</div>
+  <p class="dim" style="font-size:12px;margin:4px 2px">Les rendez-vous sont réservés par vos setters avec leur lien personnel et menés par Norya.</p>`;
+}
+
+function viewAgenceEquipe(){
+  const attente = espacePret("Vos setters"); if (attente) return attente;
+  const e = state.espace, setters = e.setters || [];
+  const nb = (liste, s) => liste.filter(x => x.setter === s.nom).length;
+  return `
+  <div class="page-head"><h2>Vos setters</h2></div>
+  <div class="card">
+    ${setters.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Setter</th><th>Présence</th><th class="num">Prospects travaillés</th><th class="num">Rendez-vous</th><th class="opt-md">Accès</th><th class="opt-lg">Depuis</th></tr></thead>
+      <tbody>${setters.map(s => `<tr>
+        <td><b>${esc(s.nom)}</b></td>
+        <td>${s.vu && isOnline({ last_seen_at:s.vu }) ? `<span class="pill conclu">En ligne</span>` : `<span class="pill hors-ligne">Hors ligne</span>`}</td>
+        <td class="num">${nb(e.interagis || [], s)}</td>
+        <td class="num">${nb(e.rdv || [], s)}</td>
+        <td class="opt-md">${s.actif ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
+        <td class="opt-lg"><span class="dim">${new Date(s.depuis).toLocaleDateString("fr-FR")}</span></td>
+      </tr>`).join("")}</tbody></table></div>`
+    : `<p class="dim" style="margin:0;padding:18px">Aucun setter rattaché pour l'instant. Norya ouvre leurs accès dès réception de leur nom et e-mail.</p>`}
+  </div>
+  <p class="dim" style="font-size:12px;margin:4px 2px">Pour ajouter, remplacer ou retirer un setter, écrivez à Aksel : contact.noryalead@gmail.com.</p>`;
+}
+
+function barreApercuAgence(){
+  return `<div class="alerte-exemple" role="note" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <span>Aperçu de l'espace de <b>${esc(nomAgence(agenceCourante()))}</b>, tel qu'elle le voit.</span>
+    <button class="ihb ihb-ghost" id="quitterApercuAgence"><span class="ihb-label">Quitter l'aperçu</span><span class="ihb-fly"><span>Quitter l'aperçu</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>`;
+}
+function wireAgence(){
+  $("#quitterApercuAgence")?.addEventListener("click", () => {
+    state.apercuAgence = null; state.espace = undefined; state.suiviRows = undefined; state.view = "equipe"; paintMe(); render();
+  });
+  $("#demAcces")?.addEventListener("click", async () => {
+    try { await store.demanderAcces(); state.espace = undefined; render(); toast("Demande envoyée à Aksel"); }
+    catch (e) { toast("Échec : " + e.message, "err"); }
+  });
+}
+
+/* Création d'un accès (agence ou setter d'agence) par l'administrateur. */
+function creerAccesForm(pre = {}){
+  const agences = state.agences || [];
+  const m = modal({
+    title: "Créer un accès partenaire",
+    body: `
+      <div class="grid2">
+        <div class="field"><label for="ca_type">Type d'accès</label>
+          <select class="select" id="ca_type">
+            <option value="partenaire" ${pre.type !== "setter" ? "selected" : ""}>Agence (compte de suivi)</option>
+            <option value="setter" ${pre.type === "setter" ? "selected" : ""} ${agences.length ? "" : "disabled"}>Setter d'une agence</option>
+          </select></div>
+        <div class="field" data-ca="setter"><label for="ca_agence">Agence</label>
+          <select class="select" id="ca_agence">${agences.map(a => `<option value="${esc(a.id)}" ${pre.agence === a.id ? "selected" : ""}>${esc(nomAgence(a))}</option>`).join("")}</select></div>
+        <div class="field"><label for="ca_nom">Nom affiché</label>
+          <input class="input" id="ca_nom" value="${esc(pre.nom || "")}" placeholder="Closer One Academy"></div>
+        <div class="field"><label for="ca_email">E-mail de connexion</label>
+          <input class="input" id="ca_email" type="email" value="${esc(pre.email || "")}"></div>
+        <div class="field"><label for="ca_pass">Mot de passe provisoire</label>
+          <input class="input" id="ca_pass" value="${esc(mdpProvisoire())}" spellcheck="false"></div>
+        <div class="field" data-ca="partenaire"><label for="ca_taux">Commission des setters (%)</label>
+          <input class="input" id="ca_taux" type="number" min="0" max="100" step="1" value="20"></div>
+      </div>
+      <p class="dim" style="font-size:12.5px;line-height:1.6;margin:8px 0 0">Transmettez l'e-mail et le mot de passe provisoire.
+        La personne pourra le changer par « Mot de passe oublié » sur l'écran de connexion.</p>`,
+    footer: `<button class="ihb ihb-ghost" id="caNo"><span class="ihb-label">Annuler</span><span class="ihb-fly"><span>Annuler</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+             <button class="ihb" id="caYes"><span class="ihb-label">Créer l'accès</span><span class="ihb-fly"><span>Créer l'accès</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
+  });
+  const selon = () => { const t = m.querySelector("#ca_type").value;
+    m.querySelectorAll("[data-ca]").forEach(el => el.classList.toggle("hidden", el.dataset.ca !== t)); };
+  m.querySelector("#ca_type").onchange = selon; selon();
+  m.querySelector("#caNo").onclick = closeModal;
+  m.querySelector("#caYes").onclick = async () => {
+    const type = m.querySelector("#ca_type").value;
+    const corps = { full_name:m.querySelector("#ca_nom").value.trim(), email:m.querySelector("#ca_email").value.trim(),
+      password:m.querySelector("#ca_pass").value.trim(), role:type === "setter" ? "commercial" : "partenaire",
+      agence_id:type === "setter" ? m.querySelector("#ca_agence").value : null,
+      taux_setters:Number(m.querySelector("#ca_taux").value) };
+    try {
+      await store.creerAcces(corps);
+      state.team = rangerEquipe(await store.team());
+      closeModal(); render();
+      modal({ title:"Accès créé", body:`<p style="margin:0 0 10px;line-height:1.6">Transmettez ces identifiants à <b>${esc(corps.full_name)}</b> :</p>
+        <p style="margin:0;font-family:ui-monospace,monospace;font-size:13px;line-height:1.8">Site : noryalead.com → Se connecter<br>E-mail : ${esc(corps.email)}<br>Mot de passe : ${esc(corps.password)}</p>`,
+        footer:`<button class="ihb" id="caOk"><span class="ihb-label">Fermer</span><span class="ihb-fly"><span>Fermer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` })
+        .querySelector("#caOk").onclick = closeModal;
+    } catch (e) { toast("Échec : " + e.message, "err"); }
+  };
+}
+
 function render(){
   /* Accès réduits : une vue hors de la liste ramène à la première permise. */
   const permises = vuesAutorisees();
@@ -12848,19 +13084,21 @@ function render(){
               equipe:viewEquipe, messages:viewMessages, admin:viewAdmin,
               inscriptions:viewInscriptions, demandes:viewDemandes,
               realisations:viewRealisations,
-              reglages:viewReglages, rdv:viewRdv, suivi:viewSuivi }[state.view];
+              reglages:viewReglages, rdv:viewRdv, suivi:viewSuivi,
+              ...(estPartenaire() ? { pipeline:viewAgencePipeline, rdv:viewAgenceRdv, equipe:viewAgenceEquipe } : {}) }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
   const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide", "canaux"];
-  $("#main").innerHTML = (state.viewAs ? impersonationBar() : "") + v()
+  $("#main").innerHTML = (state.viewAs ? impersonationBar() : state.apercuAgence ? barreApercuAgence() : "") + v()
     + (SANS_FOOTER.includes(state.view) ? "" : siteFooter());
   paintChatBadge();
   paintCandBadge();
   paintContactBadge();
   wire();
-  if (state.view === "pipeline") wirePipeline();
+  if (state.view === "pipeline" && !estPartenaire()) wirePipeline();
   if (state.view === "pilotage") wirePilotage();
   if (state.view === "clients") wireClients();
-  if (state.view === "rdv") wireRdv();
+  if (state.view === "rdv" && !estPartenaire()) wireRdv();
+  if (estPartenaire()) wireAgence();
   if (state.view === "vaq"){
     /* Le calculateur s'ouvre depuis le tableau de bord, pour l'administrateur seul. */
     if (!isAdmin()){ state.view = "pilotage"; return render(); }
@@ -12872,6 +13110,19 @@ function render(){
   Sparkles.forcer(state.view === "canaux");
   if (state.view === "guide") wireGuide();
   if (state.view === "suivi") wireSuivi();
+  document.querySelectorAll("[data-creer-acces]").forEach(b => b.onclick = () =>
+    creerAccesForm((state.agences || []).length ? {} : { nom:"Closer One Academy", email:"chris.closeroneacademy@gmail.com" }));
+  document.querySelectorAll("[data-ajout-setter]").forEach(b => b.onclick = () => creerAccesForm({ type:"setter", agence:b.dataset.ajoutSetter }));
+  document.querySelectorAll("[data-apercu-agence]").forEach(b => b.onclick = () => {
+    state.apercuAgence = b.dataset.apercuAgence; state.espace = undefined; state.suiviRows = undefined; state.view = "pipeline"; render();
+  });
+  document.querySelectorAll("[data-acces-agence]").forEach(b => b.onclick = async () => {
+    try {
+      await store.updateProfile(b.dataset.accesAgence, { acces_prospects:b.dataset.val === "1" });
+      state.team = rangerEquipe(await store.team()); render();
+      toast(b.dataset.val === "1" ? "Liste des prospects autorisée" : "Accès à la liste retiré");
+    } catch (e) { toast("Échec : " + e.message, "err"); }
+  });
   document.querySelectorAll("[data-voir-suivi]").forEach(b => b.onclick = () => {
     state.suiviAgence = b.dataset.voirSuivi; state.suiviRows = undefined; state.view = "suivi"; render();
   });
@@ -17409,6 +17660,7 @@ function viewEquipe(){
   return `
   <div class="alerte-exemple" role="note">Les données seront supprimées au démarrage des nouvelles ventes.</div>
   <div class="page-head"><h2>Équipe</h2>
+    ${isAdmin() ? `<button class="ihb ihb-ghost" data-creer-acces=""><span class="ihb-label">Créer un accès partenaire</span><span class="ihb-fly"><span>Créer un accès partenaire</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}
     ${isAdmin() ? `<button class="ihb ihb-ghost" id="exportCom"><span class="ihb-label">Exporter les commissions en CSV</span><span class="ihb-fly"><span>Exporter les commissions en CSV</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}</div>
 
   <div class="card">
@@ -17472,16 +17724,23 @@ function viewEquipe(){
   <div class="card">
     <div class="card-head"><h3>Agences partenaires</h3></div>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>Agence</th><th class="num">Setters</th><th class="num">Commission</th><th class="opt-lg">Compte</th><th></th></tr></thead>
+      <thead><tr><th>Agence</th><th class="num">Setters</th><th class="num">Commission</th><th>Liste des prospects</th><th class="opt-lg">Compte</th><th></th></tr></thead>
       <tbody>${state.agences.map(a => `<tr>
         <td><b>${esc(nomAgence(a))}</b><small class="row-note">${esc(a.email || "")}</small></td>
         <td class="num">${state.team.filter(t => t.agence_id === a.id).length}</td>
         <td class="num">${Number(a.taux_setters ?? 20)} %</td>
+        <td>${a.acces_prospects
+          ? `<span class="pill conclu">Autorisée</span> <button class="ihb ihb-ghost" data-acces-agence="${esc(a.id)}" data-val="0"><span class="ihb-label">Retirer</span><span class="ihb-fly"><span>Retirer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
+          : a.acces_demande_le
+            ? `<span class="pill">Demandée le ${new Date(a.acces_demande_le).toLocaleDateString("fr-FR")}</span> <button class="ihb" data-acces-agence="${esc(a.id)}" data-val="1"><span class="ihb-label">Autoriser</span><span class="ihb-fly"><span>Autoriser</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
+            : `<span class="dim">Non demandée</span>`}</td>
         <td class="opt-lg">${a.is_active ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
-        <td style="text-align:right;white-space:nowrap">
+        <td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:280px">
+          <button class="ihb ihb-ghost" data-apercu-agence="${esc(a.id)}"><span class="ihb-label">Voir son espace</span><span class="ihb-fly"><span>Voir son espace</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <button class="ihb ihb-ghost" data-ajout-setter="${esc(a.id)}"><span class="ihb-label">Ajouter un setter</span><span class="ihb-fly"><span>Ajouter un setter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
           <button class="ihb ihb-ghost" data-voir-suivi="${esc(a.id)}"><span class="ihb-label">Voir le suivi</span><span class="ihb-fly"><span>Voir le suivi</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
           <button class="ihb ihb-ghost" data-edituser="${esc(a.id)}"><span class="ihb-label">Modifier</span><span class="ihb-fly"><span>Modifier</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-        </td></tr>`).join("")}</tbody>
+        </div></td></tr>`).join("")}</tbody>
     </table></div>
   </div>` : ""}`;
 }
