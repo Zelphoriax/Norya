@@ -2176,8 +2176,6 @@ img,svg,video{max-width:100%}
 .ecs-head h1 > span > span{display:block;transform:translateY(100%);opacity:0;transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .7s ease}
 .ecs-head h1 > span + span > span{color:var(--lp-accent);transition-delay:.12s}
 .ecs.on .ecs-head h1 > span > span{transform:none;opacity:1}
-.film-bientot{flex-basis:100%;font-size:13px;color:rgba(244,241,234,.82);opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none}
-.film-bientot.on{opacity:1;transform:none}
 /* Qui sommes-nous + FAQ (vitrine) */
 .qsn,.faq{position:relative;z-index:1;scroll-margin-top:72px}
 /* ---------- Qui sommes-nous : Aksel Dudoret, en grand nom éditorial ---------- */
@@ -6108,19 +6106,6 @@ const realAdmin = () => state.me?.role === "admin";
 /* Droits appliqués à l'écran : l'aperçu retire les privilèges. */
 const isAdmin = () => !state.viewAs && realAdmin();
 
-// Le film n'est pas encore prêt : on prévient au lieu de le lancer (NoryaIntro.jouer() le jouera plus tard).
-function filmBientot(btn){
-  let bulle = btn.parentElement.querySelector(".film-bientot");
-  if (!bulle) {
-    bulle = document.createElement("span");
-    bulle.className = "film-bientot";
-    bulle.setAttribute("role", "status");
-    bulle.textContent = "Le film n'est pas encore disponible.";
-    btn.after(bulle);
-  }
-  bulle.classList.remove("on"); void bulle.offsetWidth; bulle.classList.add("on");
-  clearTimeout(bulle._t); bulle._t = setTimeout(() => bulle.classList.remove("on"), 3200);
-}
 function toast(text, kind="ok"){
   const t = document.createElement("div");
   const isError = kind === "err";
@@ -7910,7 +7895,7 @@ function voirVitrineDepuisCrm(){
 document.addEventListener("click", e => {
   if (e.target.closest?.("#voirVitrine")) voirVitrineDepuisCrm();
   const film = e.target.closest?.("[data-voir-film]");
-  if (film) filmBientot(film);
+  if (film) NoryaIntro.jouer();
 });
 
 function showLanding(){
