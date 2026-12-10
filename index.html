@@ -10425,11 +10425,11 @@ const PRIX_OFFRE = 2500;
    Le client doit récupérer 3 à 5 fois ce qu'il paie, d'où :
      prix visé     = valeur créée ÷ 3   (marge maximale)
      prix plancher = valeur créée ÷ 5   (jamais en dessous)
-   et dans tous les cas, jamais moins de 1 500 € (prix psychologique).
+   et dans tous les cas, jamais moins de 2 000 € (prix psychologique).
    Les valeurs par métier sont des estimations de départ (panier moyen
    d'un chantier type) : elles se corrigent sur chaque fiche, au call.
    ========================================================= */
-const PRIX_MIN = 1500, DIV_VISE = 3, DIV_PLANCHER = 5, SEMAINES_6_MOIS = 26, TAUX_HORAIRE = 45;
+const PRIX_MIN = 2000, DIV_VISE = 3, DIV_PLANCHER = 5, SEMAINES_6_MOIS = 26, TAUX_HORAIRE = 45;
 /* Entreprises du bâtiment (plusieurs corps de métier, chantiers plus gros).
    Reconnues dans le métier, ou dans le nom quand il ne laisse pas de doute
    (« … Constructions », « Entreprise générale du bâtiment », « BTP »…). */
@@ -10493,7 +10493,7 @@ function valeurParDefaut(metier, entreprise){
 /* Hypothèses d'une fiche (saisies ou par défaut) et résultat du calcul. */
 /* Libéraux et PME : offre de 2 500 € (entre 2 000 et 3 000), la valeur créée
    sert d'argument de retour sur investissement. Artisans et entreprises du
-   bâtiment : prix tiré de la valeur créée (÷ 3 visé, ÷ 5 plancher, 1 500 € minimum). */
+   bâtiment : prix tiré de la valeur créée (÷ 3 visé, ÷ 5 plancher, 2 000 € minimum). */
 const FOURCHETTE = { min:2000, defaut:PRIX_OFFRE, max:3000 };
 function valeurFiche(metier, d = {}, entreprise = ""){
   const auto = valeurParDefaut(metier, entreprise);
@@ -16552,7 +16552,7 @@ const GUIDE = [
       <ul class="guide-piliers">
         <li>Un seul chantier gagné en plus rembourse le programme.</li>
         <li>Le client doit récupérer 3 à 5 fois ce qu'il paie.</li>
-        <li><b>Bâtiment</b> : la valeur créée divisée par 3, jamais sous 1 500 €.</li>
+        <li><b>Bâtiment</b> : la valeur créée divisée par 3, jamais sous 2 000 €.</li>
         <li><b>Libéraux et PME</b> : 2 500 €, entre 2 000 € et 3 000 €.</li>
       </ul>
 
