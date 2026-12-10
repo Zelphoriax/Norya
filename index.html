@@ -4869,6 +4869,14 @@ const store = {
     return fiches;
   },
   async ficheEvents(){ return this.lireTout("fiche_events", "created_at"); },
+  async coutFiche(id){
+    const { data, error } = await sb.from("fiche_couts").select("cout_prestataires").eq("fiche_id", id).maybeSingle();
+    if (error) throw error; return data ? data.cout_prestataires : null;
+  },
+  async setCoutFiche(id, cout){
+    const { error } = await sb.from("fiche_couts").upsert({ fiche_id:id, cout_prestataires:cout, updated_at:new Date().toISOString() });
+    if (error) throw error;
+  },
   async createFiche(row){
     const { data, error } = await sb.from("fiches").insert(row).select().single();
     if (error) throw error; return data;
@@ -5496,7 +5504,10 @@ function DEMO_HISTORY(){
   }));
 }
 
+const demoCouts = {};
 const demoStore = {
+  async coutFiche(id){ return demoCouts[id] ?? null; },
+  async setCoutFiche(id, cout){ demoCouts[id] = cout; },
   _team: JSON.parse(JSON.stringify(DEMO_TEAM)),
   _prospects: JSON.parse(JSON.stringify(DEMO_PROSPECTS)),
   _activities: {},
@@ -11368,7 +11379,7 @@ function ouvrirFiche(id){
         ${isAdmin() ? `<div class="fm-valeur">
           <div class="fm-valeur-t">Marge (visible par vous seul)</div>
           <div class="fm-grid">
-            <div class="field"><label>Coût prestataires (€)</label><input class="input" data-d="cout_prestataires" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.cout_prestataires ?? "")}"></div>
+            <div class="field"><label>Coût prestataires (€)</label><input class="input" id="fmCout" type="number" min="0" step="50" inputmode="decimal" value="" placeholder="…"></div>
             <div class="field"><label>Prix de vente (€)</label><input class="input" data-d="offre_montant" type="number" min="0" step="50" inputmode="decimal" value="${esc(d.offre_montant ?? "")}" placeholder="${PRIX_OFFRE}"></div>
           </div>
           <div class="fm-marge" id="fmMarge"></div>
@@ -11469,6 +11480,19 @@ function ouvrirFiche(id){
     toast(`Pas d'appel le week-end ni les jours fériés : décalé au ${dateFR(champDate.value)}`);
   });
   const maj = () => majFicheModal(m, f, planifier);
+  /* Coût des prestataires : table réservée à l'administrateur, hors de la fiche. */
+  const champCout = m.querySelector("#fmCout");
+  if (champCout){
+    store.coutFiche(f.id).then(v => { if (v !== null && champCout.value === "") champCout.value = v; champCout.placeholder = ""; maj(); })
+      .catch(() => { champCout.placeholder = ""; });
+    let tCout = 0;
+    const sauverCout = () => {
+      clearTimeout(tCout);
+      tCout = setTimeout(() => store.setCoutFiche(f.id, champCout.value === "" ? null : Number(champCout.value))
+        .catch(err => toast("Coût prestataires non enregistré : " + err.message, "err")), 500);
+    };
+    champCout.addEventListener("input", sauverCout);
+  }
   m.addEventListener("input", () => { maj(); planifier(); });
   m.addEventListener("change", () => { maj(); planifier(150); });
   maj();
@@ -11571,7 +11595,8 @@ function majFicheModal(m, f, planifier = () => {}){
   if (zm){
     const prix = Number(draft.donnees.offre_montant) || PRIX_OFFRE;
     const com = partCommerciale({ ...f, donnees:{ ...dn(f), offre_montant:prix } }).total;
-    const g = margeFiche(prix, draft.donnees.cout_prestataires ?? null, com);
+    const ec = m.querySelector("#fmCout");
+    const g = margeFiche(prix, !ec || ec.value === "" ? null : Number(ec.value), com);
     const ligneCom = `<p>Commission commerciale : <b>${eur(g.commission)}</b> (${Math.round(g.commission / prix * 100)} % de la vente).</p>`;
     zm.innerHTML = ligneCom + (g.impossible
       ? `<p class="ko">À ${eur(prix)}, la commission seule fait passer la marge sous 70 %. Il faut vendre au moins ${eur(Math.ceil(g.commission / (1 - MARGE_MIN)))}.</p>`
@@ -16115,7 +16140,7 @@ async function voirRib(profileId, nom){
    saisies et la signature, et le document est reconstruit à l'identique.
    Pour changer le contrat : ajouter une version, ne jamais modifier une
    version déjà signée. Tout le monde resignera la nouvelle à sa connexion. */
-const CONTRAT_VERSION = "2026-12-08";
+const CONTRAT_VERSION = "2026-12-10";
 const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
@@ -16147,7 +16172,7 @@ const CONTRATS = {
       ["Statut du Partenaire", "Le Partenaire est un travailleur indépendant immatriculé. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination ni exclusivité, et gère seul ses cotisations, impôts et assurances. Il remet à Norya un justificatif d'immatriculation à la signature, puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année (article L8222-1 du Code du travail)."],
       ["Cadre de la mission", "Le Partenaire présente les offres aux prix de la grille de Norya, au moyen du devis officiel généré par le CRM. Il ne prend aucun engagement au nom de Norya, n'accorde aucune remise sans accord écrit et n'encaisse aucune somme : le client paie toujours Norya directement. Le closer intervient sur des rendez-vous préqualifiés par les setters. Un prospect est qualifié lorsqu'il s'agit d'une entreprise du bâtiment présentant un problème vérifié dans sa présence en ligne, dont le dirigeant a été joint, reconnaît le besoin et a accepté un rendez-vous par téléphone ou en visio."],
       ["Commission", "Les montants sont exprimés hors taxes ; la TVA s'y ajoute si le Partenaire y est assujetti. La commission forfaitaire est fixe, quel que soit le tarif de la grille retenu ou la remise validée par écrit par Norya, et elle est calculée sans déduction des frais de paiement supportés par Norya. Le bonus revient au commercial responsable de la vente dans le CRM. La commission n'est due que sur les sommes encaissées par Norya : en cas d'acompte ou de paiement en plusieurs fois, elle est versée au prorata de chaque paiement reçu. Les abonnements et options mensuels, dont le suivi mensuel, ne donnent pas lieu à commission. Lorsque plusieurs membres interviennent sur une même vente, la répartition suit le journal du CRM."],
-      ["Versement", "Les commissions sont versées par virement une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."],
+      ["Versement", "Les commissions sont versées par virement au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."],
       ["Annulation et remboursement", "Si le client est remboursé à son initiative (rétractation, annulation ou impayé), la commission correspondante est déduite des versements suivants. Si le remboursement résulte d'un manquement de Norya dans la réalisation ou la livraison de la prestation, la commission reste acquise au Partenaire."],
       ["Outils et frais", "Le CRM, les prospects vérifiés, les scripts, l'audit et le devis sont fournis sans frais et restent la propriété de Norya. Une fiche sans aucune action ni relance datée pendant 14 jours peut être confiée à un autre membre ; une relance programmée dans le CRM, même au-delà de 14 jours, maintient la fiche chez le Partenaire. Les frais du Partenaire (téléphone, internet, déplacements) restent à sa charge."],
       ["Bonne conduite", "Le Partenaire présente les offres avec honnêteté, sans promettre de résultat non garanti, reste courtois, cesse toute relance à la demande du prospect et tient ses fiches à jour dans le CRM le jour même."],
@@ -16161,6 +16186,16 @@ const CONTRATS = {
 /* Le motif et la protection des données ne changent pas d'une version à l'autre. */
 CONTRATS["2026-12-08"].motif = CONTRATS["2026-12-05"].motif;
 CONTRATS["2026-12-08"].rgpd = CONTRATS["2026-12-05"].rgpd;
+/* Version du 10 décembre 2026 : Full Cycle à 600 € (sans bonus de rôle) et
+   versement mensuel entre le 10 et le 13. Le reste est identique au 8 décembre. */
+CONTRATS["2026-12-10"] = {
+  ...CONTRATS["2026-12-08"],
+  precisions: CONTRATS["2026-12-08"].precisions.map(([k, p]) => k === "Versement" ? [k, "Les commissions sont versées par virement une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."] : [k, p])
+};
+/* Barème de chaque version : un contrat signé garde ses montants d'origine. */
+const BAREME_AVANT_1012 = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Full Cycle", part:750 } };
+const baremeContrat = v => (v || CONTRAT_VERSION) >= "2026-12-10" ? PARTS_ROLE : BAREME_AVANT_1012;
+const detailFullCycle = b => `Setter ${b.setter.part} € + Closer ${b.closer.part} €${b.both.part - b.setter.part - b.closer.part ? ` + bonus ${b.both.part - b.setter.part - b.closer.part} €` : ""}`;
 
 /* Zone de signature au doigt ou à la souris, partagée par le contrat et les devis. */
 function padSignature(cv){
@@ -16202,9 +16237,11 @@ const MISSIONS = {
 };
 function conditionsHTML(c){
   /* Depuis la version du 8 décembre : montants HT et versement mensuel. */
-  const v2 = (c.version || CONTRAT_VERSION) >= "2026-12-08";
+  const ver = c.version || CONTRAT_VERSION;
+  const v2 = ver >= "2026-12-08", v3 = ver >= "2026-12-10";
+  const B = baremeContrat(ver), detail = detailFullCycle(B);
   const mi = MISSIONS[c.mission] || MISSIONS.both;
-  const part = (PARTS_ROLE[c.mission] || PARTS_ROLE.both).part;
+  const part = (B[c.mission] || B.both).part;
   const lignes = [
     ["Intitulé de la mission", `Apporteur d'affaires indépendant, rôle ${mi.label}`],
     ["Description", mi.texte],
@@ -16212,10 +16249,11 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (${DETAIL_FULL_CYCLE})`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
-    ["Barème de l'équipe", `${Object.entries(PARTS_ROLE).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
-    ["Versement", v2
+    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (${detail})`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
+    ["Barème de l'équipe", `${Object.entries(B).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${detail})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
+    ["Versement", v3
       ? "Par virement, une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
+      : v2 ? "Par virement, au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
       : "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
