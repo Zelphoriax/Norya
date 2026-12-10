@@ -2842,7 +2842,7 @@ html.lg .landing .lp-clair .lp-band-in{border-color:transparent;background:color
 }
 .pl-row:hover{background:var(--surface-3);border-color:#2a332e}
 .pl-row.rouge{border-left-color:var(--red)}
-.pl-row.orange{border-left-color:var(--amber)}
+
 .pl-row.inactif{opacity:.72}
 .pl-row.drag{opacity:.45}
 .pl-id{min-width:0}
@@ -11498,7 +11498,7 @@ function auditHTML(f){
 /* Une ligne = tout ce qu'il faut pour agir sans ouvrir la fiche :
    le nom, le numéro à appeler d'un tap, la prochaine action, le bouton « → ». */
 function lignePipeline(f){
-  const al = alerteFiche(f), rel = relanceSuggeree(f), resp = membreDe(f.responsable_id), d = dn(f);
+  const al = alerteFiche(f) === "rouge" ? "rouge" : "", resp = membreDe(f.responsable_id), d = dn(f);
   const derniere = etapeIdx(f.etape) === ETAPES.length - 1;
   const tel = plein(f.telephone)
     ? `<a class="pl-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>`
@@ -11507,10 +11507,8 @@ function lignePipeline(f){
   if (f.statut !== "actif") puces.push(`<span class="kb-chip amber">${STATUT_LABEL[f.statut]}</span>`);
   if ((f.etape === "contact" || f.etape === "call") && plein(d.rdv_date))
     puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
-  if (rel && rel.date <= today()) puces.push(`<span class="kb-chip accent">Relance due</span>`);
   if (auditPublie(f)) puces.push(`<span class="kb-chip accent">Audit prêt</span>`);
   else if (d.audit_demande) puces.push(`<span class="kb-chip amber">Audit demandé</span>`);
-  if (al === "orange") puces.push(`<span class="kb-chip amber">Immobile ${joursDansEtape(f)} j</span>`);
   const jl = jourLivraison(f);
   if (jl) puces.push(`<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}" title="Jour de livraison">Jour ${jl}</span>`);
   /* Prochaine action : un petit bouton daté ; un appui affiche l'action. */
