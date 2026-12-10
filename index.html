@@ -1329,6 +1329,12 @@ tbody tr:last-child td{border-bottom:none}
 .pill.hors-ligne{background:var(--surface-3);color:var(--text-2);border-color:var(--line)}
 /* Vente signée mais pas encore encaissée */
 .pill.attente{background:var(--violet-soft);color:var(--violet);border-color:rgba(167,139,250,.32)}
+.attente-avis{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.attente-avis p{margin:0;color:var(--text-2);font-size:14px;line-height:1.6}
+.attente-avis p b{color:var(--text)}
+.attente-delai{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:12px;background:var(--surface-2,rgba(255,255,255,.05))}
+.attente-delai small{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.attente-delai b{font-size:20px;font-weight:700}
 select.pill{
   appearance:none;cursor:pointer;padding-right:10px;
   border:1px solid transparent;
@@ -10521,14 +10527,17 @@ function avecValeur(metier, d = {}, entreprise = ""){
            taux_horaire:v.taux, valeur_creee_6mois:v.creee, prix_vise:v.vise, prix_plancher:v.plancher };
 }
 const prixVise = f => valeurFiche(f.metier, dn(f), f.entreprise).vise;
-/* Marge nette = prix de vente - coût des prestataires ; il en faut au moins
-   70 %, donc les prestataires ne doivent pas coûter plus de 30 % du prix. */
-const MARGE_MIN = .70;
-function margeFiche(prix, cout){
-  const max = Math.floor(prix * (1 - MARGE_MIN));
-  if (!(cout >= 0) || cout === null) return { prix, max, cout:null };
-  const marge = prix - cout;
-  return { prix, max, cout, marge, pct: prix ? Math.round(marge / prix * 100) : 0, ok: marge >= prix * MARGE_MIN };
+/* Marge nette = prix de vente - commission commerciale - prestataires.
+   Objectif : entre 70 et 80 %. Avec 600 € de commission, il faut vendre au
+   moins 2 000 € pour tenir 70 % ; à 2 500 €, les prestataires peuvent coûter
+   150 € au plus. */
+const MARGE_MIN = .70, MARGE_MAX = .80;
+function margeFiche(prix, cout, commission = PART_CLIENT + bonusVente(prix)){
+  const max = Math.max(0, Math.floor(prix * (1 - MARGE_MIN) - commission));
+  const base = { prix, max, commission, impossible: prix * (1 - MARGE_MIN) < commission };
+  if (!(cout >= 0) || cout === null) return { ...base, cout:null };
+  const marge = prix - commission - cout;
+  return { ...base, cout, marge, pct: prix ? Math.round(marge / prix * 100) : 0, ok: marge >= prix * MARGE_MIN };
 }
 const OBJ_PIPE = { conversion:20, rdv:10, clients:2, immobileJours:5 };
 const SOURCES = { linkedin:"LinkedIn", email:"Email", appel:"Appel", reseaux:"Réseaux sociaux" };
@@ -11561,10 +11570,14 @@ function majFicheModal(m, f, planifier = () => {}){
   const zm = m.querySelector("#fmMarge");
   if (zm){
     const prix = Number(draft.donnees.offre_montant) || PRIX_OFFRE;
-    const g = margeFiche(prix, draft.donnees.cout_prestataires ?? null);
-    zm.innerHTML = g.cout === null
-      ? `<p>Sur ${eur(prix)} de vente, les prestataires ne doivent pas dépasser <b>${eur(g.max)}</b> pour garder 70 % de marge.</p>`
-      : `<p class="${g.ok ? "ok" : "ko"}">Marge nette : <b>${eur(g.marge)}</b> (${g.pct} %)${g.ok ? "" : ` · sous les 70 % : prestataires à ${eur(g.max)} maximum`}</p>`;
+    const com = partCommerciale({ ...f, donnees:{ ...dn(f), offre_montant:prix } }).total;
+    const g = margeFiche(prix, draft.donnees.cout_prestataires ?? null, com);
+    const ligneCom = `<p>Commission commerciale : <b>${eur(g.commission)}</b> (${Math.round(g.commission / prix * 100)} % de la vente).</p>`;
+    zm.innerHTML = ligneCom + (g.impossible
+      ? `<p class="ko">À ${eur(prix)}, la commission seule fait passer la marge sous 70 %. Il faut vendre au moins ${eur(Math.ceil(g.commission / (1 - MARGE_MIN)))}.</p>`
+      : g.cout === null
+      ? `<p>Pour garder 70 % de marge, les prestataires ne doivent pas dépasser <b>${eur(g.max)}</b>.</p>`
+      : `<p class="${g.ok ? "ok" : "ko"}">Marge nette : <b>${eur(g.marge)}</b> (${g.pct} %)${g.ok ? (g.pct > MARGE_MAX * 100 ? " · au-dessus de l'objectif de 80 %" : " · dans l'objectif 70 à 80 %") : ` · sous les 70 % : prestataires à ${eur(g.max)} maximum`}</p>`);
   }
   if (vs) vs.textContent = eur(v.vise);
   /* Le commercial choisit : l'offre à 2 500 € (par défaut) ou la valeur estimée. */
@@ -11868,12 +11881,12 @@ function wirePilotage(){
    L'essentiel : ce qui est urgent, quatre chiffres, et la part du commercial.
    Le « palier 5 » est l'étape Paiement : un client y arrive quand il accepte
    la proposition, et c'est là que la part du commercial est acquise. */
-const PART_CLIENT = 750;
+const PART_CLIENT = 600;
 /* Part par client selon le rôle tenu sur la vente. */
-const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Full Cycle", part:750 } };
-/* Full Cycle = setting + closing (250 + 350 €) + bonus de 150 € pour avoir fait les deux. */
+const PARTS_ROLE = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Full Cycle", part:600 } };
+/* Full Cycle = setting + closing (250 + 350 €), sans bonus de rôle en plus. */
 const BONUS_FULL_CYCLE = PARTS_ROLE.both.part - PARTS_ROLE.setter.part - PARTS_ROLE.closer.part;
-const DETAIL_FULL_CYCLE = `Setter ${PARTS_ROLE.setter.part} € + Closer ${PARTS_ROLE.closer.part} € + bonus ${BONUS_FULL_CYCLE} €`;
+const DETAIL_FULL_CYCLE = `Setter ${PARTS_ROLE.setter.part} € + Closer ${PARTS_ROLE.closer.part} €${BONUS_FULL_CYCLE ? ` + bonus ${BONUS_FULL_CYCLE} €` : ""}`;
 /* Bonus : 14 % de la part du montant qui dépasse 2 500 €, en plus de la part du rôle. */
 const BONUS_SEUIL = 2500, BONUS_TAUX = 14;
 const bonusVente = montant => Math.round(Math.max(0, (Number(montant) || 0) - BONUS_SEUIL) * BONUS_TAUX / 100);
@@ -11988,7 +12001,7 @@ function viewPilotage(){
   const propositions = enProposition.length;
   const valeurPipeline = enProposition.reduce((t, f) => t + montantFiche(f), 0);
 
-  /* Part du commercial : ses clients du mois arrivés au palier 5, à 750 € chacun. */
+  /* Part du commercial : ses clients du mois arrivés au palier 5, à 600 € chacun. */
   const mesClients = F.filter(f => f.responsable_id === (cible || viewer().id) && clientsDuMois.has(f.id)).length;
   const n = state.simN ?? (mesClients || OBJ_PIPE.clients);
   const role = PARTS_ROLE[state.simRole] ? state.simRole : (PARTS_ROLE[(membre || viewer()).mission] ? (membre || viewer()).mission : "both"), part = PARTS_ROLE[role].part;
@@ -16134,7 +16147,7 @@ const CONTRATS = {
       ["Statut du Partenaire", "Le Partenaire est un travailleur indépendant immatriculé. Il organise librement son temps, ses méthodes et ses moyens, sans lien de subordination ni exclusivité, et gère seul ses cotisations, impôts et assurances. Il remet à Norya un justificatif d'immatriculation à la signature, puis une attestation de vigilance URSSAF tous les six mois dès que ses commissions atteignent 5 000 € sur l'année (article L8222-1 du Code du travail)."],
       ["Cadre de la mission", "Le Partenaire présente les offres aux prix de la grille de Norya, au moyen du devis officiel généré par le CRM. Il ne prend aucun engagement au nom de Norya, n'accorde aucune remise sans accord écrit et n'encaisse aucune somme : le client paie toujours Norya directement. Le closer intervient sur des rendez-vous préqualifiés par les setters. Un prospect est qualifié lorsqu'il s'agit d'une entreprise du bâtiment présentant un problème vérifié dans sa présence en ligne, dont le dirigeant a été joint, reconnaît le besoin et a accepté un rendez-vous par téléphone ou en visio."],
       ["Commission", "Les montants sont exprimés hors taxes ; la TVA s'y ajoute si le Partenaire y est assujetti. La commission forfaitaire est fixe, quel que soit le tarif de la grille retenu ou la remise validée par écrit par Norya, et elle est calculée sans déduction des frais de paiement supportés par Norya. Le bonus revient au commercial responsable de la vente dans le CRM. La commission n'est due que sur les sommes encaissées par Norya : en cas d'acompte ou de paiement en plusieurs fois, elle est versée au prorata de chaque paiement reçu. Les abonnements et options mensuels, dont le suivi mensuel, ne donnent pas lieu à commission. Lorsque plusieurs membres interviennent sur une même vente, la répartition suit le journal du CRM."],
-      ["Versement", "Les commissions sont versées par virement au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."],
+      ["Versement", "Les commissions sont versées par virement une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."],
       ["Annulation et remboursement", "Si le client est remboursé à son initiative (rétractation, annulation ou impayé), la commission correspondante est déduite des versements suivants. Si le remboursement résulte d'un manquement de Norya dans la réalisation ou la livraison de la prestation, la commission reste acquise au Partenaire."],
       ["Outils et frais", "Le CRM, les prospects vérifiés, les scripts, l'audit et le devis sont fournis sans frais et restent la propriété de Norya. Une fiche sans aucune action ni relance datée pendant 14 jours peut être confiée à un autre membre ; une relance programmée dans le CRM, même au-delà de 14 jours, maintient la fiche chez le Partenaire. Les frais du Partenaire (téléphone, internet, déplacements) restent à sa charge."],
       ["Bonne conduite", "Le Partenaire présente les offres avec honnêteté, sans promettre de résultat non garanti, reste courtois, cesse toute relance à la demande du prospect et tient ses fiches à jour dans le CRM le jour même."],
@@ -16199,10 +16212,10 @@ function conditionsHTML(c){
     ["Durée", "Indéterminée"],
     ["Lieu d'exécution", "À distance, depuis le lieu librement choisi par le Partenaire"],
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
-    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (setting ${PARTS_ROLE.setter.part} € + closing ${PARTS_ROLE.closer.part} € + bonus Full Cycle ${BONUS_FULL_CYCLE} €)`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
+    ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (${DETAIL_FULL_CYCLE})`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
     ["Barème de l'équipe", `${Object.entries(PARTS_ROLE).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
     ["Versement", v2
-      ? "Par virement, au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
+      ? "Par virement, une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
       : "Automatique, par virement, dans les heures qui suivent le paiement du client"],
     ["Outils fournis", "CRM, prospects vérifiés, scripts, audit et devis automatiques, sans frais"],
     ["Exclusivité", "Aucune, de part et d'autre"]
@@ -16893,7 +16906,7 @@ function viewEquipe(){
           <td class="num">${masque ? `<span class="dim">Masqué</span>` : r.n}</td>
           <td class="num">${masque ? `<span class="dim">—</span>` : `<b style="color:var(--accent)">${eur(r.com)}</b>${
             moi && t.hide_sales ? `<small class="row-note">Ventes et commission masquées pour l'équipe</small>` : ""}`}</td>
-          <td class="opt-lg">${t.is_active ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
+          <td class="opt-lg">${!t.is_active ? `<span class="pill refuse">Désactivé</span>` : t.en_attente ? `<span class="pill attente" title="En attente d'un numéro attribué par l'équipe Norya">En attente</span>` : `<span class="dim">Actif</span>`}</td>
           <td style="text-align:right">${isAdmin()
             ? `<button class="ihb ihb-ghost" data-edituser="${t.id}"><span class="ihb-label">Modifier</span><span class="ihb-fly"><span>Modifier</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
             : `<span class="dim" style="font-size:12.5px">Lecture seule</span>`}</td>
@@ -18056,6 +18069,8 @@ function maybeOnboarding(){
     }
     if (!state.contratOk){ contratObligatoire(); return; }
   }
+  /* En attente : l'équipe Norya doit encore lui attribuer son numéro. */
+  if (me.en_attente && me.role !== "admin" && state.attenteVue !== me.id){ avisEnAttente(); return; }
   /* Première connexion : pas de mindset, le premier viendra le lendemain. */
   if (!me.onboarded_at){ noterMindset(null, { onboarded_at:new Date().toISOString() }); return; }
 
@@ -18123,6 +18138,21 @@ function profilObligatoire(){
       maybeOnboarding();
     } catch (e2) { err.textContent = "Échec : " + e2.message; go.disabled = false; }
   };
+}
+
+/* Prévient le membre placé « En attente » par l'administrateur. Affiché à
+   chaque connexion tant que le statut n'est pas levé. */
+const DELAI_ATTENTE = "1 semaine";
+function avisEnAttente(){
+  state.attenteVue = state.me.id;
+  const m = modal({ title:"Votre compte est en attente", body:`
+    <div class="attente-avis">
+      <span class="pill attente">En attente</span>
+      <p>Bienvenue dans l'équipe Norya. Votre compte est placé en attente le temps que l'équipe Norya vous attribue <b>votre numéro</b>.</p>
+      <div class="attente-delai"><small>Délai estimé</small><b>${esc(DELAI_ATTENTE)}</b></div>
+      <p>Dès que votre numéro est attribué, votre statut passe à Actif et vous pouvez commencer. En attendant, vous pouvez découvrir le CRM et lire le guide.</p>
+    </div>`, footer:btnIhb("attOk", "J'ai compris") });
+  m.querySelector("#attOk").onclick = closeModal;
 }
 
 function mindsetDuJour(i){
@@ -18739,7 +18769,8 @@ function userForm(id){
           </select></div>
         <div class="field"><label for="u_active">Statut</label>
           <select class="select" id="u_active">
-            <option value="true" ${u.is_active?"selected":""}>Actif</option>
+            <option value="true" ${u.is_active && !u.en_attente?"selected":""}>Actif</option>
+            <option value="attente" ${u.is_active && u.en_attente?"selected":""}>En attente</option>
             <option value="false" ${!u.is_active?"selected":""}>Inactif</option>
           </select></div>
         <div class="field"><label for="u_mission">Mission (contrat)</label>
@@ -18766,7 +18797,8 @@ function userForm(id){
     try {
       await store.updateProfile(id, {
         role: m.querySelector("#u_role").value,
-        is_active: m.querySelector("#u_active").value === "true",
+        is_active: m.querySelector("#u_active").value !== "false",
+        en_attente: m.querySelector("#u_active").value === "attente",
         mission: m.querySelector("#u_mission").value,
         date_debut: m.querySelector("#u_debut").value || null
       });
