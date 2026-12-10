@@ -12028,11 +12028,8 @@ function viewPilotage(){
   const clientsDuMois = new Set(E.filter(ev => ev.type === "etape" && ev.vers_etape === "paiement"
     && jourDe(ev).startsWith(mois)).map(ev => ev.fiche_id));
   const clientsMois = clientsDuMois.size;
-  /* Conversion = clients du mois sur les RDV du mois, avec une base minimale
-     de 10 RDV : tant que le mois n'en compte pas 10, un seul client sur un
-     seul rendez-vous ne vaut pas 100 %, mais 1 sur 10. */
-  const baseRdv = Math.max(rdvMois, OBJ_PIPE.rdv);
-  const conversion = Math.round(clientsMois / baseRdv * 100);
+  /* Conversion = clients du mois sur les RDV du mois. */
+  const conversion = rdvMois ? Math.min(100, Math.round(clientsMois / rdvMois * 100)) : 0;
   const enProposition = F.filter(f => f.statut === "actif" && f.etape === "proposition");
   const propositions = enProposition.length;
   const valeurPipeline = enProposition.reduce((t, f) => t + montantFiche(f), 0);
@@ -12068,12 +12065,8 @@ function viewPilotage(){
     ${urgentes.length > 12 ? `<div class="urg-more">+ ${urgentes.length - 12} autre${urgentes.length - 12 > 1 ? "s" : ""} dans le Pipeline</div>` : ""}
   </div>`;
 
-  const pct = (v, cible) => Math.min(100, Math.round(v / cible * 100));
-  const objectif = (titre, valeur, cible, suffixe = "") => `
-    <div class="stat"><div class="k">${titre}</div>
-      <div class="v">${valeur === null ? "—" : valeur + suffixe}</div>
-      <div class="d">Objectif : ${cible}${suffixe}</div>
-      <div class="bar" style="margin-top:9px"><i style="width:${valeur === null ? 0 : pct(valeur, cible)}%"></i></div></div>`;
+  const chiffre = (titre, valeur) => `
+    <div class="stat"><div class="k">${titre}</div><div class="v">${valeur === null ? "—" : valeur}</div></div>`;
 
   return `
   <div class="page-head"><div><h2>Tableau de bord${membre ? ` · ${esc(membre.full_name || membre.email)}` : ""}</h2>
@@ -12082,15 +12075,13 @@ function viewPilotage(){
     ${choixMembre}
     ${isAdmin() ? `<button class="ihb ihb-ghost" id="ouvrirVaq"><span class="ihb-label">Calculateur VAQ</span><span class="ihb-fly"><span>Calculateur VAQ</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` : ""}
   </div>
-  ${urgence}
 
   <div class="card"><div class="stats">
-    ${objectif("RDV du mois", rdvMois, OBJ_PIPE.rdv)}
-    ${objectif("Clients du mois", clientsMois, OBJ_PIPE.clients)}
+    ${chiffre("RDV du mois", rdvMois)}
+    ${chiffre("Clients du mois", clientsMois)}
     <div class="stat"><div class="k">Conversion du mois</div>
       <div class="v">${conversion} %</div>
-      <div class="d">${clientsMois} client${clientsMois > 1 ? "s" : ""} sur ${baseRdv} RDV · objectif ${OBJ_PIPE.conversion} %</div>
-      <div class="bar" style="margin-top:9px"><i style="width:${pct(conversion, OBJ_PIPE.conversion)}%"></i></div></div>
+      <div class="d">${clientsMois} client${clientsMois > 1 ? "s" : ""} sur ${rdvMois} RDV</div></div>
     <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(valeurPipeline)}</div>
       <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
   </div></div>
