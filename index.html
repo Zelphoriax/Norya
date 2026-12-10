@@ -3723,6 +3723,12 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .lp-dossier-cta p{margin:0}
 .lp-dossier-cta strong{color:#F4F1EA}
 .ffl-in:has(.ffl-doc){container-type:inline-size}
+.ffl-open .ffl-sheet{cursor:zoom-in}
+.ffl-lecture{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(6,12,22,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:zoom-out;animation:fflLire .28s cubic-bezier(.2,.8,.2,1)}
+.ffl-lecture-page{position:relative;width:min(540px,92vw,calc((100svh - 48px) / 1.36));max-height:calc(100svh - 48px)}
+.ffl-lecture-page .ffl-in{position:absolute;inset:0;padding:6%;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+.ffl-lecture-x{position:fixed;top:18px;right:18px;width:42px;height:42px;border-radius:99px;border:0;background:rgba(244,241,234,.14);color:#F4F1EA;font-size:18px;cursor:pointer}
+@keyframes fflLire{from{opacity:0}to{opacity:1}}
 .ffl-doc{position:relative;flex:1 1 0;min-height:0;color:#0D1726;font-family:"Manrope","Inter",system-ui,sans-serif;display:flex;flex-direction:column;gap:4cqw;overflow:hidden;text-align:left}
 .fa-tete{display:flex;justify-content:space-between;align-items:center;font-size:5.6cqw;border-bottom:1px solid rgba(13,23,38,.12);padding-bottom:3cqw}
 .fa-tete b{font-weight:800;letter-spacing:-.02em}
@@ -7724,11 +7730,10 @@ const NoryaIntro = (() => {
     ringNote:["Chaque avis", "compte"],
     ringSide:["Ce que les clients", "lisent en premier"],
     print:["Étude de cas", "STAC", "Saint-Grégoire"],
-    printNote:["Votre image en ligne,", "avec un seul interlocuteur"],
+    printNote:["Votre image en ligne,", "la même partout"],
   };
-  /* Les photos du film arrivent plus tard : sans photo, les cadres
-     restent unis. Sept images carrées ; la quatrième mène l'éventail. */
-  const PHOTOS = [];
+  /* Sept images carrées ; la quatrième mène l'éventail. */
+  const PHOTOS = [0,1,2,3,4,5,6].map(i => `vitrine/film/f${i}.webp`);
   /* Manrope en très gras est plus large qu'une police condensée : la place
      par ligne est réduite d'autant pour que les mots tiennent. */
   const fit = (lines, room) => Math.min(1, room / lines.reduce((m, l) => Math.max(m, l.length), 1));
@@ -8351,7 +8356,30 @@ const Dossier = (() => {
 
     shell.addEventListener("click", () => basculer());
     hint.addEventListener("click", () => basculer());
-    sheets.forEach(s => s.addEventListener("click", ev => { if (m.open) ev.stopPropagation(); }));
+    /* Ouvert, une page cliquée s'affiche en grand pour être lue. */
+    let lecture = null;
+    const fermerLecture = () => { if (!lecture) return; lecture.remove(); lecture = null; };
+    const lire = s => {
+      fermerLecture();
+      const doc = s.querySelector(".ffl-in");
+      if (!doc) return;
+      lecture = document.createElement("div");
+      lecture.className = "ffl-lecture";
+      lecture.setAttribute("role", "dialog");
+      lecture.setAttribute("aria-modal", "true");
+      lecture.setAttribute("aria-label", s.getAttribute("aria-label") || "");
+      lecture.style.setProperty("--ffl-paper", getComputedStyle(root).getPropertyValue("--ffl-paper"));
+      lecture.innerHTML = `<div class="ffl-lecture-page"></div><button type="button" class="ffl-lecture-x" aria-label="Fermer">✕</button>`;
+      const page = lecture.firstElementChild, copie = doc.cloneNode(true);
+      copie.style.transform = "";
+      page.style.aspectRatio = `${L0().pw} / ${L0().ph}`;
+      page.appendChild(copie);
+      lecture.addEventListener("click", fermerLecture);
+      document.body.appendChild(lecture);
+      lecture.querySelector(".ffl-lecture-x").focus({ preventScroll:true });
+    };
+    const L0 = () => m.L || { pw:3, ph:4 };
+    sheets.forEach(s => s.addEventListener("click", ev => { if (m.open){ ev.stopPropagation(); lire(s); } }));
     shell.addEventListener("pointerenter", ev => { if (ev.pointerType === "mouse" && !m.reduced){ m.hover = m.open ? 0 : 1; kick(); } });
     shell.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse"){ m.hover = 0; kick(); } });
     root.addEventListener("pointermove", ev => {
@@ -8362,7 +8390,10 @@ const Dossier = (() => {
       kick();
     });
     root.addEventListener("pointerleave", () => { m.mx = m.my = 0; m.hover = 0; kick(); });
-    addEventListener("keydown", ev => { if (ev.key === "Escape" && m.open) basculer(false); });
+    addEventListener("keydown", ev => {
+      if (ev.key !== "Escape") return;
+      if (lecture) fermerLecture(); else if (m.open) basculer(false);
+    });
     return { basculer };
   }
 
