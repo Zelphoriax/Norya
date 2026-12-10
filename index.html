@@ -3362,6 +3362,17 @@ tr.inactif{opacity:.65}
 .lp-real-lien:focus-visible{outline:2px solid #7FA7D9;outline-offset:3px}
 .lp-real-lien svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lp-warp{position:relative;width:min(1100px,100%);margin:34px auto 0;height:clamp(300px,54vw,580px);outline:none;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+/* Réalisations : une rangée d'images courbée autour d'un cylindre (Tilted Grid). */
+.lp-courbe{position:relative;overflow:hidden;width:100%;margin:26px auto 0;height:clamp(300px,44vw,560px);container-type:size;user-select:none;-webkit-user-select:none}
+.tgh-band{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+.tgh-band.pret{opacity:1}
+.tgh-tile{position:absolute;transform-style:preserve-3d}
+.tgh-sl{position:absolute;top:0;overflow:hidden;background:#13203a}
+.tgh-sl.premier{border-radius:10px 0 0 10px}
+.tgh-sl.dernier{border-radius:0 10px 10px 0}
+.tgh-sl img{position:absolute;top:0;max-width:none;object-fit:cover;object-position:50% 0}
+.tgh-sl.contenir{background:#F4F1EA}
+.tgh-sl.contenir img{object-fit:contain;object-position:50% 50%}
 .lp-warp:active{cursor:grabbing}
 .lp-warp:focus-visible{box-shadow:0 0 0 2px #7FA7D9;border-radius:14px}
 .lp-dossiers{display:flex;flex-wrap:wrap;justify-content:center;gap:26px 44px;max-width:1100px;margin:26px auto 0;padding:0 20px}
@@ -3892,7 +3903,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       <h2 class="lp-h2" data-reveal style="--d:80">Nos <span class="pale">réalisations.</span></h2>
       <p class="lp-lead" data-reveal style="--d:160">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd'hui.</p>
     </div>
-    <div class="lp-warp" id="lpWarp"></div>
+    <div class="lp-courbe" id="lpWarp" aria-label="Nos réalisations"></div>
     <div class="lp-real-cta"><a class="lp-real-lien" id="lpRealLien" href="https://breizhbatiment.fr" target="_blank" rel="noopener"><span>Visiter breizhbatiment.fr</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg></a></div>
     <div class="lp-dossiers" id="lpDossiers"></div>
   </section>
@@ -9591,26 +9602,100 @@ const Verre = (() => {
   return { monter };
 })();
 
-/* Section Réalisations : le carrousel montre la réalisation choisie,
-   chaque dossier en ouvre une, chaque fichier amène sa capture devant. */
+/* Rangée courbée (d'après « Tilted Grid Hero ») : une ligne d'images défile
+   de droite à gauche à l'intérieur d'un cylindre. Chaque tuile est découpée
+   en bandes verticales, chacune une facette du cylindre ; la tuile entière
+   tourne autour de l'axe. Les bords s'estompent par un masque fixe. */
+const Courbe = (() => {
+  const SLICES = 16, CAMERA = 1.6, MAX_W = 55;
+  const arc = b => (CAMERA - 1 + Math.cos(b)) / (2 * CAMERA * Math.sin(b));
+  const deg = r => r * 180 / Math.PI, rd = n => +n.toFixed(4);
+  function mesure(W, H, tile, asp, gap, bend){
+    const h = Math.min(tile / 100 * H, MAX_W / 100 * W / asp), R = W * arc(bend);
+    if (!(h > 0) || !(R > 0)) return { cols:2, sweep:0, unit:0, limit:0 };
+    const unit = deg(h / R), pitch = (asp + gap / 100) * unit, limit = deg(bend) + asp * unit / 2;
+    const cols = Math.min(60, Math.max(2, Math.ceil(2 * limit / pitch)));
+    const sweep = rd(cols * pitch / 2);
+    return { cols, sweep, unit:rd(unit), limit:rd(Math.min(sweep, limit)) };
+  }
+  let n = 0;
+  function monter(root, o){
+    const id = "tgh" + (++n), TH = o.tileHeight || 30, ASP = o.aspect || 16 / 10, GAP = o.gap || 6;
+    const AXE = o.axis || 52, FADE = o.fade || 12, SPEED = o.speed || 7;
+    const bend = Math.min(85, Math.max(5, o.curve || 80)) * Math.PI / 180;
+    let images = o.images || [], L = null, shown = {};
+    const style = document.createElement("style"), band = document.createElement("div");
+    band.className = "tgh-band"; band.setAttribute("aria-hidden", "true");
+    root.append(style, band);
+    const r = 100 * arc(bend), radius = rd(r) + "cqw";
+    const u = k => `calc(${rd(k)} * min(${TH}cqh, ${rd(MAX_W / ASP)}cqw))`;
+    const turn = a => `translateZ(${radius}) rotateY(${rd(a)}deg) translateZ(-${radius})`;
+    const mask = `linear-gradient(90deg,transparent,#000 ${FADE}%,#000 ${100 - FADE}%,transparent)`;
+    band.style.cssText += `perspective:${rd(r * CAMERA)}cqw;perspective-origin:50% ${AXE}%;-webkit-mask-image:${mask};mask-image:${mask}`;
+    const share = ASP / SLICES;
+    const esc = s => String(s).replace(/"/g, "&quot;");
+    const poser = (tileEl, img) => tileEl.querySelectorAll(".tgh-sl").forEach(sl => {
+      sl.classList.toggle("contenir", img?.cadrage === "contenir");
+      const im = sl.firstElementChild;
+      if (img){ if (im.getAttribute("src") !== img.image) im.src = img.image; im.style.visibility = ""; }
+      else im.style.visibility = "hidden";
+    });
+    function construire(){
+      const { cols, sweep, unit, limit } = L;
+      const hide = rd((sweep - limit) / (2 * sweep || 1) * 100), duree = cols * SPEED;
+      style.textContent = `@keyframes ${id}{from{transform:${turn(-sweep)}}to{transform:${turn(sweep)}}` +
+        `0%,${hide}%,${100 - hide}%,100%{visibility:hidden}${hide + .001}%,${100 - hide - .001}%{visibility:visible}}` +
+        `@media(prefers-reduced-motion:reduce){.${id}{animation-play-state:paused}}`;
+      shown = {};
+      band.innerHTML = Array.from({ length:cols }, (_, t) => `<div class="tgh-tile ${id}" data-t="${t}" style="left:calc(50% - ${u(ASP / 2)});top:calc(${AXE}% - ${u(.5)});width:${u(ASP)};height:${u(1)};animation:${id} ${duree}s linear ${-t * SPEED}s infinite">${
+        Array.from({ length:SLICES }, (_, k) => `<div class="tgh-sl${k === 0 ? " premier" : ""}${k === SLICES - 1 ? " dernier" : ""}" style="left:${u((ASP - share) / 2)};width:${k === SLICES - 1 ? u(share) : `calc(${u(share)} + 1px)`};height:${u(1)};transform:${turn((ASP / 2 - (k + .5) * share) * unit)}"><img alt="" draggable="false" decoding="async" style="left:${u(-k * share)};width:${u(ASP)};height:${u(1)}"></div>`).join("")
+      }</div>`).join("");
+      band.querySelectorAll(".tgh-tile").forEach(el => {
+        const t = +el.dataset.t, first = cols - 1 - t;
+        poser(el, images[first % Math.max(images.length, 1)]);
+        el.addEventListener("animationiteration", e => {
+          const lap = Math.round(e.elapsedTime / duree), next = lap * cols + first;
+          if (shown[t] === next) return;
+          shown[t] = next; poser(el, images[next % Math.max(images.length, 1)]);
+        });
+      });
+      band.classList.add("pret");
+    }
+    new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      if (width < 10 || height < 10) return;
+      const nx = mesure(width, height, TH, ASP, GAP, bend);
+      if (L && L.cols === nx.cols && L.sweep === nx.sweep && L.unit === nx.unit) return;
+      L = nx; construire();
+    }).observe(root);
+    const precharger = () => images.forEach(c => { new Image().src = c.image; });
+    precharger();
+    return {
+      images(list){ images = list || []; precharger(); if (L) construire(); }
+    };
+  }
+  return { monter };
+})();
+
+/* Section Réalisations : la rangée courbée montre toutes les réalisations,
+   chaque dossier ouvert la limite à ses propres éléments. */
 function monterRealisations(){
   const scene = $("#lpWarp"), rangee = $("#lpDossiers"), lien = $("#lpRealLien");
   if (!scene || !rangee) return;
-  /* Tous dossiers fermés, le carrousel enchaîne les réalisations ; un dossier ouvert le limite à ses propres éléments. */
   const paquets = LP_REALISATIONS.map(cartesRealisation), tout = paquets.flat();
-  const surFace = c => {
-    if (!lien || !c?.href) return;
-    lien.href = c.href;
-    lien.querySelector("span").textContent = c.plateforme === "site" ? "Visiter " + domaine(c.href) : "Voir la fiche Google";
+  const versLien = r => {
+    if (!lien || !r?.site) return;
+    lien.href = r.site;
+    lien.querySelector("span").textContent = "Visiter " + domaine(r.site);
   };
-  const carrousel = Warp.monter(scene, { cards:tout, background:"#0D1726", ariaLabel:"Nos réalisations", onFace:surFace });
+  const rangeeCourbe = Courbe.monter(scene, { images:tout, speed:7, tileHeight:34, aspect:16 / 10 });
   let ouvert = -1;
   LP_REALISATIONS.forEach((r, n) => {
     const fichiers = LP_VOLETS.map(([k, nom]) => ({ name:nom, meta:sousTitreVolet(r, k), image:r.img + k + ".webp", volet:k, href:k === "site" ? r.site : r.google }));
     if (r.temoignages?.length) fichiers.push({ name:"Avis clients", meta:r.temoignages.length + " témoignages", image:r.temoignages[0].image, volet:"temoignage", href:r.google });
     Verre.monter(rangee, { label:r.nom, meta:"Réalisation · " + r.lieu, art:r.art, seed:r.seed, tone:"dark", files:fichiers, width:280, delay:n * 140, ignorer:[scene, lien],
-      onOpen:() => { ouvert = n; carrousel.cartes(paquets[n]); carrousel.aller(0); },
-      onClose:() => { if (ouvert !== n) return; ouvert = -1; carrousel.cartes(tout); } });
+      onOpen:() => { ouvert = n; rangeeCourbe.images(paquets[n]); versLien(r); },
+      onClose:() => { if (ouvert !== n) return; ouvert = -1; rangeeCourbe.images(tout); versLien(LP_REALISATIONS[0]); } });
   });
 }
 
