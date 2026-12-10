@@ -5240,6 +5240,10 @@ const store = {
     const { data, error } = await sb.rpc("suivi_agence", agence ? { p_agence:agence } : {});
     if (error) throw error; return data || [];
   },
+  async statsAgence(agence){
+    const { data, error } = await sb.rpc("stats_agence", { p_agence:agence || null });
+    if (error) throw error; return data || {};
+  },
   async agenceEspace(agence){
     const { data, error } = await sb.rpc("agence_espace", agence ? { p_agence:agence } : {});
     if (error) throw error; return data || {};
@@ -6054,6 +6058,10 @@ const demoStore = {
     return { ok:true };
   },
   async updateProfile(id, patch){ Object.assign(this._team.find(t=>t.id===id), patch); },
+  async statsAgence(agence){
+    const id = agence || state.me.id, ag = this._team.find(t => t.id === id) || {};
+    return { taux:ag.taux_setters ?? 20, disponibles:48, a_verifier:12, setters:this._team.filter(t => t.agence_id === id).map(t => ({ id:t.id, nom:t.full_name, actif:t.is_active !== false, depuis:t.created_at })), events:[], fiches:[], rdv:[] };
+  },
   async agenceEspace(agence){
     const id = agence || state.me.id, ag = this._team.find(t => t.id === id) || {};
     const setters = this._team.filter(t => t.agence_id === id);
@@ -6628,7 +6636,7 @@ const agenceDe = t => !t?.agence_id ? null
      || { id:t.agence_id, full_name:"Agence partenaire", taux_setters:20 });
 const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
-const VUES_PARTENAIRE = ["pipeline", "rdv", "equipe", "suivi", "guide"];
+const VUES_PARTENAIRE = ["accueil", "pipeline", "rdv", "equipe", "stats", "suivi", "guide"];
 const VUES_SETTER_AGENCE = ["accueil", "pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
@@ -10718,7 +10726,7 @@ function bootPartenaire(){
                    "reactions", "fiches", "ficheEvents", "realisations", "sessions", "applications", "contacts", "transferts"])
     state[k] = [];
   state.rdvs = [];
-  state.view = "pipeline";
+  state.view = "accueil";
   render();
 }
 
@@ -12969,7 +12977,7 @@ function appliquerNavRole(){
   document.querySelectorAll("#nav button[data-view]").forEach(b => {
     b.classList.toggle("role-off", !!permises && !permises.includes(b.dataset.view));
   });
-  $("#navStats")?.classList.toggle("hidden", !isAdmin());
+  $("#navStats")?.classList.toggle("hidden", !isAdmin() && !estPartenaire());
   const suivi = $("#navSuivi");
   if (!suivi) return;
   const visible = !!permises || (isAdmin() && (state.agences || []).length > 0);
@@ -13290,6 +13298,7 @@ function acRdvAPrendre(){
   return (state.rdvs || []).filter(r => r.statut === "a_attribuer" && new Date(r.debut) > now);
 }
 function viewAccueil(){
+  if (estPartenaire()) return viewAccueilAgence();
   if (!state.rdvs && !state.rdvCharge) setTimeout(chargerRdv);
   const me = viewer(), prenom = esc(String(me?.full_name || "").split(" ")[0] || "");
   const h = new Date().getHours();
@@ -13453,8 +13462,17 @@ function stPanneau(titre, sous, corps, cls = ""){
 }
 
 function viewStats(){
+  if (estPartenaire()){
+    if (!statsAgPret()) return `<section class="st"><header class="st-top"><div class="st-titre"><div><h2>Statistiques</h2><p>Chargement…</p></div></div></header></section>`;
+    if (state.statsAg.erreur) return `<section class="st"><header class="st-top"><div class="st-titre"><div><h2>Statistiques</h2><p>Lecture impossible : ${esc(state.statsAg.erreur)}</p></div></div></header></section>`;
+    return avecSource(sourceAgence(state.statsAg), viewStatsCoeur);
+  }
   if (!isAdmin()) { state.view = "accueil"; return viewAccueil(); }
   if (!state.rdvs && !state.rdvCharge) setTimeout(chargerRdv);
+  return viewStatsCoeur();
+}
+function viewStatsCoeur(){
+  const AG = estPartenaire(), tauxAg = AG ? Number(state.statsAg?.taux ?? 20) : tauxAgence({});
   const P = ST_PLAGES.find(p => p.id === state.stPlage) || ST_PLAGES[1];
   const mesure = ST_MESURES.find(m => m.id === state.stMesure) || ST_MESURES[0];
   const focus = stMembre(state.stFocus) ? state.stFocus : "";
@@ -13493,7 +13511,7 @@ function viewStats(){
 
   /* Activité récente : les derniers mouvements du journal. */
   const parFiche = new Map((state.fiches || []).map(f => [f.id, f]));
-  const recents = (state.ficheEvents || []).filter(ev => !focus || ev.user_id === focus)
+  const recents = (state.ficheEvents || []).filter(ev => ev.user_id && (!focus || ev.user_id === focus))
     .slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 7);
   const ilYa = iso => {
     const m = Math.round((Date.now() - new Date(iso)) / 6e4);
@@ -13518,7 +13536,7 @@ function viewStats(){
   /* Entonnoir : fiches arrivées au moins à chaque étape (journal compris). */
   const maxE = etapeMaxParFiche(F);
   const aDe = k => [...maxE.values()].filter(v => v >= etapeIdx(k)).length;
-  const dispo = F.filter(f => f.statut === "actif" && f.etape === "prospect").length;
+  const dispo = AG ? Number(state.statsAg.disponibles) || 0 : F.filter(f => f.statut === "actif" && f.etape === "prospect").length;
   const ent = [
     { l:"Prospects (vérifiés)", v:aDe("prospect") },
     { l:"Prise de contact", v:aDe("contact") },
@@ -13537,13 +13555,18 @@ function viewStats(){
 
   /* Équipe : setters, closers, full cycle, setters d'agence. */
   const actifs = state.team.filter(t => !t.deleted_at && t.is_active !== false && t.role !== "admin" && t.role !== "partenaire");
-  const comp = [
+  const comp = AG ? [
+    { l:"Setters actifs",   v:state.team.filter(t => t.is_active !== false).length, c:"#34d399" },
+    { l:"Setters inactifs", v:state.team.filter(t => t.is_active === false).length, c:"#7e8b95" }
+  ] : [
     { l:"Setters",        v:actifs.filter(t => !t.agence_id && t.mission === "setter").length, c:"#5a9bf5" },
     { l:"Closers",        v:actifs.filter(t => !t.agence_id && t.mission === "closer").length, c:"#a78bfa" },
     { l:"Full Cycle",     v:actifs.filter(t => !t.agence_id && !["setter", "closer"].includes(t.mission)).length, c:"#34d399" },
     { l:"Setters agence", v:actifs.filter(t => t.agence_id).length, c:"#e0a33a" }
   ];
   const totEq = comp.reduce((s, x) => s + x.v, 0);
+  const partsTexte = AG ? `<span>Commission <b>${tauxAg} %</b> du prix de vente</span><span>Soit <b>${eur(PRIX_OFFRE * tauxAg / 100)}</b> par vente à ${eur(PRIX_OFFRE)}</span>`
+    : `${Object.values(PARTS_ROLE).map(r => `<span>${r.label} <b>${eur(r.part)}</b></span>`).join("")}<span>Agence <b>${tauxAg} %</b></span>`;
   const R = 46, C = 2 * Math.PI * R;
   let acc = 0;
   const donut = `<div class="st-eq">
@@ -13551,9 +13574,9 @@ function viewStats(){
       const s = totEq ? x.v / totEq : 0;
       const el = s ? `<circle cx="60" cy="60" r="${R}" fill="none" stroke-width="14" stroke="${x.c}" stroke-dasharray="${Math.max(0, s * C - 2)} ${C}" stroke-dashoffset="${-acc * C}"/>` : "";
       acc += s; return el;
-    }).join("")}</svg><div><b>${totEq}</b><small>membres actifs</small></div></div>
+    }).join("")}</svg><div><b>${totEq}</b><small>${AG ? "setters" : "membres actifs"}</small></div></div>
     <div class="st-leg">${comp.map(x => `<div><i style="background:${x.c}"></i><span>${x.l}</span><b>${x.v}</b></div>`).join("")}
-      <div class="st-leg-parts">${Object.values(PARTS_ROLE).map(r => `<span>${r.label} <b>${eur(r.part)}</b></span>`).join("")}<span>Agence <b>${tauxAgence({})} %</b></span></div></div>
+      <div class="st-leg-parts">${partsTexte}</div></div>
   </div>`;
 
   /* Carte d'activité : 26 semaines de prospects contactés. */
@@ -13630,7 +13653,7 @@ function viewStats(){
     let com = 0;
     fs.forEach(f => {
       const ps = partsFiche(f);
-      if (!ps.length){ com += PART_CLIENT + bonusVente(montantFiche(f)); parts.both += PART_CLIENT; parts.bonus += bonusVente(montantFiche(f)); return; }
+      if (!ps.length){ if (AG) return; com += PART_CLIENT + bonusVente(montantFiche(f)); parts.both += PART_CLIENT; parts.bonus += bonusVente(montantFiche(f)); return; }
       ps.forEach(x => {
         const t = stMembre(x.id);
         const cle = t?.agence_id ? "agence" : PARTS_ROLE[t?.mission] ? t.mission : "both";
@@ -13644,47 +13667,19 @@ function viewStats(){
   const detailParts = p => [["setter", "Setter"], ["closer", "Closer"], ["both", "Full Cycle"], ["agence", "Agence"], ["bonus", "Bonus"]]
     .filter(([k]) => p[k]).map(([k, l]) => `${l} ${eur(p[k])}`).join(" · ") || "—";
   const valeurs = `<div class="st-scroll"><table class="st-tab">
-    <thead><tr><th>Étape</th><th class="r">Fiches</th><th class="r">Valeur</th><th>Commission</th><th class="r">Montant</th><th class="opt-lg">Répartition</th><th class="r">Part Norya</th></tr></thead>
+    <thead><tr><th>Étape</th><th class="r">Fiches</th><th class="r">Valeur</th><th>Commission</th><th class="r">Montant</th>${AG ? "" : `<th class="opt-lg">Répartition</th><th class="r">Part Norya</th>`}</tr></thead>
     <tbody>${val.map(r => `<tr>
       <td>${r.l}</td><td class="r mono">${r.n}</td><td class="r mono">${eur(r.valeur)}</td><td>${pilule(r.st)}</td>
-      <td class="r mono">${eur(r.com)}</td><td class="opt-lg st-rep">${detailParts(r.parts)}</td><td class="r mono">${eur(r.marge)}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><td>Total</td><td class="r mono">${tot.n}</td><td class="r mono">${eur(tot.valeur)}</td><td></td><td class="r mono">${eur(tot.com)}</td><td class="opt-lg"></td><td class="r mono">${eur(tot.marge)}</td></tr></tfoot>
+      <td class="r mono">${eur(r.com)}</td>${AG ? "" : `<td class="opt-lg st-rep">${detailParts(r.parts)}</td><td class="r mono">${eur(r.marge)}</td>`}</tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td class="r mono">${tot.n}</td><td class="r mono">${eur(tot.valeur)}</td><td></td><td class="r mono">${eur(tot.com)}</td>${AG ? "" : `<td class="opt-lg"></td><td class="r mono">${eur(tot.marge)}</td>`}</tr></tfoot>
   </table></div>
-  <p class="st-note">Valeur = prix de vente de chaque fiche (${eur(PRIX_OFFRE)} par défaut). Commission calculée automatiquement selon le rôle de chaque intervenant : setter ${eur(PARTS_ROLE.setter.part)}, closer ${eur(PARTS_ROLE.closer.part)}, full cycle ${eur(PARTS_ROLE.both.part)}, setter d'agence ${tauxAgence({})} % du prix, plus le bonus de ${BONUS_TAUX} % au-delà de ${eur(BONUS_SEUIL)}.</p>`;
-
-  /* Membres : tableau triable, un clic filtre la page. */
-  const tri = state.stTri || { k:"contactes", dir:-1 };
-  const ventesM = ventesParMembre();
-  const lignes = state.team.filter(t => !t.deleted_at && t.role !== "partenaire" && (t.is_active !== false || (state.ficheEvents || []).some(ev => ev.user_id === t.id))).map(t => {
-    const Sm = stSeries(t.id);
-    const c = stUniques(t.id, 0, P.jours), cAv = stUniques(t.id, P.jours, 2 * P.jours);
-    const pas = Math.max(1, Math.round(P.jours / 16));
-    const spark = []; for (let i = P.jours - pas; i >= 0; i -= pas) spark.push(stSomme(Sm.contactes, i, i + pas));
-    return { t, contactes:c, delta:stPct(c, cAv), inter:stSomme(Sm.inter, 0, P.jours), rdv:stSomme(Sm.rdv, 0, P.jours),
-             ventes:stSomme(Sm.ventes, 0, P.jours), com:(ventesM.get(t.id) || { com:0 }).com, spark };
-  });
-  lignes.sort((a, b) => ((a[tri.k] || 0) - (b[tri.k] || 0)) * tri.dir);
-  const rang = lignes.slice().sort((a, b) => b.contactes - a.contactes).map(r => r.t.id);
-  const th = (k, l) => `<th class="r"><button type="button" data-st-tri="${k}" class="${tri.k === k ? "on" : ""}">${l}<span>${tri.k === k ? (tri.dir < 0 ? "▼" : "▲") : ""}</span></button></th>`;
-  const membres = `<div class="st-scroll"><table class="st-tab st-mem">
-    <thead><tr><th>#</th><th>Membre</th>${th("contactes", "Contactés")}${th("inter", "Interactions")}${th("rdv", "RDV")}${th("ventes", "Ventes")}${th("com", "Commissions cumulées")}<th class="r">Tendance</th></tr></thead>
-    <tbody>${lignes.map(r => {
-      const k = rang.indexOf(r.t.id) + 1, on = focus === r.t.id;
-      return `<tr data-st-focus="${r.t.id}" class="${on ? "on" : ""}">
-        <td class="mono ${k <= 3 ? "top" : ""}">${k}</td>
-        <td><div class="st-who"><span class="st-av" style="--h:${stTeinte(r.t.id)}">${esc((r.t.full_name || "?").slice(0, 1).toUpperCase())}</span>
-          <span><b>${stNom(r.t)}${k === 1 && r.contactes ? ` <span title="Le plus actif">★</span>` : ""}</b><small>${stRole(r.t)}${r.t.is_active === false ? " · inactif" : ""}</small></span></div></td>
-        <td class="r"><b class="mono">${stNb(r.contactes)}</b>${r.delta === null ? `<small class="st-up">nouveau</small>` : r.contactes || r.delta ? `<small class="${r.delta >= 0 ? "st-up" : "st-down"}">${r.delta >= 0 ? "+" : ""}${Math.round(r.delta)} %</small>` : ""}</td>
-        <td class="r mono">${stNb(r.inter)}</td><td class="r mono">${stNb(r.rdv)}</td><td class="r mono">${stNb(r.ventes)}</td>
-        <td class="r mono">${eur(r.com)}</td>
-        <td class="r">${stSpark(r.spark, 84, 24, `hsl(${stTeinte(r.t.id)} 70% 58%)`)}</td>
-      </tr>`;
-    }).join("")}</tbody></table></div>`;
+  <p class="st-note">${AG ? `Fiches sur lesquelles vos setters sont intervenus. Valeur = prix de vente de chaque fiche (${eur(PRIX_OFFRE)} par défaut). Commission de ${tauxAg} % du prix de vente, due une fois le client payé.`
+    : `Valeur = prix de vente de chaque fiche (${eur(PRIX_OFFRE)} par défaut). Commission calculée automatiquement selon le rôle de chaque intervenant : setter ${eur(PARTS_ROLE.setter.part)}, closer ${eur(PARTS_ROLE.closer.part)}, full cycle ${eur(PARTS_ROLE.both.part)}, setter d'agence ${tauxAg} % du prix, plus le bonus de ${BONUS_TAUX} % au-delà de ${eur(BONUS_SEUIL)}.`}</p>`;
 
   /* Commissions : dues ce mois-ci, acquises à venir, historique. */
   const moisCle = today().slice(0, 7);
   const venduesMois = new Set((state.ficheEvents || []).filter(ev => ev.vers_etape === "onboarding" && isoDay(new Date(ev.created_at)).startsWith(moisCle)).map(ev => ev.fiche_id));
-  const comDe = f => focus ? partsFiche(f).filter(x => x.id === focus).reduce((t, x) => t + x.part + x.bonus, 0) : partCommerciale(f).total;
+  const comDe = f => focus || AG ? partsFiche(f).filter(x => x.id === focus).reduce((t, x) => t + x.part + x.bonus, 0) : partCommerciale(f).total;
   const dueMois = F.filter(f => venduesMois.has(f.id)).reduce((t, f) => t + comDe(f), 0);
   const aVenir = F.filter(f => f.statut !== "perdu" && f.etape === "paiement" && !ficheVendue(f)).reduce((t, f) => t + comDe(f), 0);
   const histo = [];
@@ -13699,12 +13694,12 @@ function viewStats(){
   const pObj = Math.min(1, dueMois / Math.max(1, objectif));
   const comms = `<section class="st-panel st-pay">
     <div class="st-pay-glow" aria-hidden="true"></div>
-    <header class="st-ph"><h3>Commissions${membre ? ` · ${esc((membre.full_name || "").split(" ")[0])}` : ""}</h3><span class="st-pill ${dueMois ? "due" : "pot"}">${dueMois ? "À verser" : "En cours"}</span></header>
+    <header class="st-ph"><h3>${AG ? "Commissions de vos setters" : "Commissions"}${membre ? ` · ${esc((membre.full_name || "").split(" ")[0])}` : ""}</h3><span class="st-pill ${dueMois ? "due" : "pot"}">${dueMois ? "À verser" : "En cours"}</span></header>
     <div class="st-pay-b">
       <small>Dues ce mois-ci</small>
       <b class="st-big" data-st-count="${dueMois}" data-st-eur="1">${eur(dueMois)}</b>
-      <div class="st-prog"><i style="width:${pObj * 100}%"></i></div>
-      <div class="st-progl"><span>${pObj >= 1 ? "Objectif atteint" : `${eur(Math.max(0, objectif - dueMois))} avant l'objectif`}</span><span>Objectif ${eur(objectif)}</span></div>
+      ${AG ? "" : `<div class="st-prog"><i style="width:${pObj * 100}%"></i></div>
+      <div class="st-progl"><span>${pObj >= 1 ? "Objectif atteint" : `${eur(Math.max(0, objectif - dueMois))} avant l'objectif`}</span><span>Objectif ${eur(objectif)}</span></div>`}
       <div class="st-mini2">
         <div><small>À venir</small><b>${eur(aVenir)}</b><em>fiches au paiement</em></div>
         <div><small>Ventes du mois</small><b>${F.filter(f => venduesMois.has(f.id)).length}</b><em>${eur(F.filter(f => venduesMois.has(f.id)).reduce((t, f) => t + montantFiche(f), 0))} de CA</em></div>
@@ -13717,8 +13712,9 @@ function viewStats(){
   <section class="st">
     <header class="st-top">
       <div class="st-titre">
-        <span class="st-av st-av-lg" style="--h:${membre ? stTeinte(membre.id) : 214}">${membre ? esc((membre.full_name || "?").slice(0, 1).toUpperCase()) : "N"}</span>
-        <div><h2>Statistiques</h2><p>${membre ? `${stNom(membre)} · ${stRole(membre)}` : `Toute l'équipe · ${actifs.length} commerciaux actifs · ${stNb((state.fiches || []).length)} fiches`}</p></div>
+        <span class="st-av st-av-lg" style="--h:${membre ? stTeinte(membre.id) : 214}">${membre ? esc((membre.full_name || "?").slice(0, 1).toUpperCase()) : AG ? esc(nomAgence(agenceCourante()).slice(0, 1).toUpperCase()) : "N"}</span>
+        <div><h2>Statistiques</h2><p>${membre ? `${stNom(membre)} · ${stRole(membre)}` : AG ? `${esc(nomAgence(agenceCourante()))} · ${state.team.length} setter${state.team.length > 1 ? "s" : ""} · ${stNb((state.fiches || []).length)} fiche${(state.fiches || []).length > 1 ? "s" : ""} travaillées`
+          : `Toute l'équipe · ${actifs.length} commerciaux actifs · ${stNb((state.fiches || []).length)} fiches`}</p></div>
       </div>
       ${membre ? `<button type="button" class="st-chip" data-st-focus=""><span class="st-av" style="--h:${stTeinte(membre.id)}">${esc((membre.full_name || "?").slice(0, 1))}</span>${stNom(membre)}<span aria-hidden="true">✕</span></button>` : ""}
       <div class="st-seg" role="group" aria-label="Période">${ST_PLAGES.map(p => `<button type="button" data-st-plage="${p.id}" class="${p.id === P.id ? "on" : ""}">${p.l}</button>`).join("")}</div>
@@ -13733,7 +13729,7 @@ function viewStats(){
 
     <div class="st-g2">
       <section class="st-panel">
-        <header class="st-ph st-ph-row"><div><h3>${mesure.l} dans le temps</h3><p>${membre ? stNom(membre) : "Toute l'équipe"} · ${P.pas > 1 ? `par tranches de ${P.pas} jours` : "par jour"} · ${mesure.d}</p></div>
+        <header class="st-ph st-ph-row"><div><h3>${mesure.l} dans le temps</h3><p>${membre ? stNom(membre) : AG ? "Vos setters" : "Toute l'équipe"} · ${P.pas > 1 ? `par tranches de ${P.pas} jours` : "par jour"} · ${mesure.d}</p></div>
           <label class="st-sw"><button type="button" role="switch" aria-checked="${state.stComparer !== false}" id="stComparer"><i></i></button>Période précédente</label></header>
         <div class="st-chart" id="stChart"></div>
       </section>
@@ -13742,16 +13738,14 @@ function viewStats(){
 
     <div class="st-g3">
       ${stPanneau("Entonnoir", "Comment un prospect devient client", entonnoir)}
-      ${stPanneau("Équipe", "Setters, closers et full cycle", donut)}
+      ${stPanneau(AG ? "Vos setters" : "Équipe", AG ? "Setters actifs et commission" : "Setters, closers et full cycle", donut)}
       ${stPanneau("Activité de prospection", "Prospects contactés, 26 dernières semaines", heat)}
     </div>
 
     ${stPanneau("Rythme de prospection", "Prospects différents contactés par jour, par semaine et par mois", rythme)}
 
-    ${stPanneau("Valeur des prospects et commissions", `Selon l'étape de chaque fiche active${membre ? ` de ${stNom(membre)}` : ""}`, valeurs)}
-
     <div class="st-g2">
-      ${stPanneau("Membres", "Clique sur une ligne pour filtrer toute la page", membres)}
+      ${stPanneau("Valeur des prospects et commissions", `Selon l'étape de chaque fiche active${membre ? ` de ${stNom(membre)}` : ""}`, valeurs)}
       ${comms}
     </div>
   </section>`;
@@ -13833,6 +13827,101 @@ function wireStats(){
       n.textContent = enEur ? eur(v) : stNb(v); if (p < 1 && n.isConnected) requestAnimationFrame(pas); };
     requestAnimationFrame(pas);
   });
+}
+/* ---------- Statistiques et accueil d'une agence partenaire ----------
+   La base ne rend que l'activité de ses setters (stats_agence) ; la page
+   Statistiques les affiche comme celles de l'équipe, le temps d'un rendu. */
+function cleStatsAg(){ return state.apercuAgence || "moi"; }
+async function chargerStatsAg(){
+  const cle = cleStatsAg();
+  state.statsAgCle = cle;
+  try {
+    const d = await store.statsAgence(cle === "moi" ? null : cle);
+    if (state.statsAgCle !== cle) return;
+    state.statsAg = d || {}; state.statsAgT = Date.now();
+  } catch (e) {
+    if (state.statsAgCle !== cle) return;
+    state.statsAg = { erreur:e.message || "Lecture impossible" };
+  }
+  if (["accueil", "stats"].includes(state.view)) render();
+}
+function statsAgPret(){
+  if (state.statsAgCle !== cleStatsAg() || state.statsAg === undefined){
+    state.statsAg = null; state.statsAgCle = cleStatsAg(); setTimeout(chargerStatsAg, 0);
+  } else if (state.statsAg && Date.now() - (state.statsAgT || 0) > 60000){
+    state.statsAgT = Date.now(); setTimeout(chargerStatsAg, 0);
+  }
+  return !!state.statsAg;
+}
+function sourceAgence(d){
+  const a0 = agenceCourante() || {}, ag = a0.id || state.me?.id;
+  const team = (d.setters || []).map(x => ({ id:x.id, full_name:x.nom, role:"commercial", mission:"setter",
+    agence_id:ag, is_active:x.actif !== false, created_at:x.depuis }));
+  const fiches = (d.fiches || []).map(x => ({ id:x.f, entreprise:x.entreprise, etape:x.etape, statut:x.statut,
+    responsable_id:x.resp || null, intervenants:x.inter || [], donnees:{ offre_montant:x.montant } }));
+  /* Étapes déjà atteintes (tout le journal) : posées très loin dans le passé,
+     elles comptent dans l'entonnoir mais pas dans les courbes. */
+  const ancien = new Date(Date.now() - 3000 * JOUR_MS).toISOString();
+  const ficheEvents = [
+    ...(d.events || []).map(x => ({ fiche_id:x.f, user_id:x.u, type:x.t, vers_etape:x.v, note:x.p ? "Perdue" : "", created_at:x.at })),
+    ...(d.fiches || []).flatMap(x => (x.etapes || []).map(v => ({ fiche_id:x.f, user_id:null, type:"etape", vers_etape:v, created_at:ancien })))
+  ];
+  const rdvs = (d.rdv || []).map(x => ({ setter_id:x.u, created_at:x.cree, debut:x.debut, statut:x.statut }));
+  return { team, fiches, ficheEvents, rdvs, agences:[{ ...a0, id:ag, taux_setters:d.taux ?? a0.taux_setters ?? 20 }] };
+}
+function avecSource(src, fn){
+  const old = {};
+  Object.keys(src).forEach(k => { old[k] = state[k]; state[k] = src[k]; });
+  try { return fn(); } finally { Object.keys(src).forEach(k => { state[k] = old[k]; }); }
+}
+function viewAccueilAgence(){
+  const pret = statsAgPret(), d = state.statsAg || {};
+  const nom = esc(nomAgence(agenceCourante()));
+  const h = new Date().getHours(), salut = h < 5 || h >= 18 ? "Bonsoir" : "Bonjour";
+  const pl = (n, s, p = s + "s") => n > 1 ? p : s;
+  const msg = (cls, txt) => `<span class="ac-msg ${cls}"><i aria-hidden="true"></i>${txt}</span>`;
+  const dispo = Number(d.disponibles) || 0;
+  const t24 = new Set((d.events || []).filter(e => Date.now() - new Date(e.at) < JOUR_MS).map(e => e.f)).size;
+  const t7 = new Set((d.events || []).filter(e => Date.now() - new Date(e.at) < 7 * JOUR_MS).map(e => e.f)).size;
+  const now = new Date();
+  const aVenir = (d.rdv || []).filter(r => new Date(r.debut) > now && !["annule", "absent"].includes(r.statut))
+    .sort((a, b) => String(a.debut).localeCompare(String(b.debut)));
+  const actifs = (d.setters || []).filter(x => x.actif !== false).length;
+  const charge = msg("neutre", "Chargement…");
+  const tuile = (k, titre, desc, lignes, icone) => `
+    <button type="button" class="ac-tile" data-ac="${k}">
+      <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${icone}</svg></span>
+      <span class="ac-txt"><b>${titre}</b><small>${desc}</small></span>
+      <span class="ac-lignes">${lignes.join("")}</span>
+      <span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>`;
+  const tuiles = [
+    tuile("pipeline", "Pipeline", "Les prospects travaillés par vos setters", !pret ? [charge] : [
+      msg(dispo ? "ok" : "neutre", `<b>${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")}`),
+      msg(t24 ? "ok" : "neutre", `<b>${t24}</b> ${pl(t24, "prospect travaillé", "prospects travaillés")} en 24 h`)
+    ], `<rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/>`),
+    tuile("rdv", "Rendez-vous", "Réservés par vos setters", !pret ? [charge] : [
+      aVenir.length ? msg("warn", `<b>${aVenir.length}</b> rendez-vous à venir`) : msg("neutre", "Aucun rendez-vous à venir"),
+      aVenir[0] ? msg("neutre", `Prochain : ${esc(new Date(aVenir[0].debut).toLocaleDateString("fr-FR", { timeZone:RDV_TZ, weekday:"short", day:"numeric", month:"short" }))} à ${rdvHeure(aVenir[0].debut)}`) : ""
+    ], `<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="m9 15 2 2 4-4"/>`),
+    tuile("guide", "Guide", "Script, objections et méthode", [msg("neutre", "Le guide remis à vos setters")],
+      `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>`),
+    tuile("vitrine", "Page vitrine", "Le site vu par les artisans", [msg("ok", "noryalead.com en ligne")],
+      `<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>`),
+    tuile("stats", "Statistiques", "L'activité et les commissions de vos setters", !pret ? [charge] : [
+      msg(t7 ? "ok" : "neutre", `<b>${t7}</b> ${pl(t7, "prospect contacté", "prospects contactés")} en 7 jours`),
+      msg("neutre", `<b>${actifs}</b> ${pl(actifs, "setter actif", "setters actifs")}`)
+    ], `<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>`)
+  ];
+  return `
+  <section class="ac">
+    <header class="ac-head">
+      <p class="ac-date">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
+      <h2>${salut}, ${nom}.</h2>
+      <p class="ac-resume">${pret ? `<b class="ac-vert">${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")} · <b class="${aVenir.length ? "ac-ambre" : "ac-vert"}">${aVenir.length}</b> rendez-vous à venir` : "Chargement…"}</p>
+    </header>
+    <div class="ac-grid ac-5">${tuiles.join("")}</div>
+  </section>`;
 }
 /* Numéro de semaine ISO (lundi premier jour). */
 function semaineISO(d){
