@@ -10920,6 +10920,8 @@ function lignePipeline(f){
   if ((f.etape === "contact" || f.etape === "call") && plein(d.rdv_date))
     puces.push(`<span class="kb-chip accent">RDV ${esc(rdvFR(d.rdv_date))}</span>`);
   if (rel && rel.date <= today()) puces.push(`<span class="kb-chip accent">Relance due</span>`);
+  if (auditPublie(f)) puces.push(`<span class="kb-chip accent">Audit prêt</span>`);
+  else if (d.audit_demande) puces.push(`<span class="kb-chip amber">Audit demandé</span>`);
   if (al === "orange") puces.push(`<span class="kb-chip amber">Immobile ${joursDansEtape(f)} j</span>`);
   const jl = jourLivraison(f);
   if (jl) puces.push(`<span class="kb-chip ${livraisonEnRetard(f) ? "red" : "accent"}" title="Jour de livraison">Jour ${jl}</span>`);
@@ -11357,7 +11359,7 @@ function ouvrirFiche(id){
       </div>
       <div class="fm-onglets">
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
-        <button type="button" id="fmAudit" class="fm-audit">Générer l'audit <small>PDF client</small></button>
+        ${boutonAudit(f)}
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
@@ -11415,8 +11417,17 @@ function ouvrirFiche(id){
   /* Panneaux Estimation / Détails : un seul ouvert à la fois. */
   /* Audit client : on enregistre la fiche, puis on passe à l'écran d'audit. */
   m.querySelector("#fmAudit").onclick = async () => {
-    if (!isAdmin()) return genererAuditDirect(f.id, enregistrer);
-    await enregistrer(); avantFermeture = null; ouvrirAuditClient(f.id);
+    if (isAdmin()){ await enregistrer(); avantFermeture = null; return ouvrirAuditClient(f.id); }
+    /* Commercial : l'audit publié se télécharge ; sinon il le demande à l'administrateur. */
+    if (auditPublie(f)) return genererAuditDirect(f.id, enregistrer);
+    if (dn(f).audit_demande) return;
+    await enregistrer(); avantFermeture = null;
+    try {
+      const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), audit_demande:{ par:state.me.id, le:new Date().toISOString() } } });
+      if (maj){ rangerFiche(maj); f = maj; }
+      toast("Audit demandé : il apparaîtra sur la fiche dès qu'il sera prêt.");
+      closeModal(); ouvrirFiche(f.id); render();
+    } catch (err){ toast("Demande non envoyée : " + err.message, "err"); }
   };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
@@ -13660,6 +13671,27 @@ function ago(ts){
   return dateFR(ts);
 }
 
+/* Administrateur : les audits demandés par les commerciaux, à préparer et publier. */
+function auditsDemandes(){
+  if (!isAdmin()) return "";
+  const l = state.fiches.filter(f => dn(f).audit_demande && !auditPublie(f) && f.statut === "actif")
+    .sort((a, b) => String(dn(a).audit_demande.le).localeCompare(String(dn(b).audit_demande.le)));
+  if (!l.length) return "";
+  return `<div class="card audits-dem">
+    <div class="card-head"><h3>Audits demandés <span class="kb-chip amber">${l.length}</span></h3></div>
+    <div class="todo">${l.map(f => { const q = membreDe(dn(f).audit_demande.par); return `
+      <div class="todo-row">
+        <div class="avatar sm">${esc(initials(f.entreprise))}</div>
+        <div class="todo-body"><b>${esc(f.entreprise)}</b><small>Demandé par ${esc(q ? (q.full_name || q.email) : "un commercial")} · ${esc(ago(dn(f).audit_demande.le))}</small></div>
+        <button class="ihb ihb-ghost" data-audit-fiche="${esc(f.id)}"><span class="ihb-label">Préparer</span></button>
+      </div>`; }).join("")}</div>
+  </div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("[data-audit-fiche]");
+  if (b && isAdmin()) ouvrirAuditClient(b.dataset.auditFiche);
+});
+
 function reminder(tone, icon, value, title, sub, go){
   return `<button class="reminder" data-go="${go}">
     <span class="rem-icon ${tone}">${icon}</span>
@@ -13919,6 +13951,7 @@ function viewDashboard(){
   </div>
   ${portfolio}
   ${kpis}
+  ${auditsDemandes()}
   <div class="grid-2">${taches}${activite}</div>
   <div class="grid-3 wide-first">${courbe}${objectif}${classement}</div>`;
 }
@@ -15464,7 +15497,7 @@ const docImpression = `<script>addEventListener("load", () => setTimeout(() => p
 /* ---------- Audit pré-réglé ----------
    La base remplit donnees.audit_client à l'arrivée de chaque prospect
    (fonction audit_prerempli) à partir de ce que la prospection a relevé.
-   Le commercial génère le PDF d'un clic ; l'administrateur peut le retoucher. */
+   L'administrateur le vérifie et le publie ; le commercial le télécharge ensuite. */
 function auditDeFiche(f){
   const prec = dn(f).audit_client || {};
   const sel = {};
@@ -15477,7 +15510,7 @@ function constatAuto(sel){
   const it = ["c", "i", "a"].flatMap(g => auditRetenus(sel).flatMap(x => x.items).filter(i => i.g === g))[0];
   return it ? `${it.t} : ${it.x.charAt(0).toLowerCase()}${it.x.slice(1)}` : "";
 }
-/* Bouton « Générer l'audit » côté commercial : le document part tout de suite.
+/* Bouton « Télécharger l'audit » côté commercial : l'audit publié part tout de suite.
    La fenêtre est ouverte dans le geste du clic, avant l'enregistrement de la fiche. */
 async function genererAuditDirect(id, avant){
   const fen = window.open("", "_blank");
@@ -15485,12 +15518,18 @@ async function genererAuditDirect(id, avant){
   const f = state.fiches.find(x => x.id === id);
   if (!f){ fen?.close(); return; }
   const a = auditDeFiche(f);
-  if (!auditRetenus(a.sel).length){
-    fen?.close();
-    toast("Aucun point relevé sur ce prospect : coche ce que tu as vu.");
-    return ouvrirAuditClient(id);
-  }
+  if (!auditRetenus(a.sel).length){ fen?.close(); return toast("Cet audit est vide : demande à l'administrateur de le compléter.", "err"); }
   ouvrirDocument(documentAuditHTML(f, a), `Audit ${f.entreprise} Norya`, fen);
+}
+
+/* L'audit est publié par l'administrateur : avant, le commercial ne peut que le demander. */
+const auditPublie = f => !!dn(f).audit_client?.publie_le;
+function boutonAudit(f){
+  const d = dn(f);
+  if (isAdmin()) return `<button type="button" id="fmAudit" class="fm-audit">${d.audit_demande && !auditPublie(f) ? "Audit demandé" : auditPublie(f) ? "Modifier l'audit" : "Préparer l'audit"} <small>${d.audit_demande && !auditPublie(f) ? "à préparer" : "PDF client"}</small></button>`;
+  if (auditPublie(f)) return `<button type="button" id="fmAudit" class="fm-audit">Télécharger l'audit <small>PDF client vérifié</small></button>`;
+  if (d.audit_demande) return `<button type="button" id="fmAudit" class="fm-audit" disabled>Audit demandé <small>en préparation</small></button>`;
+  return `<button type="button" id="fmAudit" class="fm-audit">Demander l'audit <small>préparé par Norya</small></button>`;
 }
 
 /* ---------- Écran de réglage (administrateur) ---------- */
@@ -15524,7 +15563,7 @@ function ouvrirAuditClient(id){
       </details>
       <div class="au-legende">${Object.values(AUDIT_GRAV).map(g => `<span><i style="background:${g.coul}"></i>${g.label}</span>`).join("")}</div>
     </div>`,
-    footer:`<span class="au-total" id="auTotal"></span>${btnIhb("auRetour", "Retour à la fiche", "ihb-ghost")}${btnIhb("auPdf", "Générer le PDF")}` });
+    footer:`<span class="au-total" id="auTotal"></span>${btnIhb("auRetour", "Retour à la fiche", "ihb-ghost")}${btnIhb("auPdf", "Aperçu PDF", "ihb-ghost")}${btnIhb("auPublier", auditPublie(f) ? "Mettre à jour sur la fiche" : "Publier sur la fiche")}` });
 
   const lire = () => {
     m.querySelectorAll("[data-au]").forEach(cb => {
@@ -15552,17 +15591,27 @@ function ouvrirAuditClient(id){
     const n = ret.flatMap(x => x.items).length;
     $("#auTotal").textContent = `${n} point${n > 1 ? "s" : ""} · score ${auditScore(sel)}/100`;
     $("#auPdf").disabled = !n;
+    $("#auPublier").disabled = !n;
   };
   m.addEventListener("change", peindre);
   m.addEventListener("input", e => { if (e.target.matches("[data-prec]")) lire(); });
   peindre();
 
   const audit = () => ({ sel:{ ...sel }, forts:[...forts], constat:$("#auConstat").value.trim() });
-  const sauver = async a => {
+  /* Brouillon : garde l'état de publication. Publier : visible par le commercial. */
+  const sauver = async (a, publier = false) => {
     try {
-      const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), audit_client:{ ...a, maj:new Date().toISOString() } } });
-      if (maj) rangerFiche(maj);
+      const d = { ...dn(f) }, now = new Date().toISOString();
+      const pub = publier ? now : d.audit_client?.publie_le;
+      d.audit_client = { ...a, maj:now, ...(pub ? { publie_le:pub } : {}) };
+      if (publier) delete d.audit_demande;
+      const maj = await store.updateFiche(f.id, { donnees:d });
+      if (maj){ rangerFiche(maj); return maj; }
     } catch (err){ toast("Audit non enregistré : " + err.message, "err"); }
+  };
+  $("#auPublier").onclick = async () => {
+    lire();
+    if (await sauver(audit(), true)){ toast("Audit publié : il est disponible sur la fiche."); closeModal(); ouvrirFiche(f.id); render(); }
   };
   $("#auRetour").onclick = async () => { lire(); await sauver(audit()); closeModal(); ouvrirFiche(f.id); };
   $("#auPdf").onclick = () => {
@@ -15570,7 +15619,6 @@ function ouvrirAuditClient(id){
     /* La fenêtre s'ouvre dans le geste du clic, sinon le navigateur la bloque. */
     const a = audit();
     ouvrirDocument(documentAuditHTML(f, a), `Audit ${f.entreprise} Norya`);
-    sauver(a);
   };
 }
 
