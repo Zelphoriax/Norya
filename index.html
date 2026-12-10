@@ -3839,6 +3839,205 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .fa-rdv:focus-visible{outline:2px solid #2c5a8c;outline-offset:2px}
 .fa-exemple{position:absolute;right:0;bottom:0;font-size:3.8cqw;color:#8a94a3;text-transform:uppercase;letter-spacing:.12em}
 .nav button.role-off{display:none!important}
+/* ---------- Accueil ---------- */
+.ac{max-width:1100px;margin:0 auto;padding:8px 0 40px}
+.ac-head{margin:18px 0 26px}
+.ac-date{margin:0;color:var(--muted);font-size:13px}.ac-date::first-letter{text-transform:uppercase}
+.ac-head h2{margin:4px 0 8px;font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:650}
+.ac-resume{margin:0;color:var(--text-2);font-size:15px}
+.ac-vert{color:#22c55e}.ac-ambre{color:var(--amber)}
+.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ac-grid.ac-5 .ac-tile:last-child{grid-column:1/-1}
+.ac-tile{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ico txt go" "lig lig lig";gap:14px 16px;align-items:center;padding:22px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s;animation:st-in .45s cubic-bezier(.2,.8,.2,1) both}
+.ac-tile:nth-child(2){animation-delay:50ms}.ac-tile:nth-child(3){animation-delay:100ms}.ac-tile:nth-child(4){animation-delay:150ms}.ac-tile:nth-child(5){animation-delay:200ms}
+.ac-tile:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 0 0 3px var(--accent-soft),var(--sh)}
+.ac-tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ac-ico{grid-area:ico;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.ac-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ac-txt{grid-area:txt;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ac-txt b{font-size:18px;font-weight:620;letter-spacing:-.01em}
+.ac-txt small{color:var(--muted);font-size:13px}
+.ac-go{grid-area:go;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--text-2);transition:transform .25s,background .25s}
+.ac-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ac-tile:hover .ac-go{transform:translateX(3px);background:var(--accent);color:#fff;border-color:var(--accent)}
+.ac-lignes{grid-area:lig;display:flex;flex-wrap:wrap;gap:8px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.ac-lignes:empty{display:none}
+.ac-msg{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2);padding:5px 10px;border-radius:999px;background:var(--surface-2)}
+.ac-msg i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.ac-msg.ok{color:#22c55e;background:rgba(34,197,94,.1)}.ac-msg.ok i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+.ac-msg.warn{color:var(--amber);background:var(--amber-soft)}.ac-msg.warn i{background:var(--amber)}
+.ac-msg b{font-weight:700}
+@media (max-width:720px){.ac-grid{grid-template-columns:1fr}.ac-tile{padding:18px}}
+
+/* ---------- Statistiques ---------- */
+.st{--st-hv:color-mix(in srgb,var(--text) 6%,transparent);--st-good:#22c55e;--st-bad:var(--red);display:grid;gap:16px;padding-bottom:40px}
+@keyframes st-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes st-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+@keyframes st-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes st-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.st .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.st-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:4px 0 6px}
+.st-titre{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.st-titre h2{margin:0;font-size:24px;letter-spacing:-.02em}
+.st-titre p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.st-av{--h:214;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-weight:650;font-size:12.5px;background:conic-gradient(from 200deg,hsl(var(--h) 75% 58%),hsl(calc(var(--h) + 80) 75% 52%),hsl(var(--h) 75% 58%))}
+.st-av-lg{width:42px;height:42px;font-size:16px;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent-soft)}
+.st-chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 4px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:550;animation:st-in .3s both}
+.st-chip .st-av{width:24px;height:24px;font-size:11px}
+.st-chip:hover{background:var(--surface-2)}.st-chip>span:last-child{color:var(--muted)}
+.st-seg{display:flex;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2)}
+.st-seg button{all:unset;cursor:pointer;height:28px;padding:0 13px;border-radius:8px;font:550 12px var(--mono);color:var(--muted)}
+.st-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.2),0 0 0 1px var(--line)}
+.st-seg button:focus-visible,.st-kpi:focus-visible,.st-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.st-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.st-kpi{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:16px;min-height:118px;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh);transition:transform .2s,box-shadow .2s,border-color .2s;animation:st-in .4s cubic-bezier(.2,.8,.2,1) both}
+.st-kpi:hover{transform:translateY(-1px)}
+.st-kpi.on{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 0 3px var(--accent-soft),var(--sh)}
+.st-kl{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:550;color:var(--text-2)}
+.st-kl i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.st-kv{font-size:25px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-ksp{position:absolute;right:0;bottom:0;opacity:.7;pointer-events:none;transition:opacity .2s}
+.st-kpi:hover .st-ksp{opacity:1}
+.st-delta{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;position:relative;z-index:1}
+.st-delta svg{width:9px;height:9px;fill:currentColor}
+.st-delta em{font-style:normal;font-weight:400;color:var(--muted)}
+.st-delta.up,.st-up{color:var(--st-good)}.st-delta.down,.st-down{color:var(--st-bad)}
+.st-conv{cursor:default}.st-conv:hover{transform:none}
+.st-convb{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+.st-anneau{transform:rotate(-90deg);flex:none}
+.st-sub{font-size:11px;color:var(--muted)}
+.st-g2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+.st-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.st-panel{min-width:0;overflow:hidden;position:relative;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh);animation:st-in .45s cubic-bezier(.2,.8,.2,1) both}
+.st-ph{padding:16px 20px 8px}
+.st-ph h3{margin:0;font-size:14px;font-weight:620}
+.st-ph p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.st-ph-row,.st-ph-live{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.st-sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);cursor:pointer}
+.st-sw button{all:unset;cursor:pointer;position:relative;width:30px;height:18px;border-radius:999px;background:var(--line);transition:background .2s}
+.st-sw button[aria-checked="true"]{background:var(--accent)}
+.st-sw button i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.st-sw button[aria-checked="true"] i{left:14px}
+.st-chart{position:relative;padding:0 4px 8px}
+.st-svg{display:block;touch-action:none;user-select:none}
+.st-grid{stroke:var(--line)}.st-ax{fill:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.st-prev{stroke:var(--muted)}
+.st-aire{animation:st-in .5s both}
+.st-ligne{stroke:var(--accent);stroke-dasharray:1;animation:st-draw .9s cubic-bezier(.3,.7,.2,1) both}
+.st-pingc{fill:var(--accent);animation:st-ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+.st-cross{stroke:var(--text-2);opacity:.35}
+.st-dotc{fill:var(--surface);stroke:var(--accent)}.st-dotp{fill:var(--surface);stroke:var(--muted)}
+.st-tip{position:absolute;top:12px;width:184px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);box-shadow:0 12px 30px -10px rgba(0,0,0,.45);font-size:12px;pointer-events:none}
+.st-tip small{color:var(--muted);font-size:11px}
+.st-tip div{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
+.st-tip div span{display:flex;align-items:center;gap:6px}
+.st-tip b{font-family:var(--mono)}
+.st-tp{color:var(--text-2)}
+.st-tip em{display:block;margin-top:4px;font-style:normal;font-size:11px;font-weight:600}
+.st-dc{width:8px;height:8px;border-radius:50%;background:var(--accent)}.st-dp{width:8px;height:2px;background:var(--muted)}
+.st-live{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.st-live b{color:var(--text);font-family:var(--mono)}
+.st-ping{position:relative;width:8px;height:8px}
+.st-ping i{position:absolute;inset:0;border-radius:50%;background:var(--st-good)}
+.st-ping i:first-child{animation:st-ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+.st-feed{display:flex;flex-direction:column;padding:4px 12px 12px}
+.st-ev{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;animation:st-in .35s both}
+.st-ev:first-child{animation-duration:.5s}
+.st-evt{display:flex;flex-direction:column;min-width:0;font-size:12.5px}
+.st-evt span,.st-evt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-evt small{color:var(--muted);font-size:11.5px}
+.st-vide{padding:16px 8px;color:var(--muted);font-size:13px;margin:0}
+.st-funnel{display:flex;flex-direction:column;gap:12px;padding:4px 20px 18px}
+.st-frh{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:6px}
+.st-frh span{color:var(--text-2)}
+.st-frh b{font-family:var(--mono)}
+.st-frh em{margin-left:8px;font-style:normal;font-size:10.5px;color:var(--muted);font-weight:500}
+.st-frb{height:20px;border-radius:6px;background:var(--st-hv);overflow:hidden}
+.st-frb i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),#22d3ee);transform-origin:0 50%;animation:st-grow .7s cubic-bezier(.2,.8,.2,1) both}
+.st-note{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.st-panel>.st-note{padding:0 20px 18px}
+.st-vert{color:var(--st-good)}
+.st-eq{display:flex;align-items:center;gap:18px;padding:6px 20px 20px}
+.st-donut{position:relative;flex:none}
+.st-donut svg{transform:rotate(-90deg)}
+.st-donut>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.st-donut b{font:650 20px var(--mono)}.st-donut small{font-size:10px;color:var(--muted)}
+.st-leg{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.st-leg>div:not(.st-leg-parts){display:flex;align-items:center;gap:8px;font-size:12.5px}
+.st-leg i{width:9px;height:9px;border-radius:3px;flex:none}
+.st-leg span{flex:1;color:var(--text-2)}
+.st-leg b{font-family:var(--mono)}
+.st-leg-parts{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--muted)}
+.st-leg-parts b{color:var(--text);font-family:var(--mono);font-weight:600}
+.st-heat{padding:4px 20px 18px}
+.st-hg{display:flex;gap:3px}
+.st-hg>div{flex:1;display:flex;flex-direction:column;gap:3px}
+.st-hg span{aspect-ratio:1;border-radius:3px;transition:transform .15s}
+.st-hg span:hover{transform:scale(1.25)}
+.st-hleg{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11.5px;color:var(--muted)}
+.st-hleg b{color:var(--text);font-family:var(--mono)}
+.st-hsc{display:flex;align-items:center;gap:3px}.st-hsc i{width:10px;height:10px;border-radius:2px}
+.st-mini3,.st-mini2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.st-mini2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.st-mini3>div,.st-mini2>div{display:flex;flex-direction:column;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);min-width:0}
+.st-mini3 small,.st-mini2 small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.st-mini3 b,.st-mini2 b{font:650 14px var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-mini3 em,.st-mini2 em{font-style:normal;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-rythme{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:6px 20px 20px}
+.st-ryh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.st-ryh h4{margin:0;font-size:12.5px;font-weight:600}
+.st-ryh span{font-size:11.5px;color:var(--muted)}
+.st-ryh b{color:var(--text);font-family:var(--mono)}
+.st-bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding-bottom:18px}
+.st-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.st-bar i{display:block;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,transparent));transform-origin:50% 100%;animation:st-in .5s both}
+.st-bar:last-child i{background:linear-gradient(180deg,#22d3ee,var(--accent))}
+.st-bar small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
+.st-scroll{overflow-x:auto}
+.st-tab{width:100%;min-width:640px;border-collapse:collapse;font-size:12.5px}
+.st-tab th{padding:8px 10px;text-align:left;font-size:10.5px;font-weight:550;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.st-tab th:first-child,.st-tab td:first-child{padding-left:20px}.st-tab th:last-child,.st-tab td:last-child{padding-right:20px}
+.st-tab td{padding:10px;border-top:1px solid var(--line-soft)}
+.st-tab .r{text-align:right}
+.st-tab tfoot td{font-weight:650;border-top:1px solid var(--line)}
+.st-tab th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;text-transform:uppercase}
+.st-tab th button.on,.st-tab th button:hover{color:var(--text)}
+.st-tab th button span{font-size:9px}
+.st-rep{font-size:11.5px;color:var(--muted)}
+.st-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:650}
+.st-pill.pot{background:var(--st-hv);color:var(--text-2)}
+.st-pill.acq{background:var(--amber-soft);color:var(--amber)}
+.st-pill.due{background:rgba(34,197,94,.14);color:var(--st-good)}
+.st-mem tbody tr{cursor:pointer;transition:background .15s}
+.st-mem tbody tr:hover{background:var(--st-hv)}
+.st-mem tbody tr.on{background:var(--accent-soft)}
+.st-mem td.top{color:var(--text)}.st-mem td.mono{color:var(--muted)}
+.st-who{display:flex;align-items:center;gap:10px}
+.st-who .st-av{width:30px;height:30px;border-radius:9px}
+.st-who>span:last-child{display:flex;flex-direction:column;line-height:1.25}
+.st-who small{font-size:11px;color:var(--muted)}
+.st-mem td.r small{display:block;font-family:var(--mono);font-size:10.5px}
+.st-spark{display:inline-block;vertical-align:middle;overflow:visible}
+.st-pay{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 20%,var(--surface)),var(--surface) 60%)}
+.st-pay-glow{position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 35%,transparent),transparent);pointer-events:none}
+.st-pay .st-ph{display:flex;align-items:center;justify-content:space-between;position:relative}
+.st-pay-b{position:relative;padding:4px 20px 20px}
+.st-pay-b>small{font-size:11.5px;color:var(--muted)}
+.st-big{display:block;font-size:32px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.st-prog{height:8px;margin-top:12px;border-radius:999px;background:var(--st-hv);overflow:hidden}
+.st-prog i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#22d3ee);transition:width .7s}
+.st-progl{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted)}
+.st-pay-b h4{margin:18px 0 4px;font-size:10.5px;font-weight:550;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.st-hist{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line-soft);font-size:12px}
+.st-hist>span{width:34px;color:var(--text-2)}
+.st-hist>div{flex:1;height:6px;border-radius:999px;background:var(--st-hv);overflow:hidden}
+.st-hist>div i{display:block;height:100%;border-radius:999px;background:var(--accent);transform-origin:0 50%;animation:st-grow .7s both}
+.st-hist>b{width:64px;text-align:right;font-weight:600}
+.st-hist>em{width:54px;text-align:right;font-style:normal;font-size:10.5px;color:var(--muted)}
+@media (max-width:1280px){.st-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.st-g3{grid-template-columns:repeat(2,minmax(0,1fr))}.st-g3>:last-child{grid-column:1/-1}}
+@media (max-width:1100px){.st-g2{grid-template-columns:1fr}}
+@media (max-width:760px){.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.st-g3{grid-template-columns:1fr}.st-rythme{grid-template-columns:1fr}.st-ksp{display:none}.st-kv{font-size:21px}.st-delta em{display:none}.st-eq{flex-direction:column;align-items:stretch}.st-donut{align-self:center}}
+@media (prefers-reduced-motion:reduce){.st *,.ac *,.ac-tile{animation-duration:1ms!important;transition-duration:1ms!important}}
 </style>
 </head>
 <body>
@@ -4078,13 +4277,21 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   <aside class="sidebar" id="sidebar">
     <div class="sb-brand"><div class="mark">N</div><span>Norya</span></div>
     <nav class="nav" id="nav">
-      <button data-view="pipeline" class="on">
+      <button data-view="accueil" id="navAccueil" class="on">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+        <span class="nav-label">Accueil</span>
+      </button>
+      <button data-view="pipeline">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></svg>
         <span class="nav-label">Pipeline</span>
       </button>
       <button data-view="pilotage">
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
         <span class="nav-label">Tableau de bord</span>
+      </button>
+      <button data-view="stats" id="navStats" class="hidden">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+        <span class="nav-label">Statistiques</span>
       </button>
       <button data-view="suivi" id="navSuivi" class="hidden">
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/></svg>
@@ -6311,7 +6518,7 @@ if (DEMO) Object.assign(store, demoStore);
    ========================================================= */
 const state = {
   me:null, team:[], prospects:[], goals:[], sessions:[], activities:[], applications:[],
-  selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"pipeline",
+  selected:new Set(), viewAs:null, allProspects:[], page:1, messages:[], reactions:[], chatMuted:false, view:"accueil",
   fiches:[], ficheEvents:[], pFiltre:{ statut:"actif", resp:"", q:"", role:"", type:"" }, pFerme:new Set(), pOuvert:new Set(),
   q:"", filterStatus:"", filterOwner:"", filterCand:"", sort:{ col:"created_at", dir:"desc" }, theme:"bleu"
 };
@@ -6422,7 +6629,7 @@ const agenceDe = t => !t?.agence_id ? null
 const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
 const VUES_PARTENAIRE = ["pipeline", "rdv", "equipe", "suivi", "guide"];
-const VUES_SETTER_AGENCE = ["pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
+const VUES_SETTER_AGENCE = ["accueil", "pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
 
@@ -12503,12 +12710,13 @@ const HEURES_DISPO = Array.from({ length:33 }, (_, i) => {
 
 async function chargerRdv(){
   state.rdvCharge = Date.now();
+  const premier = !state.rdvs;
   try {
     const [r, d] = await Promise.all([store.rdvs(), store.dispos()]);
     state.rdvs = r; state.dispos = d.map(x => ({ ...x, debut:String(x.debut).slice(0, 5), fin:String(x.fin).slice(0, 5) }));
   } catch (e){ state.rdvs = state.rdvs || []; state.dispos = state.dispos || []; toast("Rendez-vous : " + e.message, "err"); }
   paintRdvBadge();
-  if (state.view === "rdv") render();
+  if (state.view === "rdv" || (premier && ["accueil", "stats"].includes(state.view))) render();
 }
 function paintRdvBadge(){
   const b = $("#rdvBadge"); if (!b) return;
@@ -12763,6 +12971,7 @@ function appliquerNavRole(){
   document.querySelectorAll("#nav button[data-view]").forEach(b => {
     b.classList.toggle("role-off", !!permises && !permises.includes(b.dataset.view));
   });
+  $("#navStats")?.classList.toggle("hidden", !isAdmin());
   const suivi = $("#navSuivi");
   if (!suivi) return;
   const visible = !!permises || (isAdmin() && (state.agences || []).length > 0);
@@ -13072,12 +13281,574 @@ function creerAccesForm(pre = {}){
   };
 }
 
+/* ---------- Accueil ----------
+   La porte d'entrée après la connexion : quatre accès (CRM, vitrine, guide,
+   rendez-vous) et, sous chacun, l'état du moment en une ligne. */
+function acDisponibles(){
+  return (state.fiches || []).filter(f => f.statut === "actif" && f.etape === "prospect").length;
+}
+function acRdvAPrendre(){
+  const now = new Date();
+  return (state.rdvs || []).filter(r => r.statut === "a_attribuer" && new Date(r.debut) > now);
+}
+function viewAccueil(){
+  if (!state.rdvs && !state.rdvCharge) setTimeout(chargerRdv);
+  const me = viewer(), prenom = esc(String(me?.full_name || "").split(" ")[0] || "");
+  const h = new Date().getHours();
+  const salut = h < 5 || h >= 18 ? "Bonsoir" : "Bonjour";
+  const dispo = acDisponibles();
+  const aujourd = (state.fiches || []).filter(f => f.statut === "actif" && f.prochaine_action_date === today()).length;
+  const aPrendre = acRdvAPrendre();
+  const prochain = (state.rdvs || []).filter(r => ["attribue", "a_attribuer"].includes(r.statut) && new Date(r.debut) > new Date())
+    .sort((a, b) => String(a.debut).localeCompare(String(b.debut)))[0];
+  const nbRdv = state.rdvs ? aPrendre.length : null;
+  const semaine = (() => {
+    const d0 = Date.now() - 7 * JOUR_MS;
+    return new Set((state.ficheEvents || []).filter(e => new Date(e.created_at) > d0).map(e => e.fiche_id)).size;
+  })();
+  const pl = (n, s, p = s + "s") => n > 1 ? p : s;
+  const msg = (cls, txt) => `<span class="ac-msg ${cls}"><i aria-hidden="true"></i>${txt}</span>`;
+  const tuile = (k, titre, desc, lignes, icone) => `
+    <button type="button" class="ac-tile" data-ac="${k}">
+      <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${icone}</svg></span>
+      <span class="ac-txt"><b>${titre}</b><small>${desc}</small></span>
+      <span class="ac-lignes">${lignes.join("")}</span>
+      <span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>`;
+  const tuiles = [
+    tuile("pipeline", "CRM", "Pipeline et fiches prospects", [
+      msg(dispo ? "ok" : "neutre", `<b>${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")}`),
+      aujourd ? msg("warn", `<b>${aujourd}</b> ${pl(aujourd, "fiche")} à traiter aujourd'hui`) : ""
+    ], `<rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/>`),
+    tuile("rdv", "Rendez-vous", "Créneaux réservés par les prospects", [
+      nbRdv === null ? msg("neutre", "Chargement…")
+        : nbRdv ? msg("warn", `<b>${nbRdv}</b> ${pl(nbRdv, "rendez-vous à prendre", "rendez-vous à prendre")}`)
+        : msg("ok", "Aucun rendez-vous en attente"),
+      prochain ? msg("neutre", `Prochain : ${esc(new Date(prochain.debut).toLocaleDateString("fr-FR", { timeZone:RDV_TZ, weekday:"short", day:"numeric", month:"short" }))} à ${rdvHeure(prochain.debut)}`) : ""
+    ], `<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="m9 15 2 2 4-4"/>`),
+    tuile("guide", "Guide", "Script, objections et méthode", [
+      msg("neutre", "Le script d'appel et la fiche prospect")
+    ], `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>`),
+    tuile("vitrine", "Page vitrine", "Le site vu par les artisans", [
+      msg("ok", "noryalead.com en ligne")
+    ], `<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>`),
+    ...(isAdmin() ? [tuile("stats", "Statistiques", "Activité, ventes et commissions", [
+      msg(semaine ? "ok" : "neutre", `<b>${semaine}</b> ${pl(semaine, "prospect contacté", "prospects contactés")} en 7 jours`)
+    ], `<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>`)] : [])
+  ];
+  const resume = [
+    `<b class="ac-vert">${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")}`,
+    nbRdv === null ? "" : `<b class="${nbRdv ? "ac-ambre" : "ac-vert"}">${nbRdv}</b> rendez-vous à prendre`
+  ].filter(Boolean).join(" · ");
+  return `
+  <section class="ac">
+    <header class="ac-head">
+      <p class="ac-date">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
+      <h2>${salut}${prenom ? " " + prenom : ""}.</h2>
+      <p class="ac-resume">${resume}</p>
+    </header>
+    <div class="ac-grid${isAdmin() ? " ac-5" : ""}">${tuiles.join("")}</div>
+  </section>`;
+}
+function wireAccueil(){
+  document.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
+    const k = b.dataset.ac;
+    if (k === "vitrine") return voirVitrineDepuisCrm();
+    goTo(k);
+  });
+}
+
+/* ---------- Statistiques (administrateur) ----------
+   Tout se calcule à partir du journal des fiches (chaque changement d'étape
+   ou de statut, avec son auteur et sa date), des rendez-vous et des fiches.
+   Un clic sur un membre filtre toute la page sur lui. */
+const ST_PLAGES = [
+  { id:"7",   l:"7 J",  jours:7,   pas:1 },
+  { id:"30",  l:"30 J", jours:30,  pas:1 },
+  { id:"90",  l:"90 J", jours:90,  pas:3 },
+  { id:"365", l:"12 M", jours:364, pas:7 }
+];
+const ST_MESURES = [
+  { id:"contactes", l:"Prospects contactés", d:"Fiches différentes travaillées chaque jour" },
+  { id:"inter",     l:"Interactions",        d:"Changements d'étape et de statut" },
+  { id:"rdv",       l:"Rendez-vous",         d:"Réservés ou passés en Call" },
+  { id:"ventes",    l:"Ventes",              d:"Clients passés en livraison" },
+  { id:"ca",        l:"Chiffre d'affaires",  d:"Montant des ventes", eur:true }
+];
+const ST_JOURS = 730;
+const stDebutJour = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const stAgo = iso => { const d = new Date(iso); d.setHours(0, 0, 0, 0); return Math.round((stDebutJour() - d) / JOUR_MS); };
+const stSomme = (a, de, a2) => { let s = 0; for (let i = Math.max(0, de); i < Math.min(a.length, a2); i++) s += a[i]; return s; };
+const stPct = (a, b) => b === 0 ? (a > 0 ? null : 0) : (a - b) / b * 100;
+const stNb = n => Math.round(n).toLocaleString("fr-FR");
+const stCourt = n => n >= 1e4 ? (n / 1e3).toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " k" : stNb(n);
+const stJour = (ago, long) => new Date(Date.now() - ago * JOUR_MS).toLocaleDateString("fr-FR", long ? { weekday:"short", day:"numeric", month:"short" } : { day:"numeric", month:"short" });
+const stMembre = id => state.team.find(t => t.id === id);
+const stNom = t => esc(t?.full_name || t?.email || "Membre");
+const stRole = t => !t ? "" : t.role === "admin" ? "Admin" : t.agence_id ? "Setter agence" : (PARTS_ROLE[t.mission] || PARTS_ROLE.both).label;
+const stTeinte = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 360; };
+
+/* Fiches du périmètre : toutes, ou celles où le membre choisi intervient. */
+function stFiches(focus){
+  const F = (state.fiches || []);
+  return focus ? F.filter(f => f.responsable_id === focus || (f.intervenants || []).includes(focus)) : F;
+}
+/* Séries quotidiennes, indexées en « jours avant aujourd'hui ». */
+function stSeries(focus){
+  const z = () => new Array(ST_JOURS).fill(0);
+  const s = { contactes:z(), inter:z(), rdv:z(), ventes:z(), ca:z(), fiches:new Map() };
+  const parId = new Map((state.fiches || []).map(f => [f.id, f]));
+  const vus = new Set();
+  const rdvFiches = new Set();
+  for (const r of state.rdvs || []){
+    if (focus && r.setter_id !== focus && r.closer_id !== focus) continue;
+    if (r.fiche_id) rdvFiches.add(r.fiche_id);
+    const a = stAgo(r.created_at || r.debut);
+    if (a >= 0 && a < ST_JOURS) s.rdv[a]++;
+  }
+  for (const ev of state.ficheEvents || []){
+    if (focus && ev.user_id !== focus) continue;
+    const a = stAgo(ev.created_at);
+    if (a < 0 || a >= ST_JOURS) continue;
+    s.inter[a]++;
+    const k = a + "|" + ev.fiche_id;
+    if (!vus.has(k)){ vus.add(k); s.contactes[a]++; }
+    if (!s.fiches.has(ev.fiche_id) || s.fiches.get(ev.fiche_id) > a) s.fiches.set(ev.fiche_id, a);
+    if (ev.vers_etape === "call" && !rdvFiches.has(ev.fiche_id)) s.rdv[a]++;
+    if (ev.vers_etape === "onboarding"){
+      const f = parId.get(ev.fiche_id);
+      s.ventes[a]++; s.ca[a] += f ? montantFiche(f) : PRIX_OFFRE;
+    }
+  }
+  return s;
+}
+/* Prospects différents travaillés entre deux bornes (jours avant aujourd'hui). */
+function stUniques(focus, de, a){
+  const ids = new Set();
+  for (const ev of state.ficheEvents || []){
+    if (focus && ev.user_id !== focus) continue;
+    const x = stAgo(ev.created_at);
+    if (x >= de && x < a) ids.add(ev.fiche_id);
+  }
+  return ids.size;
+}
+
+function stDelta(v, suffixe = " %"){
+  if (v === null) return `<span class="st-delta up">nouveau <em>vs période préc.</em></span>`;
+  const up = v >= 0;
+  return `<span class="st-delta ${up ? "up" : "down"}"><svg viewBox="0 0 10 10" aria-hidden="true"${up ? "" : ' style="transform:rotate(180deg)"'}><path d="M5 1l4 6H1z"/></svg>${Math.abs(v).toLocaleString("fr-FR", { maximumFractionDigits:1 })}${suffixe} <em>vs période préc.</em></span>`;
+}
+function stSpark(data, w, h, couleur, rempli){
+  if (data.length < 2) return `<svg width="${w}" height="${h}"></svg>`;
+  const mx = Math.max(...data) || 1;
+  const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 3 - (v / mx) * (h - 6)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const id = "sg" + Math.random().toString(36).slice(2, 8);
+  return `<svg width="${w}" height="${h}" class="st-spark" aria-hidden="true">${rempli ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${couleur};stop-opacity:.28"/><stop offset="1" style="stop-color:${couleur};stop-opacity:0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#${id})"/>` : ""}<path d="${d}" fill="none" style="stroke:${couleur}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function stAnneau(v){
+  const r = 16, c = 2 * Math.PI * r;
+  return `<svg width="44" height="44" viewBox="0 0 42 42" class="st-anneau" aria-hidden="true"><circle cx="21" cy="21" r="${r}" fill="none" stroke-width="5" style="stroke:var(--st-hv)"/><circle cx="21" cy="21" r="${r}" fill="none" stroke-width="5" stroke-linecap="round" style="stroke:var(--accent)" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.max(0, Math.min(1, v)))}"/></svg>`;
+}
+function stPanneau(titre, sous, corps, cls = ""){
+  return `<section class="st-panel ${cls}">${titre ? `<header class="st-ph"><h3>${titre}</h3>${sous ? `<p>${sous}</p>` : ""}</header>` : ""}${corps}</section>`;
+}
+
+function viewStats(){
+  if (!isAdmin()) { state.view = "accueil"; return viewAccueil(); }
+  if (!state.rdvs && !state.rdvCharge) setTimeout(chargerRdv);
+  const P = ST_PLAGES.find(p => p.id === state.stPlage) || ST_PLAGES[1];
+  const mesure = ST_MESURES.find(m => m.id === state.stMesure) || ST_MESURES[0];
+  const focus = stMembre(state.stFocus) ? state.stFocus : "";
+  const membre = focus ? stMembre(focus) : null;
+  const S = stSeries(focus);
+  const cur = k => stSomme(S[k], 0, P.jours), prev = k => stSomme(S[k], P.jours, 2 * P.jours);
+  const F = stFiches(focus);
+
+  /* Indicateurs, cliquables pour changer la courbe. */
+  const interagis = stUniques(focus, 0, P.jours), interagisAvant = stUniques(focus, P.jours, 2 * P.jours);
+  const n = Math.min(20, P.jours), pasS = P.jours / n;
+  const sparkDe = k => Array.from({ length:n }, (_, i) => stSomme(S[k], Math.round(P.jours - (i + 1) * pasS), Math.round(P.jours - i * pasS)));
+  const kpis = ST_MESURES.map((m, i) => {
+    const v = cur(m.id), d = stPct(v, prev(m.id));
+    return `<button type="button" class="st-kpi${m.id === mesure.id ? " on" : ""}" data-st-mesure="${m.id}" aria-pressed="${m.id === mesure.id}" style="animation-delay:${i * 40}ms">
+      <span class="st-kl">${m.l}${m.id === mesure.id ? `<i aria-hidden="true"></i>` : ""}</span>
+      <span class="st-kv" data-st-count="${v}" data-st-eur="${m.eur ? 1 : ""}">${m.eur ? eur(v) : stNb(v)}</span>
+      ${stDelta(d)}
+      <span class="st-ksp">${stSpark(sparkDe(m.id), 96, 34, "var(--accent)", true)}</span>
+    </button>`;
+  }).join("");
+  const ventes = cur("ventes");
+  const conv = interagis ? ventes / interagis * 100 : 0;
+  const convAvant = interagisAvant ? prev("ventes") / interagisAvant * 100 : 0;
+
+  /* Courbe principale : seaux de 1, 3 ou 7 jours, période précédente en pointillé. */
+  const nb = Math.ceil(P.jours / P.pas);
+  const serie = [], avant = [], etiq = [];
+  for (let b = 0; b < nb; b++){
+    const fin = (nb - 1 - b) * P.pas;
+    serie.push(stSomme(S[mesure.id], fin, fin + P.pas));
+    avant.push(stSomme(S[mesure.id], fin + P.jours, fin + P.jours + P.pas));
+    etiq.push(fin);
+  }
+  state.stCourbe = { serie, avant:state.stComparer === false ? null : avant, etiq, pas:P.pas, eur:!!mesure.eur };
+
+  /* Activité récente : les derniers mouvements du journal. */
+  const parFiche = new Map((state.fiches || []).map(f => [f.id, f]));
+  const recents = (state.ficheEvents || []).filter(ev => !focus || ev.user_id === focus)
+    .slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 7);
+  const ilYa = iso => {
+    const m = Math.round((Date.now() - new Date(iso)) / 6e4);
+    return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
+  };
+  const libEv = ev => ev.type === "etape" && ev.vers_etape
+    ? `→ ${esc(ETAPES[etapeIdx(ev.vers_etape)]?.label || ev.vers_etape)}`
+    : ev.type === "statut" ? (/perdu/i.test(ev.note || "") ? "marquée perdue" : "statut modifié") : esc(ev.type || "action");
+  const aujN = stUniques(focus, 0, 1);
+  const flux = `
+    <header class="st-ph st-ph-live"><div><h3>Activité récente</h3><p>Les derniers mouvements du pipeline</p></div>
+      <span class="st-live"><span class="st-ping" aria-hidden="true"><i></i><i></i></span><b>${aujN}</b> aujourd'hui</span></header>
+    <div class="st-feed">${recents.length ? recents.map((ev, i) => {
+      const t = stMembre(ev.user_id), f = parFiche.get(ev.fiche_id);
+      return `<div class="st-ev" style="opacity:${1 - i * .08}">
+        <span class="st-av" style="--h:${stTeinte(ev.user_id || "x")}">${esc((t?.full_name || "?").slice(0, 1).toUpperCase())}</span>
+        <span class="st-evt"><span><b>${t ? esc((t.full_name || "").split(" ")[0]) : "Quelqu'un"}</b> · ${libEv(ev)}</span>
+          <small>${f ? esc(f.entreprise || "Fiche") : "Fiche"} · ${ilYa(ev.created_at)}</small></span>
+      </div>`;
+    }).join("") : `<p class="st-vide">Aucun mouvement pour l'instant.</p>`}</div>`;
+
+  /* Entonnoir : fiches arrivées au moins à chaque étape (journal compris). */
+  const maxE = etapeMaxParFiche(F);
+  const aDe = k => [...maxE.values()].filter(v => v >= etapeIdx(k)).length;
+  const dispo = F.filter(f => f.statut === "actif" && f.etape === "prospect").length;
+  const ent = [
+    { l:"Prospects (vérifiés)", v:aDe("prospect") },
+    { l:"Prise de contact", v:aDe("contact") },
+    { l:"Call (diagnostic)", v:aDe("call") },
+    { l:"Proposition", v:aDe("proposition") },
+    { l:"Paiement accepté", v:aDe("paiement") },
+    { l:"Vendus (livraison)", v:aDe("onboarding") }
+  ];
+  const entonnoir = `<div class="st-funnel">${ent.map((e, i) => {
+    const w = ent[0].v ? e.v / ent[0].v : 0;
+    const perte = i ? Math.round((1 - e.v / Math.max(1, ent[i - 1].v)) * 100) : 0;
+    return `<div class="st-fr"><div class="st-frh"><span>${e.l}</span><b>${stNb(e.v)}${i && ent[i - 1].v ? `<em>−${perte} %</em>` : ""}</b></div>
+      <div class="st-frb"><i style="width:${Math.max(2, w * 100)}%;animation-delay:${i * 70}ms;opacity:${1 - i * .1}"></i></div></div>`;
+  }).join("")}
+    <p class="st-note"><b class="st-vert">${dispo}</b> ${dispo > 1 ? "prospects disponibles" : "prospect disponible"} à contacter</p></div>`;
+
+  /* Équipe : setters, closers, full cycle, setters d'agence. */
+  const actifs = state.team.filter(t => !t.deleted_at && t.is_active !== false && t.role !== "admin" && t.role !== "partenaire");
+  const comp = [
+    { l:"Setters",        v:actifs.filter(t => !t.agence_id && t.mission === "setter").length, c:"#5a9bf5" },
+    { l:"Closers",        v:actifs.filter(t => !t.agence_id && t.mission === "closer").length, c:"#a78bfa" },
+    { l:"Full Cycle",     v:actifs.filter(t => !t.agence_id && !["setter", "closer"].includes(t.mission)).length, c:"#34d399" },
+    { l:"Setters agence", v:actifs.filter(t => t.agence_id).length, c:"#e0a33a" }
+  ];
+  const totEq = comp.reduce((s, x) => s + x.v, 0);
+  const R = 46, C = 2 * Math.PI * R;
+  let acc = 0;
+  const donut = `<div class="st-eq">
+    <div class="st-donut"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke-width="14" style="stroke:var(--st-hv)"/>${comp.map(x => {
+      const s = totEq ? x.v / totEq : 0;
+      const el = s ? `<circle cx="60" cy="60" r="${R}" fill="none" stroke-width="14" stroke="${x.c}" stroke-dasharray="${Math.max(0, s * C - 2)} ${C}" stroke-dashoffset="${-acc * C}"/>` : "";
+      acc += s; return el;
+    }).join("")}</svg><div><b>${totEq}</b><small>membres actifs</small></div></div>
+    <div class="st-leg">${comp.map(x => `<div><i style="background:${x.c}"></i><span>${x.l}</span><b>${x.v}</b></div>`).join("")}
+      <div class="st-leg-parts">${Object.values(PARTS_ROLE).map(r => `<span>${r.label} <b>${eur(r.part)}</b></span>`).join("")}<span>Agence <b>${tauxAgence({})} %</b></span></div></div>
+  </div>`;
+
+  /* Carte d'activité : 26 semaines de prospects contactés. */
+  const auj = new Date().getDay(), lundi0 = (auj + 6) % 7;
+  const cols = [];
+  for (let w = 0; w < 26; w++){
+    const col = [];
+    for (let d = 0; d < 7; d++){
+      const ago = (25 - w) * 7 + (lundi0 - d);
+      col.push({ v:ago >= 0 ? S.contactes[ago] || 0 : -1, ago });
+    }
+    cols.push(col);
+  }
+  const hmax = Math.max(1, ...cols.flat().map(c => c.v));
+  const plat = cols.flat().filter(c => c.v >= 0).sort((a, b) => a.ago - b.ago);
+  let serieJ = 0; for (const c of plat){ if (c.v > 0) serieJ++; else if (c.ago > 0) break; }
+  const record = plat.reduce((m, c) => c.v > m.v ? c : m, { v:0, ago:0 });
+  const parJour = [0, 0, 0, 0, 0, 0, 0];
+  plat.forEach(c => parJour[(new Date(Date.now() - c.ago * JOUR_MS).getDay() + 6) % 7] += c.v);
+  const jourFort = ["lundis", "mardis", "mercredis", "jeudis", "vendredis", "samedis", "dimanches"][parJour.indexOf(Math.max(...parJour))];
+  const heat = `<div class="st-heat">
+    <div class="st-hg">${cols.map(col => `<div>${col.map(c => {
+      const k = c.v < 0 ? -1 : Math.pow(c.v / hmax, .6);
+      return `<span title="${c.v < 0 ? "" : `${c.v} prospect${c.v > 1 ? "s" : ""} · ${stJour(c.ago, true)}`}" style="background:${k < 0 ? "transparent" : k < .04 ? "var(--st-hv)" : `color-mix(in srgb, var(--accent) ${Math.round(18 + k * 82)}%, transparent)`}"></span>`;
+    }).join("")}</div>`).join("")}</div>
+    <div class="st-hleg"><span><b>${stNb(plat.reduce((t, c) => t + c.v, 0))}</b> contacts en 6 mois</span>
+      <span class="st-hsc">Moins${[.05, .3, .55, .8, 1].map(k => `<i style="background:color-mix(in srgb, var(--accent) ${Math.round(18 + k * 82)}%, transparent)"></i>`).join("")}Plus</span></div>
+    <div class="st-mini3">
+      <div><small>Série</small><b>${serieJ} j</b><em>jours d'affilée</em></div>
+      <div><small>Record</small><b>${record.v}</b><em>${record.v ? stJour(record.ago) : "—"}</em></div>
+      <div><small>Meilleur jour</small><b>${Math.max(...parJour) ? jourFort : "—"}</b><em>le plus actif</em></div>
+    </div></div>`;
+
+  /* Rythme : prospects contactés par jour, par semaine et par mois. */
+  const barres = (vals, etiqs, titre, total, moy) => {
+    const mx = Math.max(1, ...vals);
+    return `<div class="st-ry"><div class="st-ryh"><h4>${titre}</h4><span><b>${stNb(total)}</b> · moy. ${moy}</span></div>
+      <div class="st-bars">${vals.map((v, i) => `<div class="st-bar" title="${etiqs[i]} : ${v}"><i style="height:${Math.max(2, v / mx * 100)}%"></i><small>${i % Math.ceil(vals.length / 7) === 0 || i === vals.length - 1 ? etiqs[i] : ""}</small></div>`).join("")}</div></div>`;
+  };
+  const j14 = Array.from({ length:14 }, (_, i) => S.contactes[13 - i]);
+  const l14 = Array.from({ length:14 }, (_, i) => stJour(13 - i).replace(/\.$/, ""));
+  const lundi = new Date(stDebutJour()); lundi.setDate(lundi.getDate() - lundi0);
+  const agoLundi = stAgo(lundi);
+  const s8 = Array.from({ length:8 }, (_, i) => { const k = 7 - i; return stUniques(focus, k ? agoLundi + 1 + (k - 1) * 7 : 0, k ? agoLundi + 1 + k * 7 : agoLundi + 1); });
+  const ls8 = Array.from({ length:8 }, (_, i) => { const k = 7 - i; const d = new Date(lundi); d.setDate(d.getDate() - k * 7); return "S" + semaineISO(d); });
+  const m6 = [], lm6 = [];
+  for (let k = 5; k >= 0; k--){
+    const deb = new Date(); deb.setHours(0, 0, 0, 0); deb.setDate(1); deb.setMonth(deb.getMonth() - k);
+    const fin = new Date(deb); fin.setMonth(fin.getMonth() + 1);
+    m6.push(stUniques(focus, k ? stAgo(fin) + 1 : 0, stAgo(deb) + 1));
+    lm6.push(deb.toLocaleDateString("fr-FR", { month:"short" }).replace(".", ""));
+  }
+  const moy = (v, u) => (v.reduce((a, b) => a + b, 0) / Math.max(1, v.length)).toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " / " + u;
+  const rythme = `<div class="st-rythme">
+    ${barres(j14, l14, "Par jour", j14.reduce((a, b) => a + b, 0), moy(j14, "jour"))}
+    ${barres(s8, ls8, "Par semaine", s8[7], moy(s8, "sem."))}
+    ${barres(m6, lm6, "Par mois", m6[5], moy(m6, "mois"))}
+  </div>`;
+
+  /* Valeur des prospects et commissions selon le statut de la fiche. */
+  const ETATS = [
+    { k:"prospect",    l:"Prospect",          st:"Potentielle" },
+    { k:"contact",     l:"Prise de contact",  st:"Potentielle" },
+    { k:"call",        l:"Call (diagnostic)", st:"Potentielle" },
+    { k:"proposition", l:"Proposition",       st:"Potentielle" },
+    { k:"paiement",    l:"Paiement",          st:"Acquise" },
+    { k:"vendu",       l:"Vendus (livraison)", st:"Due" }
+  ];
+  const actives = F.filter(f => f.statut !== "perdu");
+  const val = ETATS.map(e => {
+    const fs = actives.filter(f => e.k === "vendu" ? ficheVendue(f) : (!ficheVendue(f) && f.etape === e.k));
+    const valeur = fs.reduce((t, f) => t + montantFiche(f), 0);
+    const parts = { setter:0, closer:0, both:0, agence:0, bonus:0 };
+    let com = 0;
+    fs.forEach(f => {
+      const ps = partsFiche(f);
+      if (!ps.length){ com += PART_CLIENT + bonusVente(montantFiche(f)); parts.both += PART_CLIENT; parts.bonus += bonusVente(montantFiche(f)); return; }
+      ps.forEach(x => {
+        const t = stMembre(x.id);
+        const cle = t?.agence_id ? "agence" : PARTS_ROLE[t?.mission] ? t.mission : "both";
+        parts[cle] += x.part; parts.bonus += x.bonus; com += x.part + x.bonus;
+      });
+    });
+    return { ...e, n:fs.length, valeur, com, parts, marge:valeur - com };
+  });
+  const tot = val.reduce((t, r) => ({ n:t.n + r.n, valeur:t.valeur + r.valeur, com:t.com + r.com, marge:t.marge + r.marge }), { n:0, valeur:0, com:0, marge:0 });
+  const pilule = st => `<span class="st-pill ${st === "Due" ? "due" : st === "Acquise" ? "acq" : "pot"}">${st}</span>`;
+  const detailParts = p => [["setter", "Setter"], ["closer", "Closer"], ["both", "Full Cycle"], ["agence", "Agence"], ["bonus", "Bonus"]]
+    .filter(([k]) => p[k]).map(([k, l]) => `${l} ${eur(p[k])}`).join(" · ") || "—";
+  const valeurs = `<div class="st-scroll"><table class="st-tab">
+    <thead><tr><th>Étape</th><th class="r">Fiches</th><th class="r">Valeur</th><th>Commission</th><th class="r">Montant</th><th class="opt-lg">Répartition</th><th class="r">Part Norya</th></tr></thead>
+    <tbody>${val.map(r => `<tr>
+      <td>${r.l}</td><td class="r mono">${r.n}</td><td class="r mono">${eur(r.valeur)}</td><td>${pilule(r.st)}</td>
+      <td class="r mono">${eur(r.com)}</td><td class="opt-lg st-rep">${detailParts(r.parts)}</td><td class="r mono">${eur(r.marge)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td class="r mono">${tot.n}</td><td class="r mono">${eur(tot.valeur)}</td><td></td><td class="r mono">${eur(tot.com)}</td><td class="opt-lg"></td><td class="r mono">${eur(tot.marge)}</td></tr></tfoot>
+  </table></div>
+  <p class="st-note">Valeur = prix de vente de chaque fiche (${eur(PRIX_OFFRE)} par défaut). Commission calculée automatiquement selon le rôle de chaque intervenant : setter ${eur(PARTS_ROLE.setter.part)}, closer ${eur(PARTS_ROLE.closer.part)}, full cycle ${eur(PARTS_ROLE.both.part)}, setter d'agence ${tauxAgence({})} % du prix, plus le bonus de ${BONUS_TAUX} % au-delà de ${eur(BONUS_SEUIL)}.</p>`;
+
+  /* Membres : tableau triable, un clic filtre la page. */
+  const tri = state.stTri || { k:"contactes", dir:-1 };
+  const ventesM = ventesParMembre();
+  const lignes = state.team.filter(t => !t.deleted_at && t.role !== "partenaire" && (t.is_active !== false || (state.ficheEvents || []).some(ev => ev.user_id === t.id))).map(t => {
+    const Sm = stSeries(t.id);
+    const c = stUniques(t.id, 0, P.jours), cAv = stUniques(t.id, P.jours, 2 * P.jours);
+    const pas = Math.max(1, Math.round(P.jours / 16));
+    const spark = []; for (let i = P.jours - pas; i >= 0; i -= pas) spark.push(stSomme(Sm.contactes, i, i + pas));
+    return { t, contactes:c, delta:stPct(c, cAv), inter:stSomme(Sm.inter, 0, P.jours), rdv:stSomme(Sm.rdv, 0, P.jours),
+             ventes:stSomme(Sm.ventes, 0, P.jours), com:(ventesM.get(t.id) || { com:0 }).com, spark };
+  });
+  lignes.sort((a, b) => ((a[tri.k] || 0) - (b[tri.k] || 0)) * tri.dir);
+  const rang = lignes.slice().sort((a, b) => b.contactes - a.contactes).map(r => r.t.id);
+  const th = (k, l) => `<th class="r"><button type="button" data-st-tri="${k}" class="${tri.k === k ? "on" : ""}">${l}<span>${tri.k === k ? (tri.dir < 0 ? "▼" : "▲") : ""}</span></button></th>`;
+  const membres = `<div class="st-scroll"><table class="st-tab st-mem">
+    <thead><tr><th>#</th><th>Membre</th>${th("contactes", "Contactés")}${th("inter", "Interactions")}${th("rdv", "RDV")}${th("ventes", "Ventes")}${th("com", "Commissions cumulées")}<th class="r">Tendance</th></tr></thead>
+    <tbody>${lignes.map(r => {
+      const k = rang.indexOf(r.t.id) + 1, on = focus === r.t.id;
+      return `<tr data-st-focus="${r.t.id}" class="${on ? "on" : ""}">
+        <td class="mono ${k <= 3 ? "top" : ""}">${k}</td>
+        <td><div class="st-who"><span class="st-av" style="--h:${stTeinte(r.t.id)}">${esc((r.t.full_name || "?").slice(0, 1).toUpperCase())}</span>
+          <span><b>${stNom(r.t)}${k === 1 && r.contactes ? ` <span title="Le plus actif">★</span>` : ""}</b><small>${stRole(r.t)}${r.t.is_active === false ? " · inactif" : ""}</small></span></div></td>
+        <td class="r"><b class="mono">${stNb(r.contactes)}</b>${r.delta === null ? `<small class="st-up">nouveau</small>` : r.contactes || r.delta ? `<small class="${r.delta >= 0 ? "st-up" : "st-down"}">${r.delta >= 0 ? "+" : ""}${Math.round(r.delta)} %</small>` : ""}</td>
+        <td class="r mono">${stNb(r.inter)}</td><td class="r mono">${stNb(r.rdv)}</td><td class="r mono">${stNb(r.ventes)}</td>
+        <td class="r mono">${eur(r.com)}</td>
+        <td class="r">${stSpark(r.spark, 84, 24, `hsl(${stTeinte(r.t.id)} 70% 58%)`)}</td>
+      </tr>`;
+    }).join("")}</tbody></table></div>`;
+
+  /* Commissions : dues ce mois-ci, acquises à venir, historique. */
+  const moisCle = today().slice(0, 7);
+  const venduesMois = new Set((state.ficheEvents || []).filter(ev => ev.vers_etape === "onboarding" && isoDay(new Date(ev.created_at)).startsWith(moisCle)).map(ev => ev.fiche_id));
+  const comDe = f => focus ? partsFiche(f).filter(x => x.id === focus).reduce((t, x) => t + x.part + x.bonus, 0) : partCommerciale(f).total;
+  const dueMois = F.filter(f => venduesMois.has(f.id)).reduce((t, f) => t + comDe(f), 0);
+  const aVenir = F.filter(f => f.statut !== "perdu" && f.etape === "paiement" && !ficheVendue(f)).reduce((t, f) => t + comDe(f), 0);
+  const histo = [];
+  for (let k = 5; k >= 0; k--){
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k);
+    const cle = isoDay(d).slice(0, 7);
+    const ids = new Set((state.ficheEvents || []).filter(ev => ev.vers_etape === "onboarding" && isoDay(new Date(ev.created_at)).startsWith(cle)).map(ev => ev.fiche_id));
+    histo.push({ l:d.toLocaleDateString("fr-FR", { month:"short" }).replace(".", ""), v:F.filter(f => ids.has(f.id)).reduce((t, f) => t + comDe(f), 0), ventes:F.filter(f => ids.has(f.id)).length });
+  }
+  const hmx = Math.max(1, ...histo.map(h => h.v));
+  const objectif = OBJ_PIPE.clients * PARTS_ROLE.both.part;
+  const pObj = Math.min(1, dueMois / Math.max(1, objectif));
+  const comms = `<section class="st-panel st-pay">
+    <div class="st-pay-glow" aria-hidden="true"></div>
+    <header class="st-ph"><h3>Commissions${membre ? ` · ${esc((membre.full_name || "").split(" ")[0])}` : ""}</h3><span class="st-pill ${dueMois ? "due" : "pot"}">${dueMois ? "À verser" : "En cours"}</span></header>
+    <div class="st-pay-b">
+      <small>Dues ce mois-ci</small>
+      <b class="st-big" data-st-count="${dueMois}" data-st-eur="1">${eur(dueMois)}</b>
+      <div class="st-prog"><i style="width:${pObj * 100}%"></i></div>
+      <div class="st-progl"><span>${pObj >= 1 ? "Objectif atteint" : `${eur(Math.max(0, objectif - dueMois))} avant l'objectif`}</span><span>Objectif ${eur(objectif)}</span></div>
+      <div class="st-mini2">
+        <div><small>À venir</small><b>${eur(aVenir)}</b><em>fiches au paiement</em></div>
+        <div><small>Ventes du mois</small><b>${F.filter(f => venduesMois.has(f.id)).length}</b><em>${eur(F.filter(f => venduesMois.has(f.id)).reduce((t, f) => t + montantFiche(f), 0))} de CA</em></div>
+      </div>
+      <h4>Historique</h4>
+      ${histo.map((h, i) => `<div class="st-hist"><span>${h.l}</span><div><i style="width:${h.v / hmx * 100}%;animation-delay:${i * 60}ms"></i></div><b class="mono">${eur(h.v)}</b><em>${h.ventes} vente${h.ventes > 1 ? "s" : ""}</em></div>`).join("")}
+    </div></section>`;
+
+  return `
+  <section class="st">
+    <header class="st-top">
+      <div class="st-titre">
+        <span class="st-av st-av-lg" style="--h:${membre ? stTeinte(membre.id) : 214}">${membre ? esc((membre.full_name || "?").slice(0, 1).toUpperCase()) : "N"}</span>
+        <div><h2>Statistiques</h2><p>${membre ? `${stNom(membre)} · ${stRole(membre)}` : `Toute l'équipe · ${actifs.length} commerciaux actifs · ${stNb((state.fiches || []).length)} fiches`}</p></div>
+      </div>
+      ${membre ? `<button type="button" class="st-chip" data-st-focus=""><span class="st-av" style="--h:${stTeinte(membre.id)}">${esc((membre.full_name || "?").slice(0, 1))}</span>${stNom(membre)}<span aria-hidden="true">✕</span></button>` : ""}
+      <div class="st-seg" role="group" aria-label="Période">${ST_PLAGES.map(p => `<button type="button" data-st-plage="${p.id}" class="${p.id === P.id ? "on" : ""}">${p.l}</button>`).join("")}</div>
+    </header>
+
+    <div class="st-kpis">${kpis}
+      <div class="st-kpi st-conv"><span class="st-kl">Contact → vente</span>
+        <span class="st-convb"><span class="st-kv">${conv.toLocaleString("fr-FR", { maximumFractionDigits:1 })} %</span>${stAnneau(conv / 10)}</span>
+        ${stDelta(Math.round((conv - convAvant) * 10) / 10, " pt")}
+        <small class="st-sub">${stNb(interagis)} prospects interagis · ${ventes} vente${ventes > 1 ? "s" : ""}</small></div>
+    </div>
+
+    <div class="st-g2">
+      <section class="st-panel">
+        <header class="st-ph st-ph-row"><div><h3>${mesure.l} dans le temps</h3><p>${membre ? stNom(membre) : "Toute l'équipe"} · ${P.pas > 1 ? `par tranches de ${P.pas} jours` : "par jour"} · ${mesure.d}</p></div>
+          <label class="st-sw"><button type="button" role="switch" aria-checked="${state.stComparer !== false}" id="stComparer"><i></i></button>Période précédente</label></header>
+        <div class="st-chart" id="stChart"></div>
+      </section>
+      <section class="st-panel">${flux}</section>
+    </div>
+
+    <div class="st-g3">
+      ${stPanneau("Entonnoir", "Comment un prospect devient client", entonnoir)}
+      ${stPanneau("Équipe", "Setters, closers et full cycle", donut)}
+      ${stPanneau("Activité de prospection", "Prospects contactés, 26 dernières semaines", heat)}
+    </div>
+
+    ${stPanneau("Rythme de prospection", "Prospects différents contactés par jour, par semaine et par mois", rythme)}
+
+    ${stPanneau("Valeur des prospects et commissions", `Selon l'étape de chaque fiche active${membre ? ` de ${stNom(membre)}` : ""}`, valeurs)}
+
+    <div class="st-g2">
+      ${stPanneau("Membres", "Clique sur une ligne pour filtrer toute la page", membres)}
+      ${comms}
+    </div>
+  </section>`;
+}
+
+/* Courbe principale, dessinée à la largeur réelle du panneau. */
+function stDessiner(){
+  const el = $("#stChart"), c = state.stCourbe;
+  if (!el || !c) return;
+  const W = Math.max(280, el.clientWidth - 8), H = 260, pl = 50, pr = 16, pt = 18, pb = 28;
+  const iw = W - pl - pr, ih = H - pt - pb, n = c.serie.length;
+  const brut = Math.max(1, ...c.serie, ...(c.avant || []));
+  const mag = Math.pow(10, Math.floor(Math.log10(brut)));
+  const max = Math.max(c.eur ? 1 : 4, Math.ceil(brut / (mag / 2)) * (mag / 2));
+  const X = i => pl + (n === 1 ? iw / 2 : i / (n - 1) * iw), Y = v => pt + ih - v / max * ih;
+  const lisse = v => v.map((y, i) => i ? (() => { const x0 = X(i - 1), x1 = X(i), cx = (x0 + x1) / 2; return ` C${cx},${Y(v[i - 1])} ${cx},${Y(y)} ${x1},${Y(y)}`; })() : `M${X(0)},${Y(y)}`).join("");
+  const val = v => c.eur ? eur(v) : stNb(v);
+  const etiqY = t => c.eur ? (t >= 1000 ? (t / 1000).toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " k€" : t + " €") : t >= 1000 ? (t / 1000).toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " k" : String(Math.round(t * 10) / 10);
+  const nx = Math.min(W < 520 ? 3 : 6, n);
+  const dCur = lisse(c.serie);
+  el.innerHTML = `<svg width="${W}" height="${H}" class="st-svg">
+    <defs><linearGradient id="stGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>
+    ${[0, .25, .5, .75, 1].map((t, i) => `<line x1="${pl}" x2="${W - pr}" y1="${Y(t * max)}" y2="${Y(t * max)}" class="st-grid"${i ? ' stroke-dasharray="2 4"' : ""}/><text x="${pl - 8}" y="${Y(t * max) + 3.5}" text-anchor="end" class="st-ax">${etiqY(t * max)}</text>`).join("")}
+    ${Array.from({ length:nx }, (_, k) => { const i = Math.round(k / Math.max(1, nx - 1) * (n - 1)); return `<text x="${X(i)}" y="${H - 8}" text-anchor="${k === 0 ? "start" : k === nx - 1 ? "end" : "middle"}" class="st-ax">${c.etiq[i] === 0 ? "Aujourd'hui" : stJour(c.etiq[i])}</text>`; }).join("")}
+    ${c.avant ? `<path d="${lisse(c.avant)}" fill="none" stroke-width="1.5" stroke-dasharray="4 4" class="st-prev"/>` : ""}
+    <path d="${dCur} L${X(n - 1)},${pt + ih} L${X(0)},${pt + ih}Z" fill="url(#stGrad)" class="st-aire"/>
+    <path d="${dCur}" fill="none" stroke-width="2.2" stroke-linecap="round" pathLength="1" class="st-ligne"/>
+    <circle cx="${X(n - 1)}" cy="${Y(c.serie[n - 1])}" r="4" style="fill:var(--accent)"/>
+    <circle cx="${X(n - 1)}" cy="${Y(c.serie[n - 1])}" r="4" class="st-pingc" style="transform-origin:${X(n - 1)}px ${Y(c.serie[n - 1])}px"/>
+    <g id="stHi"></g>
+  </svg><div class="st-tip hidden" id="stTip"></div>`;
+  const svg = el.querySelector("svg"), hi = el.querySelector("#stHi"), tip = el.querySelector("#stTip");
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - pl) / iw * (n - 1))));
+    hi.innerHTML = `<line x1="${X(i)}" x2="${X(i)}" y1="${pt}" y2="${pt + ih}" class="st-cross"/>
+      ${c.avant ? `<circle cx="${X(i)}" cy="${Y(c.avant[i])}" r="3.5" stroke-width="2" class="st-dotp"/>` : ""}
+      <circle cx="${X(i)}" cy="${Y(c.serie[i])}" r="5" stroke-width="2.5" class="st-dotc"/>`;
+    const d = c.avant ? stPct(c.serie[i], c.avant[i]) : 0;
+    const quand = c.pas > 1 ? `${stJour(c.etiq[i] + c.pas - 1)} – ${stJour(c.etiq[i])}` : stJour(c.etiq[i], true);
+    tip.innerHTML = `<small>${quand}</small>
+      <div><span><i class="st-dc"></i>Cette période</span><b>${val(c.serie[i])}</b></div>
+      ${c.avant ? `<div class="st-tp"><span><i class="st-dp"></i>Précédente</span><b>${val(c.avant[i])}</b></div>
+      <em class="${d === null || d >= 0 ? "st-up" : "st-down"}">${d === null ? "nouveau" : (d >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d)) + " %"}</em>` : ""}`;
+    tip.classList.remove("hidden");
+    const flip = X(i) > W - 210;
+    tip.style.left = (flip ? X(i) - 196 : Math.min(Math.max(X(i) + 12, 8), W - 196)) + "px";
+  };
+  svg.onpointerleave = () => { hi.innerHTML = ""; tip.classList.add("hidden"); };
+}
+function wireStats(){
+  stDessiner();
+  const el = $("#stChart");
+  if (el && window.ResizeObserver){
+    state.stRO?.disconnect();
+    let l = el.clientWidth;
+    state.stRO = new ResizeObserver(() => { if (Math.abs(el.clientWidth - l) > 2){ l = el.clientWidth; stDessiner(); } });
+    state.stRO.observe(el);
+  }
+  const re = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+  document.querySelectorAll("[data-st-plage]").forEach(b => b.onclick = () => { state.stPlage = b.dataset.stPlage; re(); });
+  document.querySelectorAll("[data-st-mesure]").forEach(b => b.onclick = () => { state.stMesure = b.dataset.stMesure; re(); });
+  document.querySelectorAll("[data-st-focus]").forEach(b => b.onclick = () => {
+    const id = b.dataset.stFocus; state.stFocus = state.stFocus === id ? "" : id; re();
+  });
+  document.querySelectorAll("[data-st-tri]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const k = b.dataset.stTri, t = state.stTri || { k:"contactes", dir:-1 };
+    state.stTri = { k, dir:t.k === k ? -t.dir : -1 }; re();
+  });
+  const cmp = $("#stComparer");
+  if (cmp) cmp.onclick = () => { state.stComparer = state.stComparer === false; re(); };
+  /* Les montants et les nombres se déroulent à l'arrivée sur la page. */
+  document.querySelectorAll("[data-st-count]").forEach(n => {
+    const cible = Number(n.dataset.stCount) || 0, enEur = !!n.dataset.stEur;
+    if (!cible || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t0 = performance.now();
+    const pas = t => { const p = Math.min(1, (t - t0) / 650), v = cible * (1 - Math.pow(1 - p, 3));
+      n.textContent = enEur ? eur(v) : stNb(v); if (p < 1 && n.isConnected) requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+  });
+}
+/* Numéro de semaine ISO (lundi premier jour). */
+function semaineISO(d){
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const j = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - j);
+  return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+}
+
 function render(){
   /* Accès réduits : une vue hors de la liste ramène à la première permise. */
   const permises = vuesAutorisees();
   if (permises && !permises.includes(state.view)) state.view = permises[0];
   appliquerNavRole();
-  const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
+  const v = { accueil:viewAccueil, stats:viewStats, pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
               paiement:viewPaiement, clients:viewClients,
               objectifs:viewObjectifs,
@@ -13087,7 +13858,7 @@ function render(){
               reglages:viewReglages, rdv:viewRdv, suivi:viewSuivi,
               ...(estPartenaire() ? { pipeline:viewAgencePipeline, rdv:viewAgenceRdv, equipe:viewAgenceEquipe } : {}) }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
-  const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide", "canaux"];
+  const SANS_FOOTER = ["accueil", "stats", "dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide", "canaux"];
   $("#main").innerHTML = (state.viewAs ? impersonationBar() : state.apercuAgence ? barreApercuAgence() : "") + v()
     + (SANS_FOOTER.includes(state.view) ? "" : siteFooter());
   paintChatBadge();
@@ -13110,6 +13881,8 @@ function render(){
   Sparkles.forcer(state.view === "canaux");
   if (state.view === "guide") wireGuide();
   if (state.view === "suivi") wireSuivi();
+  if (state.view === "accueil") wireAccueil();
+  if (state.view === "stats") wireStats(); else state.stRO?.disconnect();
   document.querySelectorAll("[data-creer-acces]").forEach(b => b.onclick = () =>
     creerAccesForm((state.agences || []).length ? {} : { nom:"Closer One Academy", email:"chris.closeroneacademy@gmail.com" }));
   document.querySelectorAll("[data-ajout-setter]").forEach(b => b.onclick = () => creerAccesForm({ type:"setter", agence:b.dataset.ajoutSetter }));
