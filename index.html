@@ -3838,6 +3838,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .fa-rdv:hover{background:#2c5a8c}
 .fa-rdv:focus-visible{outline:2px solid #2c5a8c;outline-offset:2px}
 .fa-exemple{position:absolute;right:0;bottom:0;font-size:3.8cqw;color:#8a94a3;text-transform:uppercase;letter-spacing:.12em}
+.nav button.role-off{display:none!important}
 </style>
 </head>
 <body>
@@ -4084,6 +4085,10 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       <button data-view="pilotage">
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
         <span class="nav-label">Tableau de bord</span>
+      </button>
+      <button data-view="suivi" id="navSuivi" class="hidden">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/></svg>
+        <span class="nav-label">Suivi</span>
       </button>
       <button data-view="dashboard" class="hidden">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
@@ -5024,6 +5029,10 @@ const store = {
     const { error } = await sb.from("profiles").update(patch).eq("id", id);
     if (error) throw error;
   },
+  async suiviAgence(agence){
+    const { data, error } = await sb.rpc("suivi_agence", agence ? { p_agence:agence } : {});
+    if (error) throw error; return data || [];
+  },
   async updateEmail(email){
     const { error } = await sb.auth.updateUser({ email });
     if (error) throw error;
@@ -5818,6 +5827,20 @@ const demoStore = {
     return { ok:true };
   },
   async updateProfile(id, patch){ Object.assign(this._team.find(t=>t.id===id), patch); },
+  async suiviAgence(agence){
+    const me = state.me;
+    const id = agence || (me.role === "partenaire" ? me.id : me.agence_id);
+    const ag = this._team.find(t => t.id === id), taux = Number(ag?.taux_setters ?? 20);
+    const setters = this._team.filter(t => t.agence_id === id && !t.deleted_at
+      && (agence || me.role === "partenaire" || t.id === me.id));
+    const m = new Date(), cle = k => new Date(m.getFullYear(), m.getMonth() - k, 1).toISOString().slice(0, 10);
+    return setters.flatMap((t, i) => [0, 1].map(k => {
+      const ventes = k ? 1 : i % 2;
+      return { setter_id:t.id, nom:t.full_name, actif:t.is_active, mois:cle(k), fiches:34 - i * 7 - k * 5,
+               contacts:12 - i * 3, rdv_reserves:5 - i, rdv_faits:3 - i, ventes,
+               chiffre:ventes * 2500, commission:Math.round(ventes * 2500 * taux / 100) };
+    }));
+  },
   async updateEmail(email){ const me = this._team.find(t => t.id === state.me.id); if (me) me.email = email; },
 
   async prospects(){ return this._prospects; },
@@ -6341,6 +6364,22 @@ function filmBientot(btn){
   bulle.classList.remove("on"); void bulle.offsetWidth; bulle.classList.add("on");
   clearTimeout(bulle._t); bulle._t = setTimeout(() => bulle.classList.remove("on"), 3200);
 }
+
+/* ---------- Agences partenaires ----------
+   Une agence (ex. Closer One Academy) a un compte « partenaire » en lecture
+   seule : elle suit les chiffres de ses setters, rien d'autre. Ses setters
+   sont des commerciaux rattachés (agence_id) avec un accès réduit. */
+const estPartenaire = () => !state.viewAs && state.me?.role === "partenaire";
+const agenceDe = t => !t?.agence_id ? null
+  : ((state.agences || []).find(a => a.id === t.agence_id)
+     || { id:t.agence_id, full_name:"Agence partenaire", taux_setters:20 });
+const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
+const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
+const VUES_PARTENAIRE = ["suivi", "guide"];
+const VUES_SETTER_AGENCE = ["pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
+const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
+const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
+
 function toast(text, kind="ok"){
   const t = document.createElement("div");
   const isError = kind === "err";
@@ -6428,7 +6467,9 @@ function paintMe(){
   if (name) name.textContent = who.full_name || who.email;
   if (role) role.textContent = state.viewAs
     ? "Aperçu de son espace"
-    : (who.role === "admin" ? "Administrateur" : "Commercial");
+    : (who.role === "admin" ? "Administrateur"
+      : who.role === "partenaire" ? "Agence partenaire"
+      : who.agence_id ? "Setter · " + nomAgence(agenceDe(who)) : "Commercial");
 }
 const paintMeAvatar = paintMe;
 
@@ -10278,6 +10319,7 @@ async function boot(){
 
   lookoutApi?.stop();          // session valide : on ne repasse pas par la connexion
   accueil?.accueillir(state.me);
+  if (state.me.role === "partenaire"){ $("#logout").onclick = () => deconnexion(); bootPartenaire(); return; }
 
   /* Le bouton n'était branché qu'en démonstration : hors démo, il ne
      faisait rien. On ferme la session Supabase puis on recharge, ce qui
@@ -10395,8 +10437,10 @@ async function bootDemoAs(id){
   if (state.me && state.me.is_active === false){ showCompteInactif(); return; }
   applyTheme(preferredTheme(state.me.theme));
   paintMe();
-  $("#meRole").textContent = state.me.role === "admin" ? "Mode démo — Administrateur" : "Mode démo — Commercial";
+  $("#meRole").textContent = state.me.role === "admin" ? "Mode démo — Administrateur"
+    : state.me.role === "partenaire" ? "Mode démo — Agence partenaire" : "Mode démo — Commercial";
   $("#logout").onclick = () => { sessionStorage.removeItem("novaDemoProfile"); location.reload(); };
+  if (state.me.role === "partenaire"){ demoBanner(); bootPartenaire(); return; }
   if (!isAdmin()){
     $("#navAdmin").classList.add("hidden");
     $("#navInscriptions").classList.add("hidden");
@@ -10410,6 +10454,19 @@ async function bootDemoAs(id){
   if (!reprendreApresMaj()) maybeOnboarding();
   startHeartbeat();
   startChatStream();
+}
+
+/* Espace d'une agence partenaire : aucune donnée du CRM n'est chargée (la
+   base la refuserait de toute façon), seulement le suivi et le guide. */
+function bootPartenaire(){
+  applyTheme(preferredTheme(state.me.theme));
+  paintMe();
+  for (const k of ["team", "agences", "anciens", "allProspects", "prospects", "goals", "activities", "messages",
+                   "reactions", "fiches", "ficheEvents", "realisations", "sessions", "applications", "contacts", "transferts"])
+    state[k] = [];
+  state.rdvs = [];
+  state.view = "suivi";
+  render();
 }
 
 /* Déconnexion immédiate : on n'attend le serveur que 800 ms au plus, puis
@@ -12652,7 +12709,138 @@ async function copierTexte(texte, ok = "Copié"){
   catch { prompt("Copie ce lien :", texte); }
 }
 
+/* ---------- Accès des agences partenaires ----------
+   Le menu ne montre que les vues permises ; une classe à part évite de
+   contrarier les autres règles qui masquent ou montrent des boutons. */
+function appliquerNavRole(){
+  const permises = vuesAutorisees();
+  document.querySelectorAll("#nav button[data-view]").forEach(b => {
+    b.classList.toggle("role-off", !!permises && !permises.includes(b.dataset.view));
+  });
+  const suivi = $("#navSuivi");
+  if (!suivi) return;
+  const visible = !!permises || (isAdmin() && (state.agences || []).length > 0);
+  suivi.classList.toggle("hidden", !visible);
+  if (permises) suivi.classList.remove("role-off");
+  suivi.querySelector(".nav-label").textContent = estPartenaire() ? "Suivi des setters"
+    : setterAgence() ? "Mes résultats" : "Agences partenaires";
+  if (estPartenaire()){
+    const g = $("#navGuide .nav-label");
+    if (g) g.textContent = "Guide";
+  }
+  paintNav();
+}
+
+/* Chiffres agrégés, calculés par la base (suivi_agence) : jamais de fiche. */
+function cleSuivi(){
+  if (isAdmin()) return state.suiviAgence || (state.agences || [])[0]?.id || null;
+  if (state.viewAs) return viewer().agence_id || null;     // aperçu d'un setter par l'admin
+  return "moi";
+}
+async function chargerSuivi(){
+  const cle = cleSuivi();
+  state.suiviCle = cle; state.suiviRows = null; state.suiviErr = null;
+  try {
+    const rows = cle ? await store.suiviAgence(cle === "moi" ? null : cle) : [];
+    if (state.suiviCle !== cle) return;
+    state.suiviRows = rows || [];
+  } catch (e) {
+    if (state.suiviCle !== cle) return;
+    state.suiviRows = []; state.suiviErr = e.message || "Lecture impossible";
+  }
+  if (state.view === "suivi") render();
+}
+const moisCle = d => d.slice(0, 7);
+const moisLabel = k => { const [a, m] = k.split("-").map(Number);
+  const t = new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month:"long", year:"numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1); };
+
+function viewSuivi(){
+  if (state.suiviCle !== cleSuivi() || (state.suiviRows === undefined)){
+    state.suiviRows = null; setTimeout(chargerSuivi, 0);
+  }
+  const admin = isAdmin(), partenaire = estPartenaire(), seul = !admin && !partenaire;
+  const agence = admin ? (state.agences || []).find(a => a.id === cleSuivi())
+    : partenaire ? state.me : agenceDe(viewer());
+  const taux = Number(agence?.taux_setters ?? 20);
+  const titre = partenaire ? "Suivi de vos setters" : seul ? "Mes résultats" : "Agences partenaires";
+
+  const choixAgence = admin ? `
+    <select class="select" id="suiviAgence" aria-label="Agence" style="max-width:260px">
+      ${(state.agences || []).map(a => `<option value="${esc(a.id)}" ${a.id === cleSuivi() ? "selected" : ""}>${esc(nomAgence(a))}</option>`).join("")}
+    </select>` : "";
+  if (admin && !(state.agences || []).length) return `
+    <div class="page-head"><h2>${titre}</h2></div>
+    <div class="card"><p class="dim" style="margin:0">Aucune agence partenaire pour l'instant. Dans Équipe, ouvrez le compte de l'agence et choisissez le rôle « Agence partenaire ».</p></div>`;
+
+  const rows = state.suiviRows;
+  if (!rows) return `<div class="page-head"><h2>${titre}</h2>${choixAgence}</div>
+    <div class="card"><p class="dim" style="margin:0">Chargement du suivi…</p></div>`;
+
+  /* En aperçu d'un setter, l'administrateur reçoit toute l'agence : on garde sa ligne. */
+  const lignes = state.viewAs && seul ? rows.filter(r => r.setter_id === viewer().id) : rows;
+  const courant = new Date().toISOString().slice(0, 7);
+  const moisDispo = [...new Set([courant, ...lignes.filter(r => r.mois).map(r => moisCle(r.mois))])].sort().reverse();
+  if (!moisDispo.includes(state.suiviMois)) state.suiviMois = courant;
+  const mois = state.suiviMois;
+
+  const setters = new Map();
+  for (const r of lignes) if (!setters.has(r.setter_id)) setters.set(r.setter_id, { id:r.setter_id, nom:r.nom, actif:r.actif });
+  const vide = { fiches:0, contacts:0, rdv_reserves:0, rdv_faits:0, ventes:0, chiffre:0, commission:0 };
+  const duMois = [...setters.values()].map(t => ({ ...t, ...vide,
+    ...(lignes.find(r => r.setter_id === t.id && r.mois && moisCle(r.mois) === mois) || {}) }));
+  const somme = (liste, k) => liste.reduce((s, r) => s + Number(r[k] || 0), 0);
+  const cumulVentes = somme(lignes, "ventes"), cumulCom = somme(lignes, "commission");
+
+  const stat = (k, v, accent) => `<div class="stat"><div class="k">${k}</div><div class="v"${accent ? ` style="color:var(--accent)"` : ""}>${v}</div></div>`;
+  return `
+  <div class="page-head"><h2>${titre}</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${choixAgence}
+      <select class="select" id="suiviMois" aria-label="Mois" style="max-width:200px">
+        ${moisDispo.map(k => `<option value="${k}" ${k === mois ? "selected" : ""}>${moisLabel(k)}</option>`).join("")}
+      </select>
+    </div></div>
+  ${state.suiviErr ? `<div class="card"><p style="margin:0;color:var(--red)">${esc(state.suiviErr)}</p></div>` : ""}
+  <div class="card">
+    <div class="stats">
+      ${stat("Fiches traitées", somme(duMois, "fiches"))}
+      ${stat("Prises de contact", somme(duMois, "contacts"))}
+      ${stat("RDV réservés", somme(duMois, "rdv_reserves"))}
+      ${stat("RDV honorés", somme(duMois, "rdv_faits"))}
+      ${stat("Ventes payées", somme(duMois, "ventes"))}
+      ${stat(seul ? "Mes gains" : "Commission due", eur(somme(duMois, "commission")), true)}
+    </div>
+    <p class="dim" style="margin:0;padding:12px 18px 16px;font-size:12.5px;line-height:1.6">
+      Commission : ${taux} % du prix de vente, due quand le client a payé (${eur(Math.round(2500 * taux / 100))} pour une vente à 2 500 €).
+      Depuis le début : ${cumulVentes} vente${cumulVentes > 1 ? "s" : ""}, ${eur(cumulCom)}.</p>
+  </div>
+  ${seul ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Par setter · ${moisLabel(mois)}</h3></div>
+    ${duMois.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Setter</th><th class="num">Fiches</th><th class="num">Contacts</th><th class="num opt-md">RDV réservés</th>
+        <th class="num opt-md">RDV honorés</th><th class="num">Ventes</th><th class="num">Commission</th></tr></thead>
+      <tbody>${duMois.map(r => `<tr>
+        <td><b>${esc(r.nom || "Setter")}</b>${r.actif ? "" : ` <span class="pill refuse">Désactivé</span>`}</td>
+        <td class="num">${r.fiches}</td><td class="num">${r.contacts}</td>
+        <td class="num opt-md">${r.rdv_reserves}</td><td class="num opt-md">${r.rdv_faits}</td>
+        <td class="num">${r.ventes}</td><td class="num"><b style="color:var(--accent)">${eur(Number(r.commission || 0))}</b></td>
+      </tr>`).join("")}</tbody></table></div>`
+    : `<p class="dim" style="margin:0">Aucun setter rattaché pour l'instant.${admin ? " Rattachez-les depuis Équipe, bouton Modifier." : ""}</p>`}
+  </div>`}
+  ${partenaire ? `<p class="dim" style="font-size:12px;margin:4px 2px">Accès en lecture seule. Les fiches prospects restent confidentielles : seuls les chiffres sont partagés.</p>` : ""}`;
+}
+function wireSuivi(){
+  $("#suiviMois")?.addEventListener("change", e => { state.suiviMois = e.target.value; render(); });
+  $("#suiviAgence")?.addEventListener("change", e => { state.suiviAgence = e.target.value; state.suiviRows = undefined; render(); });
+}
+
 function render(){
+  /* Accès réduits : une vue hors de la liste ramène à la première permise. */
+  const permises = vuesAutorisees();
+  if (permises && !permises.includes(state.view)) state.view = permises[0];
+  appliquerNavRole();
   const v = { pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
               paiement:viewPaiement, clients:viewClients,
@@ -12660,7 +12848,7 @@ function render(){
               equipe:viewEquipe, messages:viewMessages, admin:viewAdmin,
               inscriptions:viewInscriptions, demandes:viewDemandes,
               realisations:viewRealisations,
-              reglages:viewReglages, rdv:viewRdv }[state.view];
+              reglages:viewReglages, rdv:viewRdv, suivi:viewSuivi }[state.view];
   // Pas de pied de page sur les vues plein écran ou trop courtes pour l'accueillir.
   const SANS_FOOTER = ["dashboard", "equipe", "objectifs", "messages", "realisations", "pipeline", "pilotage", "vaq", "guide", "canaux"];
   $("#main").innerHTML = (state.viewAs ? impersonationBar() : "") + v()
@@ -12683,6 +12871,10 @@ function render(){
   /* Le Canal d'acquisition garde toujours son fond animé. */
   Sparkles.forcer(state.view === "canaux");
   if (state.view === "guide") wireGuide();
+  if (state.view === "suivi") wireSuivi();
+  document.querySelectorAll("[data-voir-suivi]").forEach(b => b.onclick = () => {
+    state.suiviAgence = b.dataset.voirSuivi; state.suiviRows = undefined; state.view = "suivi"; render();
+  });
   paintFlows();
 }
 
@@ -13026,8 +13218,10 @@ const nameOf = id => (state.team.find(t => t.id === id)
 
 /* Sépare l'équipe des comptes supprimés, gardés pour l'historique. */
 function rangerEquipe(liste){
-  state.anciens = (liste || []).filter(t => t.deleted_at);
-  return (liste || []).filter(t => !t.deleted_at);
+  state.anciens = (liste || []).filter(t => t.deleted_at && t.role !== "partenaire");
+  /* Les agences partenaires ne font pas partie de l'équipe commerciale. */
+  state.agences = (liste || []).filter(t => !t.deleted_at && t.role === "partenaire");
+  return (liste || []).filter(t => !t.deleted_at && t.role !== "partenaire");
 }
 
 /* ---------- Vue : Prospects ---------- */
@@ -17158,6 +17352,8 @@ function partsFiche(f){
   for (const id of ids){
     const t = state.team.find(x => x.id === id);
     if (!t || t.role === "admin") continue;
+    /* Setter d'une agence partenaire : un pourcentage du prix de vente, sans bonus. */
+    if (t.agence_id){ out.push({ id, part:Math.round(montantFiche(f) * tauxAgence(t) / 100), bonus:0 }); continue; }
     out.push({ id, part:(PARTS_ROLE[t.mission] || PARTS_ROLE.both).part,
                bonus: id === f.responsable_id ? bonusVente(montantFiche(f)) : 0 });
   }
@@ -17252,7 +17448,8 @@ function viewEquipe(){
           <td><div class="cell-name">${memberAvatar(t,"sm")}
             <div><b>${esc(t.full_name || t.email)}</b>${
               t.invisible && (isAdmin() || t.id === viewer().id)
-                ? `<small>Mode invisible</small>` : ""}</div></div></td>
+                ? `<small>Mode invisible</small>` : ""}${
+              t.agence_id && isAdmin() ? `<small>Setter · ${esc(nomAgence(agenceDe(t)))}</small>` : ""}</div></div></td>
           <td class="opt-md">${t.role === "admin" ? `<span class="tag">Administrateur</span>`
             : isAdmin() && !state.viewAs ? `<select class="select role-sel" data-mission="${t.id}" aria-label="Rôle de ${esc(t.full_name || t.email)}">${Object.entries(MISSIONS).map(([k, x]) =>
                 `<option value="${k}" ${(t.mission || "both") === k ? "selected" : ""}>${x.label}</option>`).join("")}</select>`
@@ -17270,7 +17467,23 @@ function viewEquipe(){
       </tbody>
     </table></div>
     ${isAdmin() ? "" : `<div class="tbl-foot">Votre nom, votre photo et le masquage de vos ventes se changent dans Réglages.</div>`}
-  </div>`;
+  </div>
+  ${isAdmin() && (state.agences || []).length ? `
+  <div class="card">
+    <div class="card-head"><h3>Agences partenaires</h3></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Agence</th><th class="num">Setters</th><th class="num">Commission</th><th class="opt-lg">Compte</th><th></th></tr></thead>
+      <tbody>${state.agences.map(a => `<tr>
+        <td><b>${esc(nomAgence(a))}</b><small class="row-note">${esc(a.email || "")}</small></td>
+        <td class="num">${state.team.filter(t => t.agence_id === a.id).length}</td>
+        <td class="num">${Number(a.taux_setters ?? 20)} %</td>
+        <td class="opt-lg">${a.is_active ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="ihb ihb-ghost" data-voir-suivi="${esc(a.id)}"><span class="ihb-label">Voir le suivi</span><span class="ihb-fly"><span>Voir le suivi</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <button class="ihb ihb-ghost" data-edituser="${esc(a.id)}"><span class="ihb-label">Modifier</span><span class="ihb-fly"><span>Modifier</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+        </td></tr>`).join("")}</tbody>
+    </table></div>
+  </div>` : ""}`;
 }
 
 /* ---------- Vue : Réglages ---------- */
@@ -19112,7 +19325,7 @@ function supprimerCompte(u){
 
 /* ---------- Formulaire membre ---------- */
 function userForm(id){
-  const u = state.team.find(t => t.id === id);
+  const u = [...state.team, ...(state.agences || [])].find(t => t.id === id);
   const m = modal({
     title: u.full_name || u.email,
     body: `
@@ -19121,6 +19334,7 @@ function userForm(id){
           <select class="select" id="u_role">
             <option value="commercial" ${u.role==="commercial"?"selected":""}>Commercial</option>
             <option value="admin" ${u.role==="admin"?"selected":""}>Administrateur</option>
+            <option value="partenaire" ${u.role==="partenaire"?"selected":""}>Agence partenaire (lecture seule)</option>
           </select></div>
         <div class="field"><label for="u_active">Statut</label>
           <select class="select" id="u_active">
@@ -19133,7 +19347,17 @@ function userForm(id){
             `<option value="${k}" ${(u.mission || "both") === k ? "selected" : ""}>${x.label} · ${PARTS_ROLE[k].part} € par client${k === "both" ? ` (${DETAIL_FULL_CYCLE})` : ""}</option>`).join("")}</select></div>
         <div class="field"><label for="u_debut">Date de début (contrat)</label>
           <input class="input" type="date" id="u_debut" value="${esc(u.date_debut || "")}"></div>
+        <div class="field" data-pour="commercial"><label for="u_agence">Agence partenaire</label>
+          <select class="select" id="u_agence">
+            <option value="">Aucune (membre Norya)</option>
+            ${(state.agences || []).map(a => `<option value="${esc(a.id)}" ${u.agence_id === a.id ? "selected" : ""}>${esc(nomAgence(a))} · ${Number(a.taux_setters ?? 20)} %</option>`).join("")}
+          </select></div>
+        <div class="field" data-pour="partenaire"><label for="u_taux">Commission de ses setters (% du prix de vente)</label>
+          <input class="input" type="number" min="0" max="100" step="1" id="u_taux" value="${Number(u.taux_setters ?? 20)}"></div>
       </div>
+      <p class="dim" data-pour="partenaire" style="font-size:12.5px;line-height:1.6;margin:6px 0 0">
+        L'agence ne voit que le guide et les chiffres de ses setters (fiches traitées, contacts, rendez-vous, ventes payées, commission due).
+        Aucune fiche prospect, aucun client, aucun chiffre de Norya.</p>
       ${u.id === state.me.id ? "" : `
       <div class="section-label" style="color:var(--red)">Zone dangereuse</div>
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
@@ -19147,16 +19371,35 @@ function userForm(id){
              <button class="ihb" id="save"><span class="ihb-label">Enregistrer</span><span class="ihb-fly"><span>Enregistrer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`
   });
   m.querySelector("#cancel").onclick = closeModal;
+  /* Champs propres au rôle choisi : agence pour un commercial, taux pour une agence. */
+  const selonRole = () => {
+    const r = m.querySelector("#u_role").value;
+    m.querySelectorAll("[data-pour]").forEach(el => el.classList.toggle("hidden", el.dataset.pour !== r));
+    const mission = m.querySelector("#u_mission").closest(".field"), debut = m.querySelector("#u_debut").closest(".field");
+    const rattache = r === "commercial" && !!m.querySelector("#u_agence").value;
+    mission.classList.toggle("hidden", r === "partenaire" || rattache); debut.classList.toggle("hidden", r === "partenaire");
+    if (!state.agences?.length) m.querySelector("#u_agence").closest(".field").classList.add("hidden");
+  };
+  m.querySelector("#u_role").onchange = selonRole; selonRole();
+  /* Un setter d'agence est setter : la mission suit le rattachement. */
+  m.querySelector("#u_agence").onchange = e => { if (e.target.value) m.querySelector("#u_mission").value = "setter"; selonRole(); };
   m.querySelector("#delUser")?.addEventListener("click", () => supprimerCompte(u));
   m.querySelector("#save").onclick = async () => {
     try {
-      await store.updateProfile(id, {
-        role: m.querySelector("#u_role").value,
+      const role = m.querySelector("#u_role").value;
+      const taux = Math.round(Number(m.querySelector("#u_taux").value));
+      if (role === "partenaire" && !(taux >= 0 && taux <= 100)) throw new Error("taux entre 0 et 100 %.");
+      const patch = {
+        role,
         is_active: m.querySelector("#u_active").value !== "false",
         en_attente: m.querySelector("#u_active").value === "attente",
         mission: m.querySelector("#u_mission").value,
-        date_debut: m.querySelector("#u_debut").value || null
-      });
+        date_debut: m.querySelector("#u_debut").value || null,
+        agence_id: role === "commercial" ? (m.querySelector("#u_agence").value || null) : null
+      };
+      if (role === "partenaire") patch.taux_setters = taux;
+      if (patch.agence_id) patch.mission = "setter";
+      await store.updateProfile(id, patch);
       state.team = rangerEquipe(await store.team());
       if (id === state.me.id) state.me = await store.me(id);
       closeModal(); render(); toast("Membre mis à jour");
