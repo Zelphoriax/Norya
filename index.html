@@ -2798,6 +2798,60 @@ html.lg .landing .lp-clair .lp-band-in{border-color:transparent;background:color
    Pipeline CRM : liste par étape, fiche, tableau de bord
    ========================================================= */
 .pl-filtres{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+/* ---------- CRM, version Tableau (type tableur) ---------- */
+.tb{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tb-barre{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface-2);font-size:12px;color:var(--muted)}
+.tb-barre b{color:var(--text);font-weight:600}
+.tb-fx{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-style:italic;color:var(--accent);font-weight:700}
+.tb-zone{overflow:auto;max-height:calc(100vh - 300px);min-height:220px;-webkit-overflow-scrolling:touch}
+.tb table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tb th,.tb td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px 10px;white-space:nowrap;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.tb thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);font-weight:600;color:var(--text-2);cursor:pointer;user-select:none}
+.tb thead tr.tb-lettres th{top:0;height:22px;padding:2px 10px;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);text-align:center;cursor:default}
+.tb thead tr.tb-noms th{top:22px}
+.tb thead th[aria-sort]::after{content:" ↕";opacity:.35}
+.tb thead th[aria-sort="ascending"]::after{content:" ↑";opacity:1;color:var(--accent)}
+.tb thead th[aria-sort="descending"]::after{content:" ↓";opacity:1;color:var(--accent)}
+.tb .tb-n{position:sticky;left:0;z-index:1;width:42px;min-width:42px;text-align:center;color:var(--muted);background:var(--surface-2);font:600 10.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.tb thead .tb-n{z-index:3}
+.tb tbody tr[data-fiche]{cursor:pointer}
+.tb tbody tr:nth-child(even) td:not(.tb-n){background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
+.tb tbody tr:hover td:not(.tb-n){background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tb tbody tr:hover .tb-n{color:var(--accent)}
+.tb td.num{text-align:right}
+.tb td.perdu{color:var(--red)}
+.tb td.pause{color:var(--amber,#f59e0b)}
+.tb a{color:var(--text);text-decoration:none}
+.tb a:hover{color:var(--accent);text-decoration:underline}
+.tb select{font:inherit;font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);max-width:170px}
+.tb-vide{padding:28px;text-align:center;color:var(--muted)}
+.tb-pied{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;padding:7px 12px;border-top:1px solid var(--border);background:var(--surface-2);font-size:12px;color:var(--muted)}
+.tb-pied b{color:var(--text);font-variant-numeric:tabular-nums}
+.tb-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tb-stats span{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted)}
+.tb-stats b{color:var(--text);margin-right:4px}
+.tb-stats .ok b{color:var(--green,#22c55e)}
+/* Choix de la version du CRM, dans Réglages */
+.crm-vues{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.crm-vue{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);transition:border-color .15s,box-shadow .15s}
+.crm-vue:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.crm-vue:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crm-vue.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.crm-vue b{font-size:13.5px;color:var(--text);display:flex;align-items:center;gap:8px}
+.crm-vue b i{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--accent);color:#fff}
+.crm-vue small{font-size:12px;color:var(--muted);line-height:1.5}
+.crm-ap{height:74px;border-radius:8px;background:var(--surface);border:1px solid var(--border);padding:7px;display:grid;gap:4px;overflow:hidden}
+.crm-ap.classique{grid-template-columns:repeat(3,1fr)}
+.crm-ap.classique span{border-radius:5px;background:color-mix(in srgb,var(--accent) 14%,transparent);display:flex;flex-direction:column;gap:3px;padding:4px}
+.crm-ap.classique span i{height:8px;border-radius:3px;background:color-mix(in srgb,var(--text) 14%,transparent)}
+.crm-ap.tableau{grid-template-rows:repeat(5,1fr);gap:0;padding:0}
+.crm-ap.tableau span{display:grid;grid-template-columns:14px 2fr 1fr 1fr 1fr;border-bottom:1px solid color-mix(in srgb,var(--text) 16%,transparent)}
+.crm-ap.tableau span:last-child{border-bottom:0}
+.crm-ap.tableau span i{border-right:1px solid color-mix(in srgb,var(--text) 16%,transparent)}
+.crm-ap.tableau span i:last-child{border-right:0}
+.crm-ap.tableau span:first-child{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.crm-ap.tableau span i:first-child{background:color-mix(in srgb,var(--text) 8%,transparent)}
+
 .pl-filtres .search{flex:1 1 220px}
 .pl-filtres .search input{width:100%}
 .pl-filtres .select{width:auto;flex:0 1 180px}
@@ -3196,6 +3250,14 @@ a.guide-btn{text-decoration:none}
 .guide-oui b{color:var(--green,#22c55e)}
 .guide-nonbloc{background:var(--red-soft);border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}
 .guide-nonbloc b{color:var(--red)}
+.guide-cap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border);margin:6px 0 16px;background:#0b0f17}
+.guide-cap.clair{background:#fff;max-height:520px;object-fit:cover;object-position:top}
+.guide-roles{display:grid;gap:12px;margin:10px 0 6px}
+.guide-role{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2)}
+.guide-role h5{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.guide-role h5 span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.guide-role p{margin:0 0 8px;font-size:13.5px;color:var(--text-2)}
+.guide-role ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.65}
 .guide-astuce{margin-top:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid color-mix(in srgb,#f59e0b 40%,transparent)}
 .guide-astuce b{color:#f59e0b}
 .guide-intro{margin:0 0 4px;font-size:14.5px;line-height:1.6}
@@ -4283,7 +4345,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
       </button>
       <button data-view="pipeline">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></svg>
-        <span class="nav-label">Pipeline</span>
+        <span class="nav-label">CRM</span>
       </button>
       <button data-view="pilotage">
         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
@@ -6636,7 +6698,7 @@ const agenceDe = t => !t?.agence_id ? null
      || { id:t.agence_id, full_name:"Agence partenaire", taux_setters:20 });
 const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
-const VUES_PARTENAIRE = ["accueil", "pipeline", "rdv", "equipe", "stats", "suivi", "guide"];
+const VUES_PARTENAIRE = ["accueil", "pipeline", "rdv", "equipe", "stats", "suivi", "guide", "reglages"];
 const VUES_SETTER_AGENCE = ["accueil", "pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
@@ -11542,6 +11604,94 @@ function lignePipeline(f){
   </div>`;
 }
 
+/* ---------- CRM, version Tableau ----------
+   Une ligne par prospect, comme dans un tableur. Le choix de la version
+   (Classique ou Tableau) se fait dans Réglages ; il est propre au compte,
+   sur cet appareil. */
+const CRM_VUES = { classique:"Classique", tableau:"Tableau" };
+const cleCrmVue = () => "noryaCrmVue:" + (state.me?.id || "");
+function crmVue(){
+  try { const v = localStorage.getItem(cleCrmVue()); return CRM_VUES[v] ? v : "classique"; }
+  catch { return "classique"; }
+}
+function choisirCrmVue(v){
+  try { localStorage.setItem(cleCrmVue(), v); } catch {}
+}
+const lettreCol = i => String.fromCharCode(65 + i);
+/* cols : { k, l, tri(r), html(r), num, cls(r) } ; id : clé du tri mémorisé. */
+function tableurHTML(id, cols, rows, { pied = "", attr = () => "", aide = "Cliquez sur un titre de colonne pour trier · cliquez sur une ligne pour ouvrir la fiche" } = {}){
+  state.tbTri = state.tbTri || {};
+  const tri = state.tbTri[id] || { k:cols[0].k, dir:1 };
+  const col = cols.find(c => c.k === tri.k) || cols[0];
+  const val = r => { const v = col.tri ? col.tri(r) : r[col.k]; return v == null ? "" : v; };
+  const tries = rows.slice().sort((a, b) => {
+    const x = val(a), y = val(b);
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "fr", { numeric:true })) * tri.dir;
+  });
+  return `<div class="tb" data-tb="${id}">
+    <div class="tb-barre"><span class="tb-fx">fx</span><span>${esc(aide)}</span></div>
+    <div class="tb-zone"><table>
+      <thead>
+        <tr class="tb-lettres"><th class="tb-n"></th>${cols.map((c, i) => `<th>${lettreCol(i)}</th>`).join("")}</tr>
+        <tr class="tb-noms"><th class="tb-n">#</th>${cols.map(c => `<th data-tb-tri="${c.k}" aria-sort="${c.k === tri.k ? (tri.dir > 0 ? "ascending" : "descending") : "none"}">${esc(c.l)}</th>`).join("")}</tr>
+      </thead>
+      <tbody>${tries.length ? tries.map((r, i) => `<tr ${attr(r)}><td class="tb-n">${i + 1}</td>${cols.map(c =>
+        `<td class="${c.num ? "num" : ""} ${c.cls ? c.cls(r) : ""}">${c.html ? c.html(r) : esc(r[c.k] ?? "")}</td>`).join("")}</tr>`).join("")
+        : `<tr><td class="tb-n">1</td><td colspan="${cols.length}" class="tb-vide">Aucune ligne pour ces filtres</td></tr>`}</tbody>
+    </table></div>
+    <div class="tb-pied">${pied}</div>
+  </div>`;
+}
+function wireTableur(){
+  document.querySelectorAll(".tb[data-tb] [data-tb-tri]").forEach(th => th.onclick = () => {
+    const id = th.closest(".tb").dataset.tb, k = th.dataset.tbTri;
+    state.tbTri = state.tbTri || {};
+    const t = state.tbTri[id];
+    state.tbTri[id] = { k, dir:t && t.k === k ? -t.dir : 1 };
+    render();
+  });
+}
+/* Le CRM en tableau : les mêmes fiches et les mêmes filtres que la version classique. */
+function tableurFiches(fiches){
+  const etapesCh = etapesVisibles().filter(e => isAdmin() || e.key !== "a_verifier");
+  const cellEtape = f => {
+    const e = ETAPES[etapeIdx(f.etape)];
+    if (!e || dn(f).masquee || (e.admin && !isAdmin()) || f.etape === "a_verifier" && !isAdmin()) return esc(e?.label || f.etape);
+    return `<select data-tb-etape="${f.id}" aria-label="Étape de ${esc(f.entreprise)}">${etapesCh.map(x =>
+      `<option value="${x.key}" ${x.key === f.etape ? "selected" : ""}>${x.n ? x.n + ". " : ""}${esc(x.label)}</option>`).join("")}</select>`;
+  };
+  const nomResp = f => { const r = membreDe(f.responsable_id); return r ? (r.full_name || r.email) : ""; };
+  const cols = [
+    { k:"entreprise", l:"Entreprise", html:f => `<b>${esc(f.entreprise)}</b>` },
+    { k:"metier", l:"Métier" },
+    { k:"ville", l:"Ville" },
+    { k:"telephone", l:"Téléphone", html:f => plein(f.telephone)
+        ? `<a class="tb-tel" href="tel:${esc(String(f.telephone).replace(/[^\d+]/g, ""))}">${esc(f.telephone)}</a>` : `<span class="dim">—</span>` },
+    { k:"etape", l:"Étape", tri:f => etapeIdx(f.etape), html:cellEtape },
+    { k:"statut", l:"Statut", tri:f => STATUT_LABEL[f.statut] || f.statut, html:f => esc(STATUT_LABEL[f.statut] || f.statut),
+      cls:f => f.statut === "perdu" ? "perdu" : f.statut === "en_pause" ? "pause" : "" },
+    { k:"action", l:"Prochaine action", tri:f => f.prochaine_action || "", html:f => esc(f.prochaine_action || "") },
+    { k:"date", l:"Date", tri:f => f.prochaine_action_date || "9999", html:f => f.prochaine_action_date ? esc(dateCourte(f.prochaine_action_date)) : "",
+      cls:f => f.prochaine_action_date && f.prochaine_action_date < today() ? "perdu" : "" },
+    { k:"prix", l:"Prix", num:true, tri:f => Number(montantFiche(f)) || 0, html:f => eur(montantFiche(f)) },
+    { k:"resp", l:"Responsable", tri:nomResp, html:f => esc(nomResp(f)) }
+  ];
+  const total = fiches.reduce((t, f) => t + (Number(montantFiche(f)) || 0), 0);
+  return tableurHTML("crm", cols, fiches, {
+    attr:f => `data-fiche="${f.id}"`,
+    pied:`<span>Lignes : <b>${fiches.length}</b></span><span>Somme des prix : <b>${eur(total)}</b></span>`
+  });
+}
+function wireTableurFiches(){
+  wireTableur();
+  document.querySelectorAll(".tb tr[data-fiche]").forEach(r => r.onclick = () => ouvrirFiche(r.dataset.fiche));
+  document.querySelectorAll(".tb a, .tb select").forEach(x => x.onclick = e => e.stopPropagation());
+  document.querySelectorAll("[data-tb-etape]").forEach(sel => sel.onchange = () => {
+    const f = state.fiches.find(x => x.id === sel.dataset.tbEtape);
+    if (f && f.etape !== sel.value) changerEtape(f, sel.value);
+  });
+}
+
 function viewPipeline(){
   if (!isAdmin() && state.pFiltre.statut === "perdu") state.pFiltre.statut = "actif";
   const fil = state.pFiltre, fiches = fichesFiltrees();
@@ -11580,7 +11730,7 @@ function viewPipeline(){
     <p class="pl-averif">${nbV} prospect${nbV > 1 ? "s" : ""} en cours de vérification</p>`;
   return `
   <div class="page-head">
-    <h2>Pipeline</h2>
+    <h2>CRM</h2>
     ${isAdmin() ? btnIhb("pContacts", "Contacts téléphone", "ihb-ghost") + btnIhb("pImport", "Importer", "ihb-ghost") + btnIhb("pNew", "Nouvelle fiche") : ""}
   </div>
   <div class="pl-filtres">
@@ -11607,10 +11757,12 @@ function viewPipeline(){
       `<button type="button" data-prole="${v}" class="${(fil.role || "") === v ? "on" : ""}" aria-pressed="${(fil.role || "") === v}">${l}<small>${
         v ? ETAPES_ROLE[v].map(k => ETAPES[etapeIdx(k)].label.replace(/ \(.*\)/, "")).join(", ") : "Toutes les étapes"}</small></button>`).join("")}
   </div>
-  <div class="pl">${verif}${etapes}${rienACloser ? msgCloser : ""}</div>`;
+  ${crmVue() === "tableau" ? `${verif}${tableurFiches(fiches.filter(f => isAdmin() || f.etape !== "a_verifier"))}`
+    : `<div class="pl">${verif}${etapes}${rienACloser ? msgCloser : ""}</div>`}`;
 }
 
 function wirePipeline(){
+  if (crmVue() === "tableau") wireTableurFiches();
   const q = $("#pQ");
   q.oninput = () => {
     state.pFiltre.q = q.value;
@@ -12582,7 +12734,7 @@ function entonnoirHTML(F = state.fiches){
   const p = v => v === null ? "—" : v + " %";
   return `
   <div class="card">
-    <div class="card-head"><h3>Entonnoir du pipeline</h3>${pire
+    <div class="card-head"><h3>Entonnoir du CRM</h3>${pire
       ? `<span class="tag late">Plus forte perte : ${esc(pire.e.label)} (${pire.perte} %)</span>` : ""}</div>
     <div class="tbl-wrap"><table class="ent">
       <thead><tr><th>Étape</th><th>Arrivées</th><th>Passées</th><th>En cours</th><th>Perdues</th><th class="ent-barre"></th></tr></thead>
@@ -12656,7 +12808,7 @@ function viewPilotage(){
           : `<span class="pl-tel off">Pas de numéro</span>`}
         <div class="pl-puces">${raisons.map(([c, l]) => `<span class="kb-chip ${c}">${esc(l)}</span>`).join("")}</div>
       </div>`).join("")}</div>
-    ${urgentes.length > 12 ? `<div class="urg-more">+ ${urgentes.length - 12} autre${urgentes.length - 12 > 1 ? "s" : ""} dans le Pipeline</div>` : ""}
+    ${urgentes.length > 12 ? `<div class="urg-more">+ ${urgentes.length - 12} autre${urgentes.length - 12 > 1 ? "s" : ""} dans le CRM</div>` : ""}
   </div>`;
 
   const chiffre = (titre, valeur) => `
@@ -12676,7 +12828,7 @@ function viewPilotage(){
     <div class="stat"><div class="k">Conversion du mois</div>
       <div class="v">${conversion} %</div>
       <div class="d">${clientsMois} client${clientsMois > 1 ? "s" : ""} sur ${rdvMois} RDV</div></div>
-    <div class="stat"><div class="k">Valeur du pipeline</div><div class="v">${eur(valeurPipeline)}</div>
+    <div class="stat"><div class="k">Valeur du CRM</div><div class="v">${eur(valeurPipeline)}</div>
       <div class="d">${propositions} proposition${propositions > 1 ? "s" : ""} en cours</div></div>
   </div></div>
 
@@ -13140,7 +13292,7 @@ const tableProspects = (rows, avecSetter) => `<div class="tbl-wrap"><table>
   </tr>`).join("")}</tbody></table></div>`;
 
 function viewAgencePipeline(){
-  const attente = espacePret("Pipeline"); if (attente) return attente;
+  const attente = espacePret("CRM"); if (attente) return attente;
   const e = state.espace, interagis = e.interagis || [];
   const apercu = !!state.apercuAgence;
   const liste = e.acces
@@ -13154,8 +13306,26 @@ function viewAgencePipeline(){
            ${e.demande_le ? `<br><b>Demande envoyée le ${quandCourt(e.demande_le)}</b>, en attente de réponse.` : ""}</p>
          ${apercu ? "" : `<button class="ihb" id="demAcces" ${e.demande_le ? "disabled" : ""}><span class="ihb-label">${e.demande_le ? "Demande envoyée" : "Demander l'accès à Aksel"}</span><span class="ihb-fly"><span>Demander l'accès</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>`}
        </div>`;
+  if (crmVue() === "tableau"){
+    const cols = avecSetter => [
+      { k:"entreprise", l:"Entreprise", html:f => `<b>${esc(f.entreprise || "—")}</b>` },
+      { k:"metier", l:"Métier" }, { k:"ville", l:"Ville" },
+      { k:"etape", l:"Étape", tri:f => etapeIdx(f.etape), html:f => esc(etapeLabel(f.etape)) },
+      { k:"statut", l:"Statut", tri:f => STATUT_LABEL[f.statut] || "", html:f => esc(STATUT_LABEL[f.statut] || ""), cls:f => f.statut === "perdu" ? "perdu" : "" },
+      ...(avecSetter ? [{ k:"setter", l:"Setter" }, { k:"dernier", l:"Dernière action", tri:f => f.dernier || "", html:f => quandCourt(f.dernier) }] : [])
+    ];
+    return `
+  <div class="page-head"><h2>CRM</h2></div>
+  ${state.espaceErr ? `<div class="card"><p style="margin:0;color:var(--red)">${esc(state.espaceErr)}</p></div>` : ""}
+  <div class="tb-stats"><span><b>${e.a_verifier ?? 0}</b>en cours de vérification</span><span class="ok"><b>${e.presents ?? 0}</b>prospects disponibles</span><span><b>${e.touches_24h ?? 0}</b>travaillés par vos setters en 24 h</span></div>
+  <h3 style="margin:0 0 10px;font-size:14px">Prospects travaillés par vos setters</h3>
+  ${tableurHTML("agInter", cols(true), interagis, { aide:"Cliquez sur un titre de colonne pour trier", pied:`<span>Lignes : <b>${interagis.length}</b></span>` })}
+  <div class="card" style="margin-top:18px">${e.acces
+    ? `<div class="card-head"><h3>Liste des prospects · ${(e.tous || []).length}</h3></div>${tableurHTML("agTous", cols(false), (e.tous || []).slice(0, 300), { aide:"Cliquez sur un titre de colonne pour trier", pied:`<span>Lignes : <b>${Math.min(300, (e.tous || []).length)}</b></span>` })}`
+    : liste}</div>`;
+  }
   return `
-  <div class="page-head"><h2>Pipeline</h2></div>
+  <div class="page-head"><h2>CRM</h2></div>
   ${state.espaceErr ? `<div class="card"><p style="margin:0;color:var(--red)">${esc(state.espaceErr)}</p></div>` : ""}
   <div class="card"><div class="stats">
     ${statStat("En cours de vérification", e.a_verifier ?? 0)}
@@ -13228,6 +13398,7 @@ function barreApercuAgence(){
     <button class="ihb ihb-ghost" id="quitterApercuAgence"><span class="ihb-label">Quitter l'aperçu</span><span class="ihb-fly"><span>Quitter l'aperçu</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>`;
 }
 function wireAgence(){
+  wireTableur();
   $("#quitterApercuAgence")?.addEventListener("click", () => {
     state.apercuAgence = null; state.espace = undefined; state.suiviRows = undefined; state.view = "equipe"; paintMe(); render();
   });
@@ -13323,7 +13494,7 @@ function viewAccueil(){
       <span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
     </button>`;
   const tuiles = [
-    tuile("pipeline", "CRM", "Pipeline et fiches prospects", [
+    tuile("pipeline", "CRM", "Les fiches prospects, étape par étape", [
       msg(dispo ? "ok" : "neutre", `<b>${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")}`),
       aujourd ? msg("warn", `<b>${aujourd}</b> ${pl(aujourd, "fiche")} à traiter aujourd'hui`) : ""
     ], `<rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/>`),
@@ -13522,7 +13693,7 @@ function viewStatsCoeur(){
     : ev.type === "statut" ? (/perdu/i.test(ev.note || "") ? "marquée perdue" : "statut modifié") : esc(ev.type || "action");
   const aujN = stUniques(focus, 0, 1);
   const flux = `
-    <header class="st-ph st-ph-live"><div><h3>Activité récente</h3><p>Les derniers mouvements du pipeline</p></div>
+    <header class="st-ph st-ph-live"><div><h3>Activité récente</h3><p>Les derniers mouvements du CRM</p></div>
       <span class="st-live"><span class="st-ping" aria-hidden="true"><i></i><i></i></span><b>${aujN}</b> aujourd'hui</span></header>
     <div class="st-feed">${recents.length ? recents.map((ev, i) => {
       const t = stMembre(ev.user_id), f = parFiche.get(ev.fiche_id);
@@ -13896,7 +14067,7 @@ function viewAccueilAgence(){
       <span class="ac-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
     </button>`;
   const tuiles = [
-    tuile("pipeline", "Pipeline", "Les prospects travaillés par vos setters", !pret ? [charge] : [
+    tuile("pipeline", "CRM", "Les prospects travaillés par vos setters", !pret ? [charge] : [
       msg(dispo ? "ok" : "neutre", `<b>${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")}`),
       msg(t24 ? "ok" : "neutre", `<b>${t24}</b> ${pl(t24, "prospect travaillé", "prospects travaillés")} en 24 h`)
     ], `<rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/>`),
@@ -18195,6 +18366,87 @@ const DUREE_OFFRE = "2 semaines de réalisation + 3 semaines d'accompagnement";
 const GUIDE = [
   { id:"fiche-pdf", titre:"Guide de la fiche prospect",
     resume:"Les boutons à connaître, en 3 pages.", lien:"/guide-fiche-prospect.pdf" },
+  { id:"paiement", titre:"Passer au paiement", large:true,
+    resume:"Du devis au paiement reçu, étape par étape, avec les captures du CRM.",
+    corps:() => `
+      <p class="guide-intro">Le call diagnostic est fait et le client est d'accord : voici comment l'amener jusqu'au paiement sans rien oublier. Tout se passe dans la fiche du prospect, dans le CRM.</p>
+      <ol class="guide-etapes">
+        <li><b>Passez la fiche en Proposition.</b> Après le call, cliquez sur « Proposition envoyée » : la fiche passe à l'étape 4.</li>
+        <li><b>Créez le devis.</b> En bas de la fiche, cliquez sur « Créer un devis ».
+          <img class="guide-cap" src="/guide/paiement-1-devis.webp" alt="Bouton Créer un devis en bas de la fiche" loading="lazy"></li>
+        <li><b>Vérifiez les informations du client</b> (entreprise, contact, adresse, e-mail, téléphone), puis cliquez sur « Générer le devis ». Le prix, les conditions et les coordonnées de Norya sont réglés par Norya : vous ne les modifiez pas.
+          <img class="guide-cap" src="/guide/paiement-2-client.webp" alt="Fenêtre du devis : informations du client et bouton Générer le devis" loading="lazy"></li>
+        <li><b>Envoyez le devis au client.</b> Enregistrez-le en PDF et envoyez-le par e-mail. Il contient le prix, les conditions, les coordonnées bancaires de Norya pour le virement (avec le numéro du devis comme libellé) et la case « Bon pour accord ».
+          <img class="guide-cap clair" src="/guide/paiement-3-pdf.webp" alt="Exemple de devis Norya au format PDF" loading="lazy"></li>
+        <li><b>Le client accepte</b> : il signe le devis ou répond « Bon pour accord » par e-mail. Cliquez alors sur « Offre acceptée » : la fiche passe à l'étape Paiement.
+          <img class="guide-cap" src="/guide/paiement-4-acceptee.webp" alt="Bouton Offre acceptée sur une fiche en Proposition" loading="lazy"></li>
+        <li><b>Le client paie Norya directement</b>, par virement avec le numéro du devis en libellé. Proposez-lui de le faire pendant l'appel : c'est le moment où il est le plus décidé.</li>
+        <li><b>Paiement arrivé : cliquez sur « Paiement reçu ».</b> Le client entre en onboarding et votre commission est acquise. Attendez que Norya vous confirme l'arrivée du virement avant de cliquer.
+          <img class="guide-cap" src="/guide/paiement-5-recu.webp" alt="Bouton Paiement reçu sur une fiche en Paiement" loading="lazy"></li>
+      </ol>
+      <h4 class="guide-t">À ne jamais faire</h4>
+      <div class="guide-nonbloc"><b>Jamais</b>Encaisser une somme vous-même, accorder une remise sans accord écrit de Norya, ou cliquer sur « Paiement reçu » avant la confirmation.</div>
+      <div class="guide-astuce"><b>Le client hésite au moment de payer ?</b> Rappelez-lui ce que l'audit a montré et ce qu'un seul chantier de plus lui rapporte : le programme se rembourse avec un client.</div>` },
+  { id:"roles", titre:"Setter, Closer, Full Cycle : les objectifs",
+    resume:"Ce que chaque rôle doit obtenir, à quelle étape, et comment on passe le relais.",
+    corps:() => `
+      <p class="guide-intro">Un prospect traverse le CRM en deux temps : d'abord on obtient un rendez-vous, ensuite on le transforme en client. Chaque rôle a un objectif clair.</p>
+      <div class="guide-roles">
+        <div class="guide-role"><h5>Setter <span>Étapes 1 et 2</span></h5>
+          <p><b>Objectif : obtenir des rendez-vous diagnostic qualifiés.</b></p>
+          <ul>
+            <li>Appeler les prospects de la colonne Prospect, en citant le problème visible noté sur la fiche.</li>
+            <li>Proposer l'audit gratuit de son image en ligne : c'est la porte d'entrée.</li>
+            <li>Réserver le rendez-vous avec votre lien de réservation, ou cliquer sur « Donner au closer ».</li>
+            <li>Noter dans la fiche ce que le prospect a dit : le closer s'en sert.</li>
+            <li><b>Un bon rendez-vous :</b> un dirigeant joint, qui reconnaît le problème et accepte un échange par téléphone ou en visio.</li>
+          </ul></div>
+        <div class="guide-role"><h5>Closer <span>Étapes 3 à 5</span></h5>
+          <p><b>Objectif : transformer le rendez-vous en client qui a payé.</b></p>
+          <ul>
+            <li>Préparer le call avec l'audit et les notes du setter.</li>
+            <li>Mener le diagnostic : faire dire au prospect ce que son image en ligne lui coûte.</li>
+            <li>Présenter le programme, envoyer le devis le jour même, puis suivre jusqu'au paiement (voir le guide « Passer au paiement »).</li>
+            <li><b>Ce qu'on mesure :</b> la part des rendez-vous qui deviennent des ventes, et le délai entre le devis et le paiement.</li>
+          </ul></div>
+        <div class="guide-role"><h5>Full Cycle <span>Étapes 1 à 5</span></h5>
+          <p><b>Objectif : mener le prospect du premier appel jusqu'au paiement.</b></p>
+          <ul>
+            <li>Fait le travail du setter puis celui du closer, sur les mêmes fiches.</li>
+            <li>Atout : le prospect garde le même interlocuteur du début à la fin, la confiance se construit plus vite.</li>
+            <li>Organisation conseillée : des créneaux fixes pour les appels de prospection, d'autres pour les calls diagnostic.</li>
+          </ul></div>
+      </div>
+      <div class="guide-astuce"><b>Le relais setter → closer :</b> un rendez-vous réservé avec le lien du setter est attribué à ce setter dans le CRM. Notez tout dans la fiche avant de passer la main : le closer ne doit rien redemander au prospect.</div>` },
+  { id:"audit-gratuit", titre:"L'audit gratuit : pourquoi et comment",
+    resume:"Pourquoi on offre l'audit, ce qu'il contient et comment l'utiliser à chaque étape.",
+    corps:() => `
+      <p class="guide-intro">L'audit gratuit est notre porte d'entrée. On ne commence pas par vendre : on commence par montrer à l'artisan ce que ses futurs clients voient de lui en ligne.</p>
+      <h4 class="guide-t">Pourquoi il est gratuit</h4>
+      <ul class="guide-piliers">
+        <li><b>Il ouvre la porte</b> : accepter un audit offert est facile, accepter un rendez-vous commercial l'est beaucoup moins.</li>
+        <li><b>Il prouve au lieu de promettre</b> : l'artisan voit ses propres faits (fiche Google, avis, site, photos), pas un argumentaire.</li>
+        <li><b>Il crée la confiance</b> : on a déjà travaillé pour lui avant de lui demander quoi que ce soit.</li>
+        <li><b>Il qualifie</b> : un prospect qui veut le voir et en parler est un prospect intéressé.</li>
+        <li><b>Il prépare la vente</b> : le closer s'appuie dessus pendant le diagnostic, point par point.</li>
+      </ul>
+      <h4 class="guide-t">Ce qu'il contient</h4>
+      <ul class="guide-piliers">
+        <li>Un score global de l'image en ligne.</li>
+        <li>Les points relevés : site absent ou en erreur, note et nombre d'avis Google, fiche mal classée, réseaux, photos de chantiers, adresse e-mail peu professionnelle…</li>
+        <li>Une phrase « Ce qu'il faut retenir », le problème le plus important dit simplement.</li>
+      </ul>
+      <h4 class="guide-t">Comment ça marche</h4>
+      <ol class="guide-etapes">
+        <li><b>Il est préparé automatiquement</b> dès qu'un prospect arrive dans le CRM, à partir de ce que la prospection a relevé. Norya le vérifie avant de le publier.</li>
+        <li><b>Dans la fiche</b>, cliquez sur « Demander l'audit » s'il n'est pas encore prêt, ou « Télécharger l'audit » quand il l'est. La puce « Audit prêt » apparaît alors sur la fiche.</li>
+        <li><b>Pendant l'appel</b>, proposez-le : « Je vous envoie l'audit de votre entreprise, et on prend 20 minutes pour le parcourir ensemble ? »</li>
+        <li><b>Envoyez-le</b> par e-mail ou par message juste après l'appel, puis réservez le rendez-vous diagnostic.</li>
+        <li><b>Pendant le call</b>, le closer parcourt l'audit avec le prospect et chiffre ce que chaque problème lui coûte.</li>
+      </ol>
+      <h4 class="guide-t">Comment en parler</h4>
+      <div class="guide-oui"><b>On dit</b>« C'est offert et sans engagement : vous voyez exactement ce que vos clients voient avant de vous appeler. »</div>
+      <div class="guide-nonbloc"><b>On ne dit jamais</b>Que l'artisan travaille mal, ou que l'audit l'engage à quoi que ce soit. On montre des faits, on ne juge pas.</div>` },
   { id:"offre", titre:"L'offre : " + NOM_OFFRE,
     resume:"Le programme, ses 5 piliers, le prix et ce qu'on adapte à chaque client.",
     corps:() => `
@@ -18291,7 +18543,7 @@ function viewGuide(){
 function wireGuide(){
   document.querySelectorAll("[data-guide]").forEach(b => b.onclick = () => {
     const g = GUIDE.find(x => x.id === b.dataset.guide);
-    if (g) modal({ title:g.titre, body:g.corps() });
+    if (g) modal({ title:g.titre, body:g.corps(), wide:!!g.large });
   });
   const pdf = $("#guidePdf");
   if (pdf) pdf.onclick = ouvrirPdfOffre;
@@ -18609,6 +18861,9 @@ function viewEquipe(){
 function viewReglages(){
   const me = viewer();
   const pub = !!me.avatar_public;
+  /* Agence partenaire et ses setters : pas de contrat, de RIB ni de signature
+     de devis ici (le contrat est signé par l'agence, qui paie ses setters). */
+  const compteAgence = (!state.viewAs && state.me?.role === "partenaire") || setterAgence();
 
   const profil = `
   <div class="card">
@@ -18644,13 +18899,13 @@ function viewReglages(){
         <div class="switch" aria-checked="${!!me.invisible}"></div>
       </div>
 
-      <div class="toggle ${state.viewAs?"off":""}" ${state.viewAs?"":'id="hideSales" role="checkbox" tabindex="0"'} aria-checked="${!!me.hide_sales}" style="margin-bottom:18px">
+${compteAgence ? "" : `      <div class="toggle ${state.viewAs?"off":""}" ${state.viewAs?"":'id="hideSales" role="checkbox" tabindex="0"'} aria-checked="${!!me.hide_sales}" style="margin-bottom:18px">
         <div class="txt"><b>Masquer mes ventes aux autres commerciaux</b>
           <small>${me.hide_sales
             ? "Désactivé pour eux : vos ventes et commissions n'apparaissent pas dans leur page Équipe."
             : "Les autres commerciaux voient le nombre de ventes et la commission indiquée sur votre ligne."}</small></div>
         <div class="switch" aria-checked="${!!me.hide_sales}"></div>
-      </div>
+      </div>`}
 
       <div class="grid2">
         <div class="field"><label for="myName">Nom affiché</label>
@@ -18811,7 +19066,23 @@ function viewReglages(){
       ${btnIhb("monRib", rb ? "Modifier mon RIB" : "Ajouter mon RIB", rb ? "ihb-ghost" : "")}
     </div>
   </div>`;
-  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${monRib}${maSignature}${monContrat}${motDePasse}${apparence}${donnees}`;
+  const vueCrm = crmVue();
+  const versionCrm = state.viewAs ? "" : `
+  <div class="card">
+    <div class="card-head"><h3>Version du CRM</h3></div>
+    <div style="padding:18px">
+      <p style="margin:0 0 16px;color:var(--muted);font-size:12.5px">Choisissez l'affichage de la page CRM. Le choix est propre à votre compte, sur cet appareil.</p>
+      <div class="crm-vues" role="radiogroup" aria-label="Version du CRM">
+        <button type="button" class="crm-vue ${vueCrm === "classique" ? "on" : ""}" data-crm-vue="classique" role="radio" aria-checked="${vueCrm === "classique"}">
+          <span class="crm-ap classique" aria-hidden="true"><span><i></i><i></i></span><span><i></i></span><span><i></i><i></i><i></i></span></span>
+          <b>Classique${vueCrm === "classique" ? " <i>Actif</i>" : ""}</b><small>Les fiches rangées par étape, avec leurs boutons d'action.</small></button>
+        <button type="button" class="crm-vue ${vueCrm === "tableau" ? "on" : ""}" data-crm-vue="tableau" role="radio" aria-checked="${vueCrm === "tableau"}">
+          <span class="crm-ap tableau" aria-hidden="true">${"<span><i></i><i></i><i></i><i></i><i></i></span>".repeat(5)}</span>
+          <b>Tableau${vueCrm === "tableau" ? " <i>Actif</i>" : ""}</b><small>Version simplifiée, comme un tableur Excel : une ligne par prospect, tri par colonne.</small></button>
+      </div>
+    </div>
+  </div>`;
+  return `<div class="page-head"><h2>Réglages</h2></div>${profil}${compteAgence ? "" : monRib + maSignature + monContrat}${motDePasse}${versionCrm}${apparence}${donnees}`;
 }
 
 /* ---------- État du formulaire Réglages ----------
@@ -19322,6 +19593,12 @@ function wire(){
     hs.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flipHideSales(); } };
   }
 
+  document.querySelectorAll("[data-crm-vue]").forEach(b => b.onclick = () => {
+    choisirCrmVue(b.dataset.crmVue);
+    render();
+    toast(`CRM : version ${CRM_VUES[b.dataset.crmVue]}`);
+  });
+
   // Sélecteur restreint aux pastilles : <html> porte aussi data-theme, et
   // s'y accrocher faisait remonter chaque clic de la page jusqu'ici.
   document.querySelectorAll(".theme-swatch[data-theme]").forEach(el => el.onclick = async () => {
@@ -19747,7 +20024,7 @@ function maybeOnboarding(){
   if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
   /* Puis le contrat. Désactivé tant que l'administrateur le teste :
      passer CONTRAT_OBLIGATOIRE à true pour le demander à la connexion. */
-  if (CONTRAT_OBLIGATOIRE && me.role !== "admin"){
+  if (CONTRAT_OBLIGATOIRE && me.role !== "admin" && me.role !== "partenaire" && !me.agence_id){
     if (state.contratPour !== me.id){
       store.monContrat(me.id, CONTRAT_VERSION)
         .then(c => { state.contratPour = me.id; state.contratOk = !!c; maybeOnboarding(); })
