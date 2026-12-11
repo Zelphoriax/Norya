@@ -3907,6 +3907,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .ac-date{margin:0;color:var(--muted);font-size:13px}.ac-date::first-letter{text-transform:uppercase}
 .ac-head h2{margin:4px 0 8px;font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:650}
 .ac-resume{margin:0;color:var(--text-2);font-size:15px}
+.ac-note{margin:18px 0 0;color:var(--muted);font-size:13px}.ac-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ac-vert{color:#22c55e}.ac-ambre{color:var(--amber)}
 .ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .ac-grid.ac-5 .ac-tile:last-child{grid-column:1/-1}
@@ -12454,7 +12455,7 @@ function nouvelleFiche(){
     const boutons = m.querySelectorAll(".modal-foot button");
     boutons.forEach(b => b.disabled = true);
     try {
-      const f = await store.createFiche({ ...row, etape:"prospect", responsable_id:viewer().id,
+      const f = await store.createFiche({ ...row, etape:"prospect", responsable_id:isAdmin() ? null : viewer().id,
         ...actionEtape("prospect"), donnees:avecValeur(row.metier, {}, row.entreprise) });
       rangerFiche(f);
       await journal(f.id, "creation", { vers_etape:"prospect" });
@@ -13484,7 +13485,7 @@ function viewAccueil(){
   const nbRdv = state.rdvs ? aPrendre.length : null;
   const semaine = (() => {
     const d0 = Date.now() - 7 * JOUR_MS;
-    return new Set((state.ficheEvents || []).filter(e => new Date(e.created_at) > d0).map(e => e.fiche_id)).size;
+    return new Set(evHorsAdmin().filter(e => new Date(e.created_at) > d0).map(e => e.fiche_id)).size;
   })();
   const pl = (n, s, p = s + "s") => n > 1 ? p : s;
   const msg = (cls, txt) => `<span class="ac-msg ${cls}"><i aria-hidden="true"></i>${txt}</span>`;
@@ -13528,10 +13529,12 @@ function viewAccueil(){
       <p class="ac-resume">${resume}</p>
     </header>
     <div class="ac-grid${isAdmin() ? " ac-5" : ""}">${tuiles.join("")}</div>
+    <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
   </section>`;
 }
 function wireAccueil(){
-  document.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-ac]").forEach(b => b.onclick = e => {
+    e.preventDefault();
     const k = b.dataset.ac;
     if (k === "vitrine") return voirVitrineDepuisCrm();
     goTo(k);
@@ -13568,6 +13571,17 @@ const stNom = t => esc(t?.full_name || t?.email || "Membre");
 const stRole = t => !t ? "" : t.role === "admin" ? "Admin" : t.agence_id ? "Setter agence" : (PARTS_ROLE[t.mission] || PARTS_ROLE.both).label;
 const stTeinte = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 360; };
 
+/* Comptes administrateurs : leurs actions ne comptent ni dans les statistiques ni dans l'activité. */
+function idsAdmin(){
+  const ids = new Set((state.team || []).filter(t => t.role === "admin").map(t => t.id));
+  if (state.me?.role === "admin") ids.add(state.me.id);
+  return ids;
+}
+/* Journal sans les actions de l'administrateur. */
+function evHorsAdmin(){
+  const adm = idsAdmin();
+  return (state.ficheEvents || []).filter(e => !adm.has(e.user_id));
+}
 /* Fiches du périmètre : toutes, ou celles où le membre choisi intervient. */
 function stFiches(focus){
   const F = (state.fiches || []);
@@ -13586,15 +13600,18 @@ function stSeries(focus){
     const a = stAgo(r.created_at || r.debut);
     if (a >= 0 && a < ST_JOURS) s.rdv[a]++;
   }
+  const adm = idsAdmin();
   for (const ev of state.ficheEvents || []){
     if (focus && ev.user_id !== focus) continue;
     const a = stAgo(ev.created_at);
     if (a < 0 || a >= ST_JOURS) continue;
-    s.inter[a]++;
-    const k = a + "|" + ev.fiche_id;
-    if (!vus.has(k)){ vus.add(k); s.contactes[a]++; }
-    if (!s.fiches.has(ev.fiche_id) || s.fiches.get(ev.fiche_id) > a) s.fiches.set(ev.fiche_id, a);
-    if (ev.vers_etape === "call" && !rdvFiches.has(ev.fiche_id)) s.rdv[a]++;
+    if (!adm.has(ev.user_id)){
+      s.inter[a]++;
+      const k = a + "|" + ev.fiche_id;
+      if (!vus.has(k)){ vus.add(k); s.contactes[a]++; }
+      if (!s.fiches.has(ev.fiche_id) || s.fiches.get(ev.fiche_id) > a) s.fiches.set(ev.fiche_id, a);
+      if (ev.vers_etape === "call" && !rdvFiches.has(ev.fiche_id)) s.rdv[a]++;
+    }
     if (ev.vers_etape === "onboarding"){
       const f = parId.get(ev.fiche_id);
       s.ventes[a]++; s.ca[a] += f ? montantFiche(f) : PRIX_OFFRE;
@@ -13605,7 +13622,7 @@ function stSeries(focus){
 /* Prospects différents travaillés entre deux bornes (jours avant aujourd'hui). */
 function stUniques(focus, de, a){
   const ids = new Set();
-  for (const ev of state.ficheEvents || []){
+  for (const ev of evHorsAdmin()){
     if (focus && ev.user_id !== focus) continue;
     const x = stAgo(ev.created_at);
     if (x >= de && x < a) ids.add(ev.fiche_id);
@@ -13684,7 +13701,7 @@ function viewStatsCoeur(){
 
   /* Activité récente : les derniers mouvements du journal. */
   const parFiche = new Map((state.fiches || []).map(f => [f.id, f]));
-  const recents = (state.ficheEvents || []).filter(ev => ev.user_id && (!focus || ev.user_id === focus))
+  const recents = evHorsAdmin().filter(ev => ev.user_id && (!focus || ev.user_id === focus))
     .slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 7);
   const ilYa = iso => {
     const m = Math.round((Date.now() - new Date(iso)) / 6e4);
@@ -14094,6 +14111,7 @@ function viewAccueilAgence(){
       <p class="ac-resume">${pret ? `<b class="ac-vert">${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")} · <b class="${aVenir.length ? "ac-ambre" : "ac-vert"}">${aVenir.length}</b> rendez-vous à venir` : "Chargement…"}</p>
     </header>
     <div class="ac-grid ac-5">${tuiles.join("")}</div>
+    <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
   </section>`;
 }
 /* Numéro de semaine ISO (lundi premier jour). */
@@ -14145,7 +14163,7 @@ function render(){
   if (state.view === "stats") wireStats(); else state.stRO?.disconnect();
   document.querySelectorAll("[data-creer-acces]").forEach(b => b.onclick = () =>
     creerAccesForm((state.agences || []).length ? {} : { nom:"Closer One Academy", email:"chris.closeroneacademy@gmail.com" }));
-  document.querySelectorAll("[data-ajout-setter]").forEach(b => b.onclick = () => creerAccesForm({ type:"setter", agence:b.dataset.ajoutSetter }));
+  document.querySelectorAll("[data-ajout-setter]").forEach(b => b.onclick = () => gererSettersAgence(b.dataset.ajoutSetter));
   document.querySelectorAll("[data-apercu-agence]").forEach(b => b.onclick = () => {
     state.apercuAgence = b.dataset.apercuAgence; state.espace = undefined; state.suiviRows = undefined; state.view = "pipeline"; render();
   });
@@ -18851,12 +18869,50 @@ function viewEquipe(){
         <td class="opt-lg">${a.is_active ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
         <td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:280px">
           <button class="ihb ihb-ghost" data-apercu-agence="${esc(a.id)}"><span class="ihb-label">Voir son espace</span><span class="ihb-fly"><span>Voir son espace</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
-          <button class="ihb ihb-ghost" data-ajout-setter="${esc(a.id)}"><span class="ihb-label">Ajouter un setter</span><span class="ihb-fly"><span>Ajouter un setter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <button class="ihb ihb-ghost" data-ajout-setter="${esc(a.id)}"><span class="ihb-label">Gérer les setters</span><span class="ihb-fly"><span>Gérer les setters</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
           <button class="ihb ihb-ghost" data-voir-suivi="${esc(a.id)}"><span class="ihb-label">Voir le suivi</span><span class="ihb-fly"><span>Voir le suivi</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
           <button class="ihb ihb-ghost" data-edituser="${esc(a.id)}"><span class="ihb-label">Modifier</span><span class="ihb-fly"><span>Modifier</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
         </div></td></tr>`).join("")}</tbody>
     </table></div>
   </div>` : ""}`;
+}
+
+/* Setters d'une agence : ajouter un membre déjà inscrit, le retirer, ou créer un compte. */
+function gererSettersAgence(agenceId){
+  const a = (state.agences || []).find(x => x.id === agenceId);
+  if (!a) return;
+  const nom = t => esc(t.full_name || t.email);
+  const siens = state.team.filter(t => t.agence_id === agenceId);
+  const libres = state.team.filter(t => t.role === "commercial" && !t.agence_id && t.is_active !== false)
+    .sort((x, y) => String(x.full_name || x.email).localeCompare(String(y.full_name || y.email), "fr"));
+  const m = modal({
+    title:`Setters de ${nomAgence(a)}`,
+    body:`
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px">Les setters ajoutés ici voient l'espace de l'agence, sont payés par elle (${Number(a.taux_setters ?? 20)} %) et apparaissent dans son suivi.</p>
+      ${siens.length ? `<div class="tbl-wrap" style="margin-bottom:16px"><table><tbody>${siens.map(t => `<tr>
+        <td><b>${nom(t)}</b><small class="row-note">${esc(t.email || "")}</small></td>
+        <td style="text-align:right"><button class="ihb ihb-ghost" data-retirer-setter="${esc(t.id)}"><span class="ihb-label">Retirer</span><span class="ihb-fly"><span>Retirer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="dim" style="margin:0 0 16px">Aucun setter pour l'instant.</p>`}
+      <div class="field"><label for="gs_membre">Ajouter quelqu'un qui a déjà un compte Norya</label>
+        ${libres.length ? `<div style="display:flex;gap:8px">
+          <select class="select" id="gs_membre" style="flex:1">${libres.map(t => `<option value="${esc(t.id)}">${nom(t)}${t.full_name && t.email ? " · " + esc(t.email) : ""}</option>`).join("")}</select>
+          <button class="ihb " id="gs_ajouter"><span class="ihb-label">Ajouter</span><span class="ihb-fly"><span>Ajouter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>`
+        : `<p class="dim" style="margin:0">Aucun commercial disponible.</p>`}
+      </div>
+      <p style="margin:14px 0 0;font-size:13px">Pas encore de compte ? <a href="#" id="gs_creer">Créer un nouvel accès setter</a></p>`
+  });
+  const maj = async (id, patch, msg) => {
+    try {
+      await store.updateProfile(id, patch);
+      state.team = rangerEquipe(await store.team());
+      toast(msg); render(); gererSettersAgence(agenceId);
+    } catch (e){ toast("Échec : " + e.message, "err"); }
+  };
+  m.querySelector("#gs_ajouter")?.addEventListener("click", () =>
+    maj(m.querySelector("#gs_membre").value, { agence_id:agenceId, mission:"setter" }, "Setter ajouté à l'agence"));
+  m.querySelectorAll("[data-retirer-setter]").forEach(b => b.onclick = () =>
+    maj(b.dataset.retirerSetter, { agence_id:null }, "Setter retiré de l'agence"));
+  m.querySelector("#gs_creer").onclick = e => { e.preventDefault(); creerAccesForm({ type:"setter", agence:agenceId }); };
 }
 
 /* ---------- Vue : Réglages ---------- */
