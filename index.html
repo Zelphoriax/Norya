@@ -3901,6 +3901,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .fa-rdv:focus-visible{outline:2px solid #2c5a8c;outline-offset:2px}
 .fa-exemple{position:absolute;right:0;bottom:0;font-size:3.8cqw;color:#8a94a3;text-transform:uppercase;letter-spacing:.12em}
 .nav button.role-off{display:none!important}
+.nav button.nav-maint{opacity:.45;cursor:not-allowed;pointer-events:none;filter:grayscale(1)}
+.nav button.nav-maint .nav-label{text-transform:uppercase;font-size:11px;letter-spacing:.06em}
 /* ---------- Accueil ---------- */
 .ac{max-width:1100px;margin:0 auto;padding:8px 0 40px}
 .ac-head{margin:18px 0 26px}
@@ -6701,6 +6703,8 @@ const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
 const VUES_PARTENAIRE = ["accueil", "pipeline", "rdv", "equipe", "stats", "suivi", "guide", "reglages"];
 const VUES_SETTER_AGENCE = ["accueil", "pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
+/* Page Équipe en maintenance pour les commerciaux de Norya (pas pour l'admin ni l'agence). */
+const equipeEnMaintenance = () => !isAdmin() && !estPartenaire() && !setterAgence();
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
 
@@ -13144,7 +13148,13 @@ function appliquerNavRole(){
     ? { navGuide:"Guide", equipe:"Vos setters", suivi:"Suivi mensuel" }
     : { navGuide:"Guide commerciaux", equipe:"Équipe" };
   const g = $("#navGuide .nav-label"); if (g) g.textContent = libelles.navGuide;
-  const eq = document.querySelector('#nav button[data-view="equipe"] .nav-label'); if (eq) eq.textContent = libelles.equipe;
+  const eqBtn = document.querySelector('#nav button[data-view="equipe"]'), maint = equipeEnMaintenance();
+  if (eqBtn){
+    eqBtn.disabled = maint;
+    eqBtn.classList.toggle("nav-maint", maint);
+    eqBtn.title = maint ? "Page en maintenance" : "";
+    const eq = eqBtn.querySelector(".nav-label"); if (eq) eq.textContent = maint ? "En maintenance" : libelles.equipe;
+  }
   if (libelles.suivi) suivi.querySelector(".nav-label").textContent = libelles.suivi;
   paintNav();
 }
@@ -14125,6 +14135,7 @@ function render(){
   /* Accès réduits : une vue hors de la liste ramène à la première permise. */
   const permises = vuesAutorisees();
   if (permises && !permises.includes(state.view)) state.view = permises[0];
+  if (state.view === "equipe" && equipeEnMaintenance()) state.view = "accueil";
   appliquerNavRole();
   const v = { accueil:viewAccueil, stats:viewStats, pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
