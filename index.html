@@ -5313,6 +5313,14 @@ const store = {
     const { data, error } = await sb.rpc("agence_espace", agence ? { p_agence:agence } : {});
     if (error) throw error; return data || {};
   },
+  async agenceAjouterSetter(email, agence){
+    const { data, error } = await sb.rpc("agence_ajouter_setter", { p_email:email, ...(agence ? { p_agence:agence } : {}) });
+    if (error) throw error; return data;
+  },
+  async agenceRetirerSetter(id, agence){
+    const { error } = await sb.rpc("agence_retirer_setter", { p_setter:id, ...(agence ? { p_agence:agence } : {}) });
+    if (error) throw error;
+  },
   async demanderAcces(){
     const { error } = await sb.rpc("demander_acces_prospects");
     if (error) throw error;
@@ -6143,6 +6151,14 @@ const demoStore = {
       setters:setters.map(t => ({ id:t.id, nom:t.full_name, actif:t.is_active, vu:t.last_seen_at || null, depuis:t.created_at })) };
   },
   async demanderAcces(){ const ag = this._team.find(t => t.id === state.me.id); ag.acces_demande_le = new Date().toISOString(); },
+  async agenceAjouterSetter(email, agence){
+    const a = agence || state.me.id, c = this._team.find(t => (t.email || "").toLowerCase() === email.trim().toLowerCase());
+    if (!c || c.role !== "commercial") throw new Error("Aucun compte Norya à cet e-mail. La personne crée d'abord son compte sur noryalead.com, puis vous l'ajoutez.");
+    if (c.agence_id === a) throw new Error("Cette personne fait déjà partie de vos setters.");
+    if (c.agence_id || c.mission) throw new Error("Ce compte travaille déjà avec Norya ou une autre agence : contactez Aksel.");
+    Object.assign(c, { agence_id:a, mission:"setter", en_attente:false }); return { id:c.id, nom:c.full_name };
+  },
+  async agenceRetirerSetter(id){ Object.assign(this._team.find(t => t.id === id), { agence_id:null, mission:null, en_attente:true }); },
   async creerAcces(c){
     if (this._team.some(t => t.email === c.email)) throw new Error("Un compte existe déjà avec cette adresse.");
     this._team.push({ id:"x" + Date.now(), email:c.email, full_name:c.full_name, role:c.role, is_active:true,
@@ -13387,22 +13403,36 @@ function viewAgenceEquipe(){
   const attente = espacePret("Vos setters"); if (attente) return attente;
   const e = state.espace, setters = e.setters || [];
   const nb = (liste, s) => liste.filter(x => x.setter === s.nom).length;
+  /* L'agence gère elle-même ses setters ; l'admin aussi, depuis l'aperçu. */
+  const gere = !state.viewAs;
   return `
   <div class="page-head"><h2>Vos setters</h2></div>
   <div class="card">
     ${setters.length ? `<div class="tbl-wrap"><table>
       <thead><tr><th>Setter</th><th>Présence</th><th class="num">Prospects travaillés</th><th class="num">Rendez-vous</th><th class="opt-md">Accès</th><th class="opt-lg">Depuis</th></tr></thead>
       <tbody>${setters.map(s => `<tr>
-        <td><b>${esc(s.nom)}</b></td>
+        <td><b>${esc(s.nom)}</b>${gere ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+          <button class="ihb ihb-ghost" data-ag-remplacer="${esc(s.id)}" data-nom="${esc(s.nom)}"><span class="ihb-label">Remplacer</span><span class="ihb-fly"><span>Remplacer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+          <button class="ihb ihb-ghost" data-ag-retirer="${esc(s.id)}" data-nom="${esc(s.nom)}"><span class="ihb-label">Retirer</span><span class="ihb-fly"><span>Retirer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>` : ""}</td>
         <td>${s.vu && isOnline({ last_seen_at:s.vu }) ? `<span class="pill conclu">En ligne</span>` : `<span class="pill hors-ligne">Hors ligne</span>`}</td>
         <td class="num">${nb(e.interagis || [], s)}</td>
         <td class="num">${nb(e.rdv || [], s)}</td>
         <td class="opt-md">${s.actif ? `<span class="dim">Actif</span>` : `<span class="pill refuse">Désactivé</span>`}</td>
         <td class="opt-lg"><span class="dim">${new Date(s.depuis).toLocaleDateString("fr-FR")}</span></td>
+        
       </tr>`).join("")}</tbody></table></div>`
     : `<p class="dim" style="margin:0;padding:18px">Aucun setter rattaché pour l'instant. Norya ouvre leurs accès dès réception de leur nom et e-mail.</p>`}
   </div>
-  <p class="dim" style="font-size:12px;margin:4px 2px">Pour ajouter, remplacer ou retirer un setter, écrivez à Aksel : contact.noryalead@gmail.com.</p>`;
+  ${gere ? `<div class="card" style="padding:18px">
+    <h3 style="margin:0 0 6px;font-size:15px">Ajouter un setter</h3>
+    <p class="dim" style="margin:0 0 12px;font-size:13px">La personne crée d'abord son compte sur noryalead.com (bouton « Créer un compte »), puis vous saisissez son e-mail ici. Son accès de setter est ouvert immédiatement.</p>
+    <form id="agAjout" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="input" id="agEmail" type="email" required placeholder="e-mail du setter" autocomplete="off" style="flex:1;min-width:220px">
+      <button class="ihb " type="submit"><span class="ihb-label">Ajouter</span><span class="ihb-fly"><span>Ajouter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
+    </form>
+  </div>
+  <p class="dim" style="font-size:12px;margin:4px 2px">Un setter retiré perd son accès. Pour toute autre demande, écrivez à Aksel : contact.noryalead@gmail.com.</p>`
+  : `<p class="dim" style="font-size:12px;margin:4px 2px">Pour ajouter, remplacer ou retirer un setter, écrivez à Aksel : contact.noryalead@gmail.com.</p>`}`;
 }
 
 function barreApercuAgence(){
@@ -13414,6 +13444,34 @@ function wireAgence(){
   wireTableur();
   $("#quitterApercuAgence")?.addEventListener("click", () => {
     state.apercuAgence = null; state.espace = undefined; state.suiviRows = undefined; state.view = "equipe"; paintMe(); render();
+  });
+  const agence = state.apercuAgence || null;
+  const recharger = () => { state.espace = undefined; if (isAdmin()) store.team().then(l => { state.team = rangerEquipe(l); }); render(); };
+  const ajouter = async (email, avant) => {
+    const r = await store.agenceAjouterSetter(email, agence);
+    if (avant) await store.agenceRetirerSetter(avant, agence);
+    toast(avant ? `${r?.nom || email} remplace l'ancien setter` : `${r?.nom || email} ajouté à vos setters`);
+    recharger();
+  };
+  $("#agAjout")?.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const email = $("#agEmail").value.trim(); if (!email) return;
+    try { await ajouter(email); } catch (e){ toast(e.message, "err"); }
+  });
+  document.querySelectorAll("[data-ag-retirer]").forEach(b => b.onclick = async () => {
+    if (!await confirmerAction(`Retirer ${b.dataset.nom} ? Son accès à Norya sera coupé.`, "Retirer")) return;
+    try { await store.agenceRetirerSetter(b.dataset.agRetirer, agence); toast(`${b.dataset.nom} retiré`); recharger(); }
+    catch (e){ toast(e.message, "err"); }
+  });
+  document.querySelectorAll("[data-ag-remplacer]").forEach(b => b.onclick = () => {
+    const m = modal({ title:`Remplacer ${b.dataset.nom}`,
+      body:`<p class="dim" style="margin:0 0 12px;font-size:13px">Saisissez l'e-mail du nouveau setter (il doit déjà avoir créé son compte sur noryalead.com). ${esc(b.dataset.nom)} perdra son accès.</p>
+        <form id="agRemp"><input class="input" id="agRempEmail" type="email" required placeholder="e-mail du nouveau setter" style="width:100%"></form>`,
+      footer:`<button class="ihb " id="agRempOk"><span class="ihb-label">Remplacer</span><span class="ihb-fly"><span>Remplacer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` });
+    const go = async ev => { ev?.preventDefault();
+      const email = m.querySelector("#agRempEmail").value.trim(); if (!email) return;
+      try { closeModal(); await ajouter(email, b.dataset.agRemplacer); } catch (e){ toast(e.message, "err"); } };
+    m.querySelector("#agRemp").onsubmit = go; m.querySelector("#agRempOk").onclick = go;
   });
   $("#demAcces")?.addEventListener("click", async () => {
     try { await store.demanderAcces(); state.espace = undefined; render(); toast("Demande envoyée à Aksel"); }
