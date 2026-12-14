@@ -6162,7 +6162,7 @@ const demoStore = {
   async creerAcces(c){
     if (this._team.some(t => t.email === c.email)) throw new Error("Un compte existe déjà avec cette adresse.");
     this._team.push({ id:"x" + Date.now(), email:c.email, full_name:c.full_name, role:c.role, is_active:true,
-      agence_id:c.agence_id || null, mission:c.role === "commercial" ? "setter" : null, taux_setters:c.taux_setters ?? 20,
+      agence_id:c.agence_id || (state.me?.role === "partenaire" ? state.me.id : null), mission:c.role === "commercial" ? "setter" : null, taux_setters:c.taux_setters ?? 20,
       created_at:new Date().toISOString() });
   },
   async suiviAgence(agence){
@@ -13421,12 +13421,13 @@ function viewAgenceEquipe(){
         <td class="opt-lg"><span class="dim">${new Date(s.depuis).toLocaleDateString("fr-FR")}</span></td>
         
       </tr>`).join("")}</tbody></table></div>`
-    : `<p class="dim" style="margin:0;padding:18px">Aucun setter rattaché pour l'instant. Norya ouvre leurs accès dès réception de leur nom et e-mail.</p>`}
+    : `<p class="dim" style="margin:0;padding:18px">Aucun setter rattaché pour l'instant. Ajoutez-les ci-dessous avec leur nom et leur e-mail.</p>`}
   </div>
   ${gere ? `<div class="card" style="padding:18px">
     <h3 style="margin:0 0 6px;font-size:15px">Ajouter un setter</h3>
-    <p class="dim" style="margin:0 0 12px;font-size:13px">La personne crée d'abord son compte sur noryalead.com (bouton « Créer un compte »), puis vous saisissez son e-mail ici. Son accès de setter est ouvert immédiatement.</p>
+    <p class="dim" style="margin:0 0 12px;font-size:13px">Saisissez son nom et son e-mail : son compte est créé tout de suite, avec un mot de passe provisoire à lui transmettre. S'il a déjà un compte Norya, il est simplement rattaché à votre équipe.</p>
     <form id="agAjout" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="input" id="agNom" required placeholder="Nom et prénom" autocomplete="off" maxlength="120" style="flex:1;min-width:180px">
       <input class="input" id="agEmail" type="email" required placeholder="e-mail du setter" autocomplete="off" style="flex:1;min-width:220px">
       <button class="ihb " type="submit"><span class="ihb-label">Ajouter</span><span class="ihb-fly"><span>Ajouter</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
     </form>
@@ -13447,16 +13448,32 @@ function wireAgence(){
   });
   const agence = state.apercuAgence || null;
   const recharger = () => { state.espace = undefined; if (isAdmin()) store.team().then(l => { state.team = rangerEquipe(l); }); render(); };
-  const ajouter = async (email, avant) => {
-    const r = await store.agenceAjouterSetter(email, agence);
+  /* Crée le compte du setter ; s'il existe déjà, le rattache simplement. */
+  const ajouter = async (email, avant, nom = "") => {
+    let r, mdp = "";
+    if (nom){
+      mdp = mdpProvisoire();
+      try {
+        const c = await store.creerAcces({ full_name:nom, email, password:mdp, role:"commercial", agence_id:agence });
+        r = { id:c?.id, nom };
+      } catch (e){
+        if (!/existe déjà/i.test(e.message)) throw e;
+        mdp = "";
+      }
+    }
+    if (!r) r = await store.agenceAjouterSetter(email, agence);
+    if (mdp) modal({ title:"Compte créé", body:`<p style="margin:0 0 10px;line-height:1.6">Transmettez ces identifiants à <b>${esc(nom)}</b> :</p>
+      <p style="margin:0;font-family:ui-monospace,monospace;font-size:13px;line-height:1.8">Site : noryalead.com, bouton Se connecter<br>E-mail : ${esc(email)}<br>Mot de passe : ${esc(mdp)}</p>
+      <p class="dim" style="margin:10px 0 0;font-size:12.5px">Il pourra le changer par « Mot de passe oublié » sur l'écran de connexion.</p>`,
+      footer:btnIhb("agCreeOk", "Fermer") }).querySelector("#agCreeOk").onclick = closeModal;
     if (avant) await store.agenceRetirerSetter(avant, agence);
     toast(avant ? `${r?.nom || email} remplace l'ancien setter` : `${r?.nom || email} ajouté à vos setters`);
     recharger();
   };
   $("#agAjout")?.addEventListener("submit", async ev => {
     ev.preventDefault();
-    const email = $("#agEmail").value.trim(); if (!email) return;
-    try { await ajouter(email); } catch (e){ toast(e.message, "err"); }
+    const email = $("#agEmail").value.trim(), nom = $("#agNom").value.trim(); if (!email || !nom) return;
+    try { await ajouter(email, null, nom); } catch (e){ toast(e.message, "err"); }
   });
   document.querySelectorAll("[data-ag-retirer]").forEach(b => b.onclick = async () => {
     if (!await confirmerAction(`Retirer ${b.dataset.nom} ? Son accès à Norya sera coupé.`, "Retirer")) return;
@@ -13465,12 +13482,12 @@ function wireAgence(){
   });
   document.querySelectorAll("[data-ag-remplacer]").forEach(b => b.onclick = () => {
     const m = modal({ title:`Remplacer ${b.dataset.nom}`,
-      body:`<p class="dim" style="margin:0 0 12px;font-size:13px">Saisissez l'e-mail du nouveau setter (il doit déjà avoir créé son compte sur noryalead.com). ${esc(b.dataset.nom)} perdra son accès.</p>
-        <form id="agRemp"><input class="input" id="agRempEmail" type="email" required placeholder="e-mail du nouveau setter" style="width:100%"></form>`,
+      body:`<p class="dim" style="margin:0 0 12px;font-size:13px">Saisissez le nom et l'e-mail du nouveau setter : son compte est créé s'il n'en a pas. ${esc(b.dataset.nom)} perdra son accès.</p>
+        <form id="agRemp" style="display:grid;gap:8px"><input class="input" id="agRempNom" required placeholder="Nom et prénom" maxlength="120"><input class="input" id="agRempEmail" type="email" required placeholder="e-mail du nouveau setter"></form>`,
       footer:`<button class="ihb " id="agRempOk"><span class="ihb-label">Remplacer</span><span class="ihb-fly"><span>Remplacer</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>` });
     const go = async ev => { ev?.preventDefault();
-      const email = m.querySelector("#agRempEmail").value.trim(); if (!email) return;
-      try { closeModal(); await ajouter(email, b.dataset.agRemplacer); } catch (e){ toast(e.message, "err"); } };
+      const email = m.querySelector("#agRempEmail").value.trim(), nom = m.querySelector("#agRempNom").value.trim(); if (!email || !nom) return;
+      try { closeModal(); await ajouter(email, b.dataset.agRemplacer, nom); } catch (e){ toast(e.message, "err"); } };
     m.querySelector("#agRemp").onsubmit = go; m.querySelector("#agRempOk").onclick = go;
   });
   $("#demAcces")?.addEventListener("click", async () => {

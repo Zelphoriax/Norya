@@ -1,10 +1,11 @@
 /**
  * Création d'un accès par l'administrateur : agence partenaire ou setter
- * rattaché à une agence. Le compte est créé déjà confirmé, avec le mot de
+ * rattaché à une agence. Une agence partenaire peut aussi créer le compte
+ * de ses propres setters (jamais une agence, jamais pour une autre agence). Le compte est créé déjà confirmé, avec le mot de
  * passe provisoire que l'administrateur transmet ; la personne le change
  * ensuite par « Mot de passe oublié ».
  *
- * Seul un administrateur connecté peut l'appeler : le jeton de l'appelant est
+ * Seul un administrateur ou une agence partenaire connectés peuvent l'appeler : le jeton de l'appelant est
  * vérifié, puis son rôle relu en base.
  */
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -37,15 +38,17 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(jeton);
   if (!u?.user) return rep({ error: "Connexion requise." }, 401);
   const { data: moi } = await admin.from("profiles").select("role, is_active").eq("id", u.user.id).single();
-  if (moi?.role !== "admin" || !moi.is_active) return rep({ error: "Réservé à l'administrateur." }, 403);
+  const estAgence = moi?.role === "partenaire";
+  if (!(moi?.role === "admin" || estAgence) || !moi.is_active) return rep({ error: "Réservé à l'administrateur." }, 403);
 
   let corps: Record<string, unknown>;
   try { corps = await req.json(); } catch { return rep({ error: "Requête illisible." }, 400); }
   const email = String(corps.email ?? "").trim().toLowerCase();
   const mdp = String(corps.password ?? "");
   const nom = String(corps.full_name ?? "").trim().slice(0, 120);
-  const role = corps.role === "partenaire" ? "partenaire" : "commercial";
-  const agence = role === "commercial" ? String(corps.agence_id ?? "") : "";
+  /* Une agence ne crée que des setters, rattachés à elle-même. */
+  const role = !estAgence && corps.role === "partenaire" ? "partenaire" : "commercial";
+  const agence = estAgence ? u.user.id : role === "commercial" ? String(corps.agence_id ?? "") : "";
   const taux = Math.round(Number(corps.taux_setters ?? 20));
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return rep({ error: "Adresse e-mail invalide." }, 400);
