@@ -7064,7 +7064,7 @@ function signupStepHTML(key){
 
   if (key === "statut") return `
     <div class="signup-step-title">Étape 3/4 — Statut pro</div>
-    <div class="field"><label for="su_siret">SIRET</label>
+    <div class="field"><label for="su_siret">SIRET (ou NEQ au Canada, ICE au Maroc)</label>
       <input class="input" id="su_siret" value="${esc(signupData.siret||"")}" placeholder="123 456 789 00012" inputmode="numeric"></div>
     <div class="field"><label for="su_rsac">Numéro RSAC</label>
       <input class="input" id="su_rsac" value="${esc(signupData.rsac||"")}" placeholder="123 456 789 R.C."></div>
@@ -18022,7 +18022,7 @@ async function voirRib(profileId, nom){
    saisies et la signature, et le document est reconstruit à l'identique.
    Pour changer le contrat : ajouter une version, ne jamais modifier une
    version déjà signée. Tout le monde resignera la nouvelle à sa connexion. */
-const CONTRAT_VERSION = "2026-12-10";
+const CONTRAT_VERSION = "2026-12-14";
 const CONTRAT_OBLIGATOIRE = false;
 const CONTRATS = {
   "2026-12-05": {
@@ -18074,6 +18074,22 @@ CONTRATS["2026-12-10"] = {
   ...CONTRATS["2026-12-08"],
   precisions: CONTRATS["2026-12-08"].precisions.map(([k, p]) => k === "Versement" ? [k, "Les commissions sont versées par virement une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé. Le Partenaire établit une facture pour chaque versement, selon son régime fiscal."] : [k, p])
 };
+/* Version du 14 décembre 2026 : partenaires établis au Canada ou au Maroc.
+   Versement en euros, frais de change à la charge du Partenaire, obligations
+   fiscales et sociales de son pays. Le reste est identique au 10 décembre. */
+CONTRATS["2026-12-14"] = {
+  ...CONTRATS["2026-12-10"],
+  precisions: CONTRATS["2026-12-10"].precisions.flatMap(([k, p]) => k === "Statut du Partenaire" ? [[k, p],
+    ["Partenaire établi hors de France", "Le Partenaire peut résider en France, au Canada ou au Maroc. Il est immatriculé comme travailleur indépendant dans son pays de résidence et y déclare lui-même ses revenus, ses impôts et ses cotisations. Les commissions sont exprimées et versées en euros, sur un compte bancaire à son nom. Les frais de change et les frais bancaires prélevés de son côté restent à sa charge. Le contrat reste soumis au droit français."]] : [[k, p]])
+};
+/* Pays de résidence acceptés et identifiant d'entreprise demandé pour chacun. */
+const PAYS_PARTENAIRE = {
+  FR:{ label:"France", id:"SIRET", aide:"14 chiffres", longueurs:[14], ph:"123 456 789 00012", adr:"12 rue des Lilas, 35000 Rennes" },
+  CA:{ label:"Canada", id:"NEQ ou numéro d'entreprise", aide:"10 ou 9 chiffres", longueurs:[9, 10], ph:"1234567890", adr:"1200 rue Sainte-Catherine, Montréal (QC) H3B 1K9" },
+  MA:{ label:"Maroc", id:"ICE", aide:"15 chiffres", longueurs:[15], ph:"001234567000089", adr:"12 boulevard Zerktouni, Casablanca" }
+};
+const paysPartenaire = c => PAYS_PARTENAIRE[c && c.pays] || PAYS_PARTENAIRE.FR;
+const identifiantPartenaire = c => { const p = paysPartenaire(c); return p.id === "SIRET" ? "SIRET " + siretLisible(c.siret) : (p.id === "ICE" ? "ICE " : "N° d'entreprise ") + c.siret; };
 /* Barème de chaque version : un contrat signé garde ses montants d'origine. */
 const BAREME_AVANT_1012 = { setter:{ label:"Setter", part:250 }, closer:{ label:"Closer", part:350 }, both:{ label:"Full Cycle", part:750 } };
 const baremeContrat = v => (v || CONTRAT_VERSION) >= "2026-12-10" ? PARTS_ROLE : BAREME_AVANT_1012;
@@ -18120,7 +18136,7 @@ const MISSIONS = {
 function conditionsHTML(c){
   /* Depuis la version du 8 décembre : montants HT et versement mensuel. */
   const ver = c.version || CONTRAT_VERSION;
-  const v2 = ver >= "2026-12-08", v3 = ver >= "2026-12-10";
+  const v2 = ver >= "2026-12-08", v3 = ver >= "2026-12-10", v4 = ver >= "2026-12-14";
   const B = baremeContrat(ver), detail = detailFullCycle(B);
   const mi = MISSIONS[c.mission] || MISSIONS.both;
   const part = (B[c.mission] || B.both).part;
@@ -18133,7 +18149,9 @@ function conditionsHTML(c){
     ["Clientèle visée", "Entreprises du bâtiment et artisans établis en France"],
     ["Rémunération", `Commission forfaitaire de ${part} € par client${c.mission === "setter" || c.mission === "closer" ? "" : ` (${detail})`} dont le paiement est encaissé par Norya, plus un bonus de ${BONUS_TAUX} % de la part du montant de la vente au-dessus de 2 500 € HT. Aucun fixe.${v2 ? " Montants hors taxes, TVA en sus si le Partenaire y est assujetti." : ""}`],
     ["Barème de l'équipe", `${Object.entries(B).map(([k, x]) => `${x.label} ${x.part} €${k === "both" ? ` (${detail})` : ""}`).join(", ")} par client, plus le bonus de ${BONUS_TAUX} %`],
-    ["Versement", v3
+    ["Versement", v4
+      ? "Par virement en euros, une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
+      : v3
       ? "Par virement, une fois par mois, entre le 10 et le 13 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
       : v2 ? "Par virement, au plus tard le 10 du mois suivant l'encaissement, avec un relevé détaillé ; au prorata de chaque paiement en cas de paiement fractionné"
       : "Automatique, par virement, dans les heures qui suivent le paiement du client"],
@@ -18192,7 +18210,7 @@ ${docBarre}
   <div><small>Norya</small><b>${esc(em.nom || "Norya")}${plein(em.forme) ? ", " + esc(em.forme) : ""}</b>${plein(em.capital) ? `<br>Au capital de ${esc(em.capital)}` : ""}<br>${ligne(
     em.adresse ? "Siège : " + em.adresse : "", em.siret ? "SIRET " + siretLisible(em.siret) : "", em.rcs, em.tva_intra ? "TVA " + em.tva_intra : "", em.tel ? "Tél. " + em.tel : "", em.email)}${
     plein(dirigeant) ? `<br>Représentée par ${esc(dirigeant)}${plein(em.qualite) ? ", " + esc(em.qualite) : ""}` : ""}<br><i>ci-après « Norya »</i></div>
-  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>Entrepreneur indépendant<br>${ligne(c.adresse, "SIRET " + siretLisible(c.siret), c.telephone ? "Tél. " + c.telephone : "", c.email)}<br><i>ci-après « le Partenaire »</i></div>
+  <div><small>Le Partenaire</small><b>${esc(c.nom)}</b><br>Entrepreneur indépendant<br>${ligne(c.adresse + (c.pays && c.pays !== "FR" ? ", " + paysPartenaire(c).label : ""), identifiantPartenaire(c), c.telephone ? "Tél. " + c.telephone : "", c.email)}<br><i>ci-après « le Partenaire »</i></div>
 </div>
 <h2>Motif du contrat</h2>
 <p class="motif">${esc(v.motif)}</p>
@@ -18229,7 +18247,8 @@ function contratObligatoire(libre = false){
       <div class="ct-texte"><h3>Motif du contrat</h3><p>${esc(contratVersion(CONTRAT_VERSION).motif)}</p><h3>Conditions particulières</h3>${conditionsHTML({ mission:me.mission, date_debut:me.date_debut, commission_taux:me.commission_rate })}<h3 style="margin-top:18px">Précisions et conditions contractuelles</h3>${precisionsHTML(CONTRAT_VERSION, (state.emetteur || {}).email)}</div>
       <div class="fm-grid" style="margin-top:14px">
         <div class="field"><label>Nom</label><input class="input" value="${esc(me.full_name || "")}" disabled></div>
-        <div class="field"><label for="ctSiret">SIRET (14 chiffres)</label><input class="input" id="ctSiret" inputmode="numeric" maxlength="17" placeholder="123 456 789 00012"></div>
+        <div class="field"><label for="ctPays">Pays de résidence</label><select class="select" id="ctPays">${Object.entries(PAYS_PARTENAIRE).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join("")}</select></div>
+        <div class="field"><label for="ctSiret" id="ctSiretLab">SIRET (14 chiffres)</label><input class="input" id="ctSiret" inputmode="numeric" maxlength="20" placeholder="123 456 789 00012"></div>
         <div class="field full"><label for="ctAdr">Adresse</label><input class="input" id="ctAdr" autocomplete="street-address" maxlength="300" placeholder="12 rue des Lilas, 35000 Rennes"></div>
         <div class="field"><label for="ctTel">Téléphone</label><input class="input" id="ctTel" type="tel" autocomplete="tel" maxlength="30"></div>
         <div class="field"><label>E-mail</label><input class="input" value="${esc(me.email || "")}" disabled></div>
@@ -18242,19 +18261,27 @@ function contratObligatoire(libre = false){
   });
   const pad = padSignature(m.querySelector("#ctSig")), err = m.querySelector("#ctErr");
   m.querySelector("#ctEff").onclick = () => pad.effacer();
+  const selPays = m.querySelector("#ctPays");
+  selPays.onchange = () => {
+    const p = PAYS_PARTENAIRE[selPays.value];
+    m.querySelector("#ctSiretLab").textContent = `${p.id} (${p.aide})`;
+    m.querySelector("#ctSiret").placeholder = p.ph;
+    m.querySelector("#ctAdr").placeholder = p.adr;
+  };
   const go = m.querySelector("#ctGo");
   go.onclick = async () => {
     const siret = m.querySelector("#ctSiret").value.replace(/\D/g, "");
     const adresse = m.querySelector("#ctAdr").value.trim();
     const tel = m.querySelector("#ctTel").value.trim();
-    if (siret.length !== 14) return err.textContent = "Le SIRET doit contenir 14 chiffres.";
+    const pays = selPays.value, P = PAYS_PARTENAIRE[pays];
+    if (!P.longueurs.includes(siret.length)) return err.textContent = `${P.id === "SIRET" ? "Le SIRET" : P.id === "ICE" ? "L'ICE" : "Le numéro d'entreprise"} doit contenir ${P.aide}.`;
     if (adresse.length < 5) return err.textContent = "Indique ton adresse complète.";
     if (pad.vide()) return err.textContent = "Signe dans le cadre blanc.";
     if (!m.querySelector("#ctLu").checked) return err.textContent = "Coche la case pour accepter le contrat.";
     err.textContent = ""; go.disabled = true; btnLabel(go, "Signature…");
     try {
       const sig = pad.image();
-      await store.signerContrat({ profile_id:me.id, version:CONTRAT_VERSION, nom:me.full_name, adresse, siret,
+      await store.signerContrat({ profile_id:me.id, version:CONTRAT_VERSION, nom:me.full_name, adresse, siret, pays,
         telephone:tel || null, email:me.email || null, signature:sig });
       state.contratOk = true;
       /* Sa signature sert aussi sur ses devis, s'il n'en avait pas. */
@@ -18336,9 +18363,9 @@ async function voirContrats(){
     && !liste.some(c => c.profile_id === t.id && c.version === CONTRAT_VERSION));
   const m = modal({ title:"Contrats et RIB des commerciaux", wide:true,
     body:`${liste.length ? `<div class="tbl-wrap"><table>
-      <thead><tr><th>Commercial</th><th>Signé le</th><th class="opt-sm">SIRET</th><th></th></tr></thead>
+      <thead><tr><th>Commercial</th><th>Signé le</th><th class="opt-sm">Identifiant</th><th></th></tr></thead>
       <tbody>${liste.map((c, i) => `<tr><td><b>${esc(nomDe(c))}</b>${c.version !== CONTRAT_VERSION ? `<br><small class="dim">Ancienne version</small>` : ""}</td>
-        <td class="num">${dateTimeFR(c.signe_le)}</td><td class="num opt-sm">${esc(siretLisible(c.siret))}</td>
+        <td class="num">${dateTimeFR(c.signe_le)}</td><td class="num opt-sm">${esc(identifiantPartenaire(c))}</td>
         <td style="text-align:right;white-space:nowrap"><button class="fm-retirer" data-rib="${i}">RIB</button> <button class="fm-retirer" data-ct="${i}">Contrat</button></td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="dim">Aucun contrat signé pour l'instant.</p>`}
       ${sans.length ? `<p style="margin:14px 0 0;font-size:13px;color:var(--muted)">Pas encore signé : ${sans.map(t => esc(t.full_name || t.email)).join(", ")}. Le contrat leur sera demandé à leur prochaine connexion.</p>` : ""}`
