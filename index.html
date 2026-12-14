@@ -5327,6 +5327,21 @@ const store = {
   },
   /* Compte créé côté serveur (fonction creer-acces) : la session de
      l'administrateur reste ouverte, aucun mail n'est envoyé. */
+  /* Virement par Stripe : IBAN dédié à l'entreprise, rapproché tout seul. */
+  async virementStripe(fiche_id, montant, libelle){
+    const { data, error } = await sb.functions.invoke("paiement-virement", { body:{ action:"creer", fiche_id, montant, libelle } });
+    if (error){
+      let msg = error.message;
+      try { msg = (await error.context.json()).error || msg; } catch {}
+      throw new Error(msg);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
+  async etatStripe(){
+    const { data, error } = await sb.functions.invoke("paiement-virement", { body:{ action:"etat" } });
+    if (error) throw error; return data;
+  },
   async creerAcces(corps){
     const { data, error } = await sb.functions.invoke("creer-acces", { body:corps });
     if (error){
@@ -6159,6 +6174,11 @@ const demoStore = {
     Object.assign(c, { agence_id:a, mission:"setter", en_attente:false }); return { id:c.id, nom:c.full_name };
   },
   async agenceRetirerSetter(id){ Object.assign(this._team.find(t => t.id === id), { agence_id:null, mission:null, en_attente:true }); },
+  async virementStripe(fiche_id, montant, libelle){
+    return { pi:"pi_demo", statut:"requires_action", montant, reste:montant, iban:"FR7630001007941234567890185", bic:"BDFEFRPPCCT",
+      titulaire:"Norya", pays:"FR", reference:"DEMO1234", url:"" };
+  },
+  async etatStripe(){ return { configure:true, mode:"test", nom:"Norya (démo)" }; },
   async creerAcces(c){
     if (this._team.some(t => t.email === c.email)) throw new Error("Un compte existe déjà avec cette adresse.");
     this._team.push({ id:"x" + Date.now(), email:c.email, full_name:c.full_name, role:c.role, is_active:true,
@@ -12130,6 +12150,7 @@ function ouvrirFiche(id){
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
         ${boutonAudit(f)}
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
+        ${["proposition", "paiement", "onboarding"].includes(f.etape) && dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${dn(f).virement?.statut === "succeeded" && !prochainVirement(f, devisDeFiche(f)) ? "Virement reçu" : "Virement"} <small>IBAN du client</small></button>` : ""}
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
         <div class="fm-valeur">
@@ -12199,6 +12220,7 @@ function ouvrirFiche(id){
     } catch (err){ toast("Demande non envoyée : " + err.message, "err"); }
   };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
+  m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; fenetreVirement(state.fiches.find(x => x.id === f.id) || f); });
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
     const ouvrir = b.getAttribute("aria-expanded") !== "true";
     m.querySelectorAll("[data-pan]").forEach(x => {
@@ -17923,8 +17945,15 @@ async function ouvrirDevis(id){
     if (!dv.auteur_id){ dv.auteur_id = auteur?.id || null; dv.auteur_nom = auteur?.full_name || auteur?.email || ""; }
     const signataire = state.team.find(t => t.id === dv.auteur_id) || (state.me?.id === dv.auteur_id ? state.me : null);
     if (!signataire?.signature) toast("Astuce : dessine ta signature dans Réglages, elle s'ajoutera aux devis.");
-    ouvrirDocument(documentDevisHTML(dv, em, imageSure(signataire?.signature)), `Devis ${dv.numero} ${dv.client.entreprise}`);
     sauver();
+    /* Coordonnées Stripe propres au client ; sinon, l'IBAN de Norya. */
+    const fen = dv.moyens.includes("virement") ? window.open("", "_blank") : null;
+    (async () => {
+      let vir = null;
+      if (fen) try { vir = await virementStripe(f, dv); }
+        catch (e){ if (!/pas encore branché/.test(e.message)) toast("Virement Stripe indisponible, IBAN de Norya utilisé : " + e.message, "err"); }
+      ouvrirDocument(documentDevisHTML(dv, em, imageSure(signataire?.signature), vir), `Devis ${dv.numero} ${dv.client.entreprise}`, fen);
+    })();
   };
 }
 
@@ -18391,7 +18420,54 @@ async function voirContrats(){
   m.querySelectorAll("[data-rib]").forEach(b => b.onclick = () => { const c = liste[Number(b.dataset.rib)]; voirRib(c.profile_id, nomDe(c)); });
 }
 
-function documentDevisHTML(dv, em, signature = ""){
+/* Montant du prochain virement : l'acompte, puis chaque échéance. */
+function prochainVirement(f, dv){
+  const c = devisCalcul(dv), parts = [];
+  if (c.acompte > 0) parts.push(["Acompte", c.acompte]);
+  for (let i = 0; i < c.ech; i++) parts.push([c.ech > 1 ? `Échéance ${i + 1} sur ${c.ech}` : c.acompte > 0 ? "Solde" : "Paiement", c.parEch]);
+  const p = parts[(dn(f).paiements || []).length];
+  return p ? { libelle:p[0], montant:Math.round(p[1] * 100) / 100 } : null;
+}
+/* Coordonnées Stripe du prochain virement ; null si tout est déjà payé. */
+async function virementStripe(f, dv){
+  const p = prochainVirement(f, dv);
+  if (!p) return null;
+  const r = await store.virementStripe(f.id, p.montant, p.libelle);
+  const ici = state.fiches.find(x => x.id === f.id);
+  if (ici) rangerFiche({ ...ici, donnees:{ ...dn(ici), virement:{ ...r, libelle:p.libelle } } });
+  return { ...r, libelle:p.libelle };
+}
+function devisDeFiche(f){
+  const dv = { ...devisDefaut(f), ...(dn(f).devis || {}) };
+  if (!Array.isArray(dv.piliersSel)) dv.piliersSel = [...TOUS_PILIERS];
+  return dv;
+}
+/* Fenêtre à transmettre au client : IBAN dédié, référence et montant. */
+async function fenetreVirement(f){
+  const dv = devisDeFiche(f);
+  if (!prochainVirement(f, dv)) return toast("Tous les paiements de ce devis sont déjà reçus.");
+  let v;
+  try { v = await virementStripe(f, dv); }
+  catch (e){ return toast("Virement Stripe : " + e.message, "err"); }
+  const ligne = (l, val, copie = val) => `<div class="field"><label>${l}</label><div style="display:flex;gap:6px">
+      <input class="input" value="${esc(val)}" readonly style="flex:1;font-family:ui-monospace,monospace">
+      <button type="button" class="fm-retirer" data-copier="${esc(copie)}">Copier</button></div></div>`;
+  const m = modal({ title:`Virement : ${f.entreprise}`, body:`
+    <p class="dim" style="margin:0 0 12px;font-size:13px;line-height:1.55">Coordonnées propres à ce client, à lui transmettre. Dès que son virement arrive, la fiche passe toute seule en « Paiement reçu ».</p>
+    ${ligne("Montant", eur2(v.montant) + (v.reste < v.montant ? ` (reste ${eur2(v.reste)})` : "") + ` · ${v.libelle}`, String(v.reste))}
+    ${ligne("Titulaire", v.titulaire)}
+    ${ligne("IBAN", ibanLisible(v.iban), v.iban)}
+    ${ligne("BIC", v.bic)}
+    ${ligne("Référence à indiquer", v.reference)}
+    ${v.url ? `<p style="margin:10px 0 0;font-size:13px"><a href="${esc(v.url)}" target="_blank" rel="noopener">Page de paiement Stripe à envoyer au client</a></p>` : ""}`,
+    footer:btnIhb("vOk", "Fermer") });
+  m.querySelector("#vOk").onclick = closeModal;
+  m.querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copier); toast("Copié"); } catch { toast("Copie impossible", "err"); }
+  });
+}
+
+function documentDevisHTML(dv, em, signature = "", vir = null){
   const c = devisCalcul(dv), cl = dv.client;
   const moyens = { virement:"virement", carte:"carte bancaire", cheque:"chèque" };
   const ligneAdr = (...x) => x.filter(plein).map(esc).join("<br>");
@@ -18474,7 +18550,12 @@ ${docBarre}
     ${c.acompte ? `<div class="min"><span>Acompte à la signature</span><b>${eur2(c.acompte)}</b></div>` : ""}
   </div>
 </div>
-${rib && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
+${vir && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
+  <span>Titulaire : </span>${esc(vir.titulaire)}${vir.bic ? ` <span>· BIC : </span>${esc(vir.bic)}` : ""}<br>
+  <span>IBAN : </span><b>${esc(ibanLisible(vir.iban))}</b><br>
+  <span>Référence à indiquer : </span><b>${esc(vir.reference)}</b><br>
+  <span>Montant à virer : </span><b>${eur2(vir.montant)}</b> (${esc(vir.libelle || "paiement")})</div></div>`
+  : rib && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
   <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${rib.bic ? ` <span>· BIC : </span>${esc(rib.bic)}` : ""}<br>
   <span>IBAN : </span><b>${esc(ibanLisible(rib.iban))}</b><br>
   <span>Libellé du virement : </span><b>${esc(dv.reference)}</b></div></div>` : ""}
@@ -18513,8 +18594,8 @@ const GUIDE = [
           <img class="guide-cap clair" src="/guide/paiement-3-pdf.webp" alt="Exemple de devis Norya au format PDF" loading="lazy"></li>
         <li><b>Le client accepte</b> : il signe le devis ou répond « Bon pour accord » par e-mail. Cliquez alors sur « Offre acceptée » : la fiche passe à l'étape Paiement.
           <img class="guide-cap" src="/guide/paiement-4-acceptee.webp" alt="Bouton Offre acceptée sur une fiche en Proposition" loading="lazy"></li>
-        <li><b>Le client paie Norya directement</b>, par virement avec le numéro du devis en libellé. Proposez-lui de le faire pendant l'appel : c'est le moment où il est le plus décidé.</li>
-        <li><b>Norya confirme le paiement.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le virement arrive sur son compte, Norya clique sur « Paiement reçu » : le client entre en onboarding et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
+        <li><b>Le client paie Norya directement</b>, par virement, sur l'IBAN indiqué dans le devis. Cet IBAN est propre à son entreprise : vous le retrouvez aussi avec le bouton « Virement » de la fiche, prêt à copier. Proposez-lui de faire le virement pendant l'appel : c'est le moment où il est le plus décidé.</li>
+        <li><b>Le paiement est reconnu tout seul.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le virement arrive, la fiche passe en onboarding sans que personne n'ait à cliquer, et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
           <img class="guide-cap" src="/guide/paiement-5-recu.webp" alt="Bouton Paiement reçu, utilisé par Norya sur une fiche en Paiement" loading="lazy"></li>
       </ol>
       <h4 class="guide-t">À ne jamais faire</h4>

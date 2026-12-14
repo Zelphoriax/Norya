@@ -427,3 +427,9 @@ verify_jwt = false
 
 [functions.creer-acces]
 verify_jwt = false
+
+[functions.paiement-virement]
+verify_jwt = false
+
+[functions.stripe-virement-webhook]
+verify_jwt = false
