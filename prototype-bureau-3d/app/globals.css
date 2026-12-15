@@ -344,3 +344,13 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   60% { transform: translate(-31px, -9px); } 80% { transform: translate(12px, 28px); } 100% { transform: translate(0, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .grain { animation: none; } }
+
+/* Accroche en bas à gauche, sur la vue large et la vue bureau. */
+.accroche {
+  position: absolute; left: 32px; bottom: 30px; white-space: nowrap;
+  font-family: var(--font-serif), serif; font-size: clamp(15px, 1.5vw, 21px); line-height: 1.35;
+  color: #fff; text-shadow: 0 1px 14px rgba(0, 0, 0, .55);
+  pointer-events: none; animation: accroche-in .8s ease .2s both;
+}
+@keyframes accroche-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 700px) { .accroche { display: none; } }

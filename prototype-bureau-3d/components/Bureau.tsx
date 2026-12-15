@@ -496,6 +496,14 @@ export default function Bureau() {
         </div>
       )}
 
+      {(phase.k === "intro" || phase.k === "idle") && (
+        <p className="accroche">
+          Quand un client vous cherche avant d&apos;appeler,
+          <br />
+          il doit avoir envie de vous choisir.
+        </p>
+      )}
+
       <header className={`topbar ${cinema ? "is-hidden" : ""}`}>
         <span className="brand">Norya</span>
         <div className="topbar-actions">
