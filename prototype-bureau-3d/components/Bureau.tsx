@@ -11,6 +11,7 @@ const hasDirect = (a: string, b: string) => sceneById(a).direct !== false && sce
 // Le dossier se lit sans bouger la caméra : pas de vidéo, on reste sur la vue bureau.
 const isStill = (id: string) => (sceneById(id) as { still?: boolean }).still === true;
 const isDossier = (id: string) => sceneById(id).theme === "dossier";
+const offAtLeave = (id: string) => (sceneById(id) as { ecranEteint?: boolean }).ecranEteint === true;
 
 // Le bureau est une machine à états.
 // door      : on arrive dans le couloir, la porte s'ouvre (vidéo), la lumière du bureau envahit l'image.
@@ -40,6 +41,14 @@ const clips = scenes.filter((s) => !isStill(s.id)).flatMap((s) => [
   ...scenes.filter((o) => o.id !== s.id && hasDirect(s.id, o.id)).map((o) => `${s.id}-${o.id}`),
 ]);
 const videoSrc = (clip: string) => `/videos/${clip}.mp4`;
+// En quittant la télé ou la tablette, les vidéos commencent après le blanc de l'écran (rendu dans Blender
+// pour l'arrivée) : on repart d'un écran éteint, sans voile blanc. Part de la vidéo sautée :
+const LEAVE_SKIP = { retour: 0.23, direct: 0.31 };
+const leaveStart = (clip: string, v: HTMLVideoElement) => {
+  const from = clip.split("-")[0];
+  if (!clip.includes("-") || !offAtLeave(from) || !v.duration) return 0;
+  return v.duration * (clip.endsWith("-retour") ? LEAVE_SKIP.retour : LEAVE_SKIP.direct);
+};
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
 const SCREEN_OFF_MS = 150; // le contenu s'efface, puis le dézoom et la vidéo retour partent ensemble
 const ARRIVE_S = 0.42; // le zoom dans l'écran démarre pendant la fin du trajet, pour un seul mouvement
@@ -65,7 +74,9 @@ function clipOf(p: Phase): string | null {
 function stillOf(p: Phase): string {
   if (p.k === "door") return "/frames/porte.debut.jpg";
   if (p.k === "intro" || p.k === "flash") return introSrc(0);
-  if (p.k === "switching") return `/frames/${p.from}.fin.jpg`;
+  // En repartant d'un écran qui s'allume en blanc, on montre l'écran éteint : pas de voile blanc au départ.
+  if (p.k === "switching") return `/frames/${p.from}.${offAtLeave(p.from) ? "off" : "fin"}.jpg`;
+  if ((p.k === "closing" || p.k === "returning") && offAtLeave(p.id)) return `/frames/${p.id}.off.jpg`;
   if ((p.k === "open" || p.k === "closing") && isStill(p.id)) return "/frames/bureau.jpg";
   if (p.k === "open" || p.k === "closing" || p.k === "returning") return `/frames/${p.id}.fin.jpg`;
   return "/frames/bureau.jpg";
@@ -87,6 +98,8 @@ export default function Bureau() {
   const hint = useRef<HTMLDivElement>(null);
   const frames = useRef<HTMLImageElement[]>([]);
   const progress = useRef({ cur: 0, target: 0 });
+  // Vue large vivante : une courte boucle vidéo (flammes de la cheminée) par-dessus la première image.
+  const wideLoop = useRef<HTMLVideoElement>(null);
   const glide = useRef(0);
   const reducedMotion = useRef(false);
 
@@ -188,11 +201,16 @@ export default function Bureau() {
         drawn = key;
       }
       if (hint.current) hint.current.style.opacity = String(Math.max(0, 1 - p.cur * 5));
+      if (wideLoop.current) wideLoop.current.style.opacity = String(Math.max(0, 1 - p.cur * 40));
       if (p.cur >= 1) return setPhase({ k: "idle" });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    wideLoop.current?.play().catch(() => {});
+    return () => {
+      cancelAnimationFrame(raf);
+      if (wideLoop.current) { wideLoop.current.style.opacity = ""; wideLoop.current.pause(); }
+    };
   }, [phase.k]);
 
   const finish = useCallback((p: Phase) => {
@@ -207,15 +225,15 @@ export default function Bureau() {
   useEffect(() => {
     const clip = clipOf(phase);
     for (const [name, v] of Object.entries(videos.current)) {
-      if (v && name !== clip && v.currentTime > 0) {
+      if (v && name !== clip && Math.abs(v.currentTime - leaveStart(name, v)) > 0.01) {
         v.pause();
-        v.currentTime = 0;
+        v.currentTime = leaveStart(name, v);
       }
     }
     if (!clip || phase.k === "open") return;
     const v = videos.current[clip];
     if (!v || reducedMotion.current) return finish(phase);
-    v.currentTime = 0;
+    v.currentTime = leaveStart(clip, v);
     v.play().catch(() => finish(phase));
     if (phase.k !== "going" && phase.k !== "switching") return;
     // Juste avant la fin du trajet, on entre dans l'écran pendant que la vidéo finit de jouer.
@@ -388,6 +406,9 @@ export default function Bureau() {
               if (activeClip === clip) finish(phase);
             }}
             onCanPlayThrough={() => markLoaded(clip)}
+            onLoadedMetadata={(e) => {
+              if (activeClip !== clip) e.currentTarget.currentTime = leaveStart(clip, e.currentTarget);
+            }}
           />
         ))}
 
@@ -408,6 +429,18 @@ export default function Bureau() {
           width={1280}
           height={720}
           aria-hidden
+        />
+
+        <video
+          ref={wideLoop}
+          className={`clip ${phase.k === "intro" ? "is-active" : ""}`}
+          src="/videos/large.mp4"
+          preload="auto"
+          muted
+          loop
+          playsInline
+          aria-hidden
+          onError={(e) => (e.currentTarget.style.display = "none")}
         />
 
         {phase.k === "idle" &&

@@ -294,7 +294,7 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 
 /* Le plan : une pièce éclairée à la fois, le reste du plan dans l'ombre, le message à droite. */
 .plan-story { position: absolute; inset: 0; cursor: pointer; animation: fade .5s ease both; }
-.plan-story.is-off { animation: screen-out .15s ease both; }
+.plan-story.is-off { animation: screen-out .45s ease both; }
 .plan-spot {
   position: absolute; border-radius: .4cqw; pointer-events: none;
   box-shadow: 0 0 0 200cqw rgba(24, 21, 17, .28);
