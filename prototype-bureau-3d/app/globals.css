@@ -358,3 +358,6 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 @keyframes accroche-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 700px) { .accroche { display: none; } }
+
+/* La télé montre un film : rien ne défile, pas de barres de défilement. */
+.screen--tv .screen-content { overflow: hidden; }
