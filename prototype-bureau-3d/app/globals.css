@@ -151,6 +151,10 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .tm-faq div { padding: 20px 0; border-top: 1px solid #e4ddd0; }
 .tm-faq dt { font-family: var(--font-serif), Georgia, serif; font-size: 20px; margin-bottom: 8px; }
 .tm-faq dd { margin: 0; font-size: 16px; line-height: 1.65; color: #4a463f; }
+.tm-faq dd p + p { margin-top: 12px; }
+.tm-steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.tm-steps li { background: #fbf9f5; border: 1px solid #e4ddd0; border-radius: 14px; padding: 24px; font-size: 16px; line-height: 1.65; color: #4a463f; }
+@media (max-width: 760px) { .tm-steps { grid-template-columns: 1fr; } }
 .tm-form { max-width: 540px; padding: 28px; background: #fff; border: 1px solid #e4ddd0; border-radius: 16px; }
 .tm-form .contact legend { font-size: 22px; }
 .tm-foot { padding: 40px 0 0; font-size: 13px; color: #8a8378; }
@@ -252,8 +256,9 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 .screen.is-off { animation: screen-out .15s ease both; }
 .screen.is-off::after { display: none; }
-@keyframes screen-in { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 1; } }
-@keyframes screen-flash { 0%, 25% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 0; } }
+/* L'écran apparaît d'abord entièrement blanc (raccord avec la vidéo qui blanchit), puis le blanc découvre le contenu. */
+@keyframes screen-in { 0%, 25% { opacity: 0; } 45%, 100% { opacity: 1; } }
+@keyframes screen-flash { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes screen-out { to { opacity: 0; } }
 
 /* Contenus Norya */

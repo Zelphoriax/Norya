@@ -64,7 +64,7 @@ export const equipe = {
 
 // Questions dont la réponse n'est pas déjà dans une autre partie de la page.
 export const faq = [
-  { q: "Pourquoi mon image en ligne compte autant ?", r: "Avant d'appeler une entreprise, la plupart des clients la cherchent sur internet. Ce qu'ils y trouvent décide s'ils vous appellent ou s'ils passent au suivant, même quand votre travail est excellent." },
+  { q: "Pourquoi mon image en ligne compte autant ?", r: "Parce que c'est elle qu'on voit avant vous. Avant d'appeler une entreprise, la plupart des clients la cherchent sur internet, et ce qu'ils y trouvent décide s'ils vous appellent ou s'ils passent au suivant, même quand votre travail est excellent.\n\nUne image en ligne soignée reflète ce que vous faites vraiment sur vos chantiers : elle valorise votre savoir-faire, montre votre sérieux et donne confiance avant même le premier échange.\n\nElle travaille aussi pour vous dans la durée. Un architecte qui cherche un partenaire, un promoteur qui prépare un programme, une collectivité qui consulte, un particulier qui prépare un projet plus important ou un futur collaborateur qui veut vous rejoindre : sans cette mise en avant, ces opportunités ne vous voient pas, et vous ne savez même pas qu'elles existaient. Bien présentée, votre entreprise peut ouvrir des portes que vous n'imaginez pas encore." },
   { q: "J'ai déjà un site, est-ce utile pour moi ?", r: "Oui. Le site n'est qu'une partie de votre image : on regarde aussi votre fiche Google, vos avis et vos réseaux sociaux. On part de ce que vous avez déjà, on garde ce qui fonctionne et on corrige le reste." },
   { q: "Je dois m'en occuper moi-même ?", r: "Non. On vous demande seulement quelques informations sur votre entreprise, et votre accord avant chaque mise en ligne." },
   { q: "Comment on commence ?", r: "Contactez-nous ou prenez rendez-vous. On fait le point sur votre métier, puis on lance votre audit." },
@@ -94,7 +94,7 @@ export function jsonLd() {
       },
       {
         "@type": "FAQPage",
-        mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.r } })),
+        mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.r.replace(/\n\n/g, " ") } })),
       },
     ],
   };

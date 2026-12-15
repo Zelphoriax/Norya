@@ -154,14 +154,11 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
 
         <section id="methode" className="tm-section">
           <h2>La méthode en quatre temps</h2>
-          <div className="tm-grid">
+          <ul className="tm-steps">
             {N.methode.map((m) => (
-              <article key={m.titre} className="tm-card">
-                <h3>{m.titre}</h3>
-                <p>{m.texte}</p>
-              </article>
+              <li key={m.titre}>{m.texte}</li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section id="audit" className="tm-section">
@@ -246,7 +243,11 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
             {N.faq.map((f) => (
               <div key={f.q}>
                 <dt>{f.q}</dt>
-                <dd>{f.r}</dd>
+                <dd>
+                  {f.r.split("\n\n").map((para) => (
+                    <p key={para}>{para}</p>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>
