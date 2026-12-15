@@ -3,6 +3,14 @@
 export const SITE = "https://noryalead.com";
 export const EMAIL = "contact.noryalead@gmail.com";
 
+// Le plan posé sur le bureau : ce qu'est Norya, en quatre temps, une pièce du plan à chaque fois.
+export const planMessage = [
+  { titre: "Norya", texte: "L'agence qui construit l'image en ligne des pros du bâtiment." },
+  { titre: "Ce que nous faisons", texte: "On repère ce qui fait hésiter vos clients, puis on corrige tout : site, fiche Google, avis, réseaux." },
+  { titre: "Ce que vous y gagnez", texte: "Une image aussi sérieuse que votre travail. Plus d'appels, et des portes qui s'ouvrent." },
+  { titre: "Pour qui", texte: "Artisans et entreprises du bâtiment. Votre audit est offert." },
+];
+
 export const accroche = "Vous perdez des clients sans le savoir.";
 export const presentation =
   "Norya rend l'image en ligne des artisans et des entreprises du bâtiment aussi sérieuse que leur travail. Fiche Google, site, avis, réseaux : Norya identifie ce qui les retient et vous apporte une solution simple, avec un seul interlocuteur.";

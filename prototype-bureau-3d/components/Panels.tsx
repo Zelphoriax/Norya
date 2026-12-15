@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
 
@@ -96,6 +96,37 @@ export function Screen({ scene, off, onClose }: { scene: Scene; off: boolean; on
         <h2>{scene.label}</h2>
         {content[scene.id]}
       </div>
+    </section>
+  );
+}
+
+// Le dossier : vu de dessus, le message s'écrit sur la page de droite en quatre temps, puis la vue revient au bureau.
+const STEP_MS = 3200;
+export function PlanStory({ scene, off, onDone }: { scene: Scene; off: boolean; onDone: () => void }) {
+  const r = (scene as Scene & { spot: Rect }).spot;
+  const [i, setI] = useState(0);
+  const next = useCallback(() => (i < N.planMessage.length - 1 ? setI(i + 1) : onDone()), [i, onDone]);
+  useEffect(() => {
+    if (off) return;
+    const t = setTimeout(next, i === N.planMessage.length - 1 ? STEP_MS + 600 : STEP_MS);
+    return () => clearTimeout(t);
+  }, [i, off, next]);
+  const m = N.planMessage[i];
+  return (
+    <section className={`plan-story ${off ? "is-off" : ""}`} aria-label={scene.label} onClick={next}>
+      <div className="plan-spot" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }} />
+      <div className="plan-card" aria-live="polite" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}>
+        <p key={`t${i}`} className="plan-titre">{m.titre}</p>
+        <p key={`m${i}`} className="plan-texte">{m.texte}</p>
+        <div className="plan-dots" aria-hidden>
+          {N.planMessage.map((_, n) => (
+            <span key={n} className={n === i ? "is-on" : n < i ? "is-done" : ""} />
+          ))}
+        </div>
+      </div>
+      <button className="close" onClick={(e) => (e.stopPropagation(), onDone())} aria-label="Revenir au bureau">
+        ×
+      </button>
     </section>
   );
 }

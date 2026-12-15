@@ -289,3 +289,48 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   gap: 10px; padding-bottom: 40px; color: #fff; font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
   text-shadow: 0 1px 8px rgba(0, 0, 0, .45); animation: fade .6s ease .4s both;
 }
+
+/* Le plan : une pièce éclairée à la fois, le reste du plan dans l'ombre, le message à droite. */
+.plan-story { position: absolute; inset: 0; cursor: pointer; animation: fade .5s ease both; }
+.plan-story.is-off { animation: screen-out .15s ease both; }
+.plan-spot {
+  position: absolute; border-radius: .4cqw; pointer-events: none;
+  box-shadow: 0 0 0 200cqw rgba(24, 21, 17, .28);
+  transition: left .7s cubic-bezier(.6, 0, .2, 1), top .7s cubic-bezier(.6, 0, .2, 1), width .7s cubic-bezier(.6, 0, .2, 1), height .7s cubic-bezier(.6, 0, .2, 1);
+}
+.plan-card {
+  /* le texte s'écrit directement sur la page de droite du dossier, comme imprimé */
+  position: absolute; padding: 3.2cqw 2.6cqw; display: flex; flex-direction: column; justify-content: flex-start;
+  background: #f6f4ef; color: #1f1d1a; border-radius: .2cqw;
+}
+.plan-titre { font-size: 1.05cqw; letter-spacing: .18em; text-transform: uppercase; color: #8a7a5c; margin-bottom: 1cqw; animation: plan-in .5s ease both; }
+.plan-texte { font-family: var(--font-serif), Georgia, serif; font-size: 2.6cqw; line-height: 1.18; animation: plan-in .5s ease .08s both; }
+.plan-dots { display: flex; gap: .6cqw; margin-top: auto; }
+.plan-dots span { width: 2.2cqw; height: .25cqw; border-radius: 1px; background: rgba(31, 29, 26, .15); transition: background .4s; }
+.plan-dots .is-done { background: rgba(31, 29, 26, .5); }
+.plan-dots .is-on { background: #1f1d1a; }
+.plan-story .close {
+  position: absolute; top: 3cqw; right: 3cqw; width: 3.4cqw; height: 3.4cqw; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(31, 29, 26, .55); color: #fff; font-size: 2cqw;
+}
+@keyframes plan-in { from { opacity: 0; transform: translateY(.8cqw); } to { opacity: 1; transform: none; } }
+
+/* Vue bureau : le menu respire doucement pour inviter à le parcourir ; il s'arrête dès qu'on le survole. */
+.menu.is-invite { animation: menu-breathe 2.8s ease-in-out infinite; }
+.menu.is-invite:hover, .menu.is-invite:focus-within { animation-play-state: paused; }
+@keyframes menu-breathe {
+  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 4px 18px rgba(0, 0, 0, .10); }
+  50% { transform: translateX(-50%) scale(1.045); box-shadow: 0 8px 28px rgba(0, 0, 0, .18); }
+}
+
+/* Grain de film : un bruit fin qui saute d'une position à l'autre, par-dessus tout sauf la version texte. */
+.grain {
+  position: fixed; inset: -60px; pointer-events: none; z-index: 40; opacity: .16; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  animation: grain-move .7s steps(6) infinite;
+}
+@keyframes grain-move {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-22px, 14px); } 40% { transform: translate(17px, -26px); }
+  60% { transform: translate(-31px, -9px); } 80% { transform: translate(12px, 28px); } 100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .grain { animation: none; } }

@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import data from "@/scenes.json";
-import { Screen, TextVersion, zoomScale } from "./Panels";
+import { PlanStory, Screen, TextVersion, zoomScale } from "./Panels";
 
 const { scenes, intro } = data;
 const sceneById = (id: string) => scenes.find((s) => s.id === id)!;
+// Passage direct entre deux écrans seulement si les deux en ont une vidéo ; sinon on repasse par la vue bureau.
+const hasDirect = (a: string, b: string) => sceneById(a).direct !== false && sceneById(b).direct !== false;
+// Le dossier se lit sans bouger la caméra : pas de vidéo, on reste sur la vue bureau.
+const isStill = (id: string) => (sceneById(id) as { still?: boolean }).still === true;
+const isDossier = (id: string) => sceneById(id).theme === "dossier";
 
 // Le bureau est une machine à états.
 // door      : on arrive dans le couloir, la porte s'ouvre (vidéo), la lumière du bureau envahit l'image.
@@ -26,13 +31,13 @@ type Phase =
   | { k: "open"; id: string; clip?: string } // clip : la vidéo d'arrivée finit de jouer sous le zoom
   | { k: "closing"; id: string; next?: string }
   | { k: "switching"; from: string; to: string }
-  | { k: "returning"; id: string };
+  | { k: "returning"; id: string; then?: string }; // then : écran suivant quand il n'y a pas de passage direct
 
 // Vidéos : <id> (bureau -> écran), <id>-retour, et <a>-<b> pour chaque passage direct entre deux écrans.
-const clips = scenes.flatMap((s) => [
+const clips = scenes.filter((s) => !isStill(s.id)).flatMap((s) => [
   s.id,
   `${s.id}-retour`,
-  ...scenes.filter((o) => o.id !== s.id).map((o) => `${s.id}-${o.id}`),
+  ...scenes.filter((o) => o.id !== s.id && hasDirect(s.id, o.id)).map((o) => `${s.id}-${o.id}`),
 ]);
 const videoSrc = (clip: string) => `/videos/${clip}.mp4`;
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
@@ -61,6 +66,7 @@ function stillOf(p: Phase): string {
   if (p.k === "door") return "/frames/porte.debut.jpg";
   if (p.k === "intro" || p.k === "flash") return introSrc(0);
   if (p.k === "switching") return `/frames/${p.from}.fin.jpg`;
+  if ((p.k === "open" || p.k === "closing") && isStill(p.id)) return "/frames/bureau.jpg";
   if (p.k === "open" || p.k === "closing" || p.k === "returning") return `/frames/${p.id}.fin.jpg`;
   return "/frames/bureau.jpg";
 }
@@ -81,6 +87,7 @@ export default function Bureau() {
   const hint = useRef<HTMLDivElement>(null);
   const frames = useRef<HTMLImageElement[]>([]);
   const progress = useRef({ cur: 0, target: 0 });
+  const glide = useRef(0);
   const reducedMotion = useRef(false);
 
   // Chaque image et vidéo prête fait avancer la barre de chargement du flash.
@@ -158,14 +165,27 @@ export default function Bureau() {
     const p = progress.current;
     let raf = 0;
     let drawn = -1;
-    const tick = () => {
-      p.cur += (p.target - p.cur) * (reducedMotion.current ? 1 : 0.16);
+    let last = performance.now();
+    const tick = (now: number) => {
+      // Lissage indépendant de la cadence de l'écran.
+      const dt = Math.min(64, now - last); last = now;
+      const k = reducedMotion.current ? 1 : 1 - Math.pow(1 - 0.14, dt / 16.7);
+      p.cur += (p.target - p.cur) * k;
       if (Math.abs(p.target - p.cur) < 0.0005) p.cur = p.target;
-      const i = Math.round(p.cur * (intro.frames - 1));
-      const img = frames.current[i];
-      if (i !== drawn && img?.complete && img.naturalWidth) {
-        ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
-        drawn = i;
+      // Fondu entre deux images voisines : le mouvement reste continu entre les images rendues.
+      const f = p.cur * (intro.frames - 1);
+      const i = Math.floor(f), t = f - i;
+      const a = frames.current[i], b = frames.current[Math.min(i + 1, intro.frames - 1)];
+      const key = Math.round(f * 20);
+      if (key !== drawn && a?.complete && a.naturalWidth) {
+        ctx.globalAlpha = 1;
+        ctx.drawImage(a, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        if (t > 0.02 && b?.complete && b.naturalWidth) {
+          ctx.globalAlpha = t;
+          ctx.drawImage(b, 0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.globalAlpha = 1;
+        }
+        drawn = key;
       }
       if (hint.current) hint.current.style.opacity = String(Math.max(0, 1 - p.cur * 5));
       if (p.cur >= 1) return setPhase({ k: "idle" });
@@ -179,7 +199,8 @@ export default function Bureau() {
     // Télé et tablette passent au blanc dans la vidéo elle-même (rendu Blender), pendant que la caméra avance.
     if (p.k === "going") setPhase({ k: "open", id: p.id });
     else if (p.k === "switching") setPhase({ k: "open", id: p.to });
-    else if (p.k === "returning") setPhase({ k: "idle" });
+    else if (p.k === "returning")
+      setPhase(p.then ? (isStill(p.then) ? { k: "open", id: p.then } : { k: "going", id: p.then }) : { k: "idle" });
   }, []);
 
   // Joue la vidéo de la phase en cours ; les autres reviennent à leur début, invisibles.
@@ -215,7 +236,13 @@ export default function Bureau() {
     const t = setTimeout(
       () =>
         setPhase(
-          phase.next ? { k: "switching", from: phase.id, to: phase.next } : { k: "returning", id: phase.id },
+          isStill(phase.id)
+            ? phase.next
+              ? { k: "going", id: phase.next }
+              : { k: "idle" }
+            : phase.next && hasDirect(phase.id, phase.next)
+              ? { k: "switching", from: phase.id, to: phase.next }
+              : { k: "returning", id: phase.id, then: phase.next },
         ),
       reducedMotion.current ? 0 : SCREEN_OFF_MS,
     );
@@ -224,11 +251,21 @@ export default function Bureau() {
 
   const open = useCallback(
     (id: string) => {
-      if (phase.k === "idle") setPhase({ k: "going", id });
+      if (phase.k === "idle") setPhase(isStill(id) ? { k: "open", id } : { k: "going", id });
       else if (phase.k === "open" && phase.id !== id) setPhase({ k: "closing", id: phase.id, next: id });
     },
     [phase],
   );
+
+  // « Revenir au bureau » depuis la version texte : on retrouve toujours la vue bureau.
+  const leaveText = useCallback(() => {
+    setTextMode(false);
+    if (phase.k === "door" || phase.k === "flash" || phase.k === "intro") {
+      setDoorStarted(true);
+      progress.current.cur = progress.current.target = 1;
+      setPhase({ k: "idle" });
+    } else if (phase.k === "open") setPhase({ k: "closing", id: phase.id });
+  }, [phase]);
 
   const close = useCallback(() => {
     if (phase.k === "open") setPhase({ k: "closing", id: phase.id });
@@ -241,7 +278,12 @@ export default function Bureau() {
     const nudge = (d: number) => {
       // Devant la porte, le premier geste l'ouvre.
       if (phase.k === "door") return d > 0 && setDoorStarted(true);
-      if (phase.k === "intro") p.target = Math.min(1, Math.max(0, p.target + d));
+      if (phase.k === "intro") {
+        p.target = Math.min(1, Math.max(0, p.target + d));
+        // Dès qu'on a vraiment commencé à avancer, la caméra termine le trajet d'elle-même.
+        clearTimeout(glide.current);
+        if (d > 0 && p.target > 0.06) glide.current = window.setTimeout(() => (p.target = 1), 120);
+      }
       else if (phase.k === "idle" && d < 0) {
         // Remonter depuis la vue bureau ramène vers le plan large.
         p.cur = 1;
@@ -249,12 +291,12 @@ export default function Bureau() {
         setPhase({ k: "intro" });
       }
     };
-    const onWheel = (e: WheelEvent) => nudge((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 1800);
+    const onWheel = (e: WheelEvent) => nudge((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 900);
     let touchY = 0;
     const onTouchStart = (e: TouchEvent) => (touchY = e.touches[0].clientY);
     const onTouchMove = (e: TouchEvent) => {
       const y = e.touches[0].clientY;
-      nudge((touchY - y) / 900);
+      nudge((touchY - y) / 450);
       touchY = y;
     };
     const onKey = (e: KeyboardEvent) => {
@@ -301,14 +343,15 @@ export default function Bureau() {
   const activeClip = clipOf(phase);
   // « Entrer dans l'appareil » : on agrandit la scène autour de l'écran jusqu'à ce qu'il remplisse tout.
   // Le point de zoom reste en place pendant la sortie, pour que le dézoom accompagne la vidéo retour.
-  const zoomId =
+  const zoomRaw =
     phase.k === "open" || phase.k === "closing" || phase.k === "returning"
       ? phase.id
       : phase.k === "switching"
         ? phase.from
         : null;
+  const zoomId = zoomRaw && !isStill(zoomRaw) ? zoomRaw : null;
   const zoomRect = zoomId ? sceneById(zoomId).screen : null;
-  const inside = phase.k === "open";
+  const inside = phase.k === "open" && !isStill(phase.id) && !isDossier(phase.id);
   const zoomStyle = zoomRect
     ? {
         transformOrigin: `${zoomRect.x + zoomRect.w / 2}% ${zoomRect.y + zoomRect.h / 2}%`,
@@ -380,7 +423,12 @@ export default function Bureau() {
             </button>
           ))}
 
-        {lit && <Screen scene={sceneById(lit.id)} off={lit.k === "closing"} onClose={close} />}
+        {lit &&
+          (isStill(lit.id) || isDossier(lit.id) ? (
+            <PlanStory key={lit.id} scene={sceneById(lit.id)} off={lit.k === "closing"} onDone={close} />
+          ) : (
+            <Screen scene={sceneById(lit.id)} off={lit.k === "closing"} onClose={close} />
+          ))}
       </div>
 
       <div className="grain" aria-hidden />
@@ -410,7 +458,7 @@ export default function Bureau() {
       </header>
 
       {!cinema && phase.k !== "intro" && (
-        <nav className="menu">
+        <nav className={`menu ${phase.k === "idle" ? "is-invite" : ""}`}>
           {scenes.map((s) => (
             <button
               key={s.id}
@@ -429,9 +477,11 @@ export default function Bureau() {
         </nav>
       )}
 
-      <TextVersion open={textMode} onClose={() => setTextMode(false)} />
+      <TextVersion open={textMode} onClose={leaveText} />
 
       <audio ref={audio} src="/audio/ambiance.mp3" loop onError={() => setHasAudio(false)} />
+      {/* Grain de film par-dessus toute la scène : il bouge en continu, comme une pellicule. */}
+      <div className="grain" aria-hidden />
     </main>
   );
 }
