@@ -98,6 +98,8 @@ export default function Bureau() {
   const hint = useRef<HTMLDivElement>(null);
   const frames = useRef<HTMLImageElement[]>([]);
   const progress = useRef({ cur: 0, target: 0 });
+  // Écran demandé depuis la vue large : on termine l'entrée puis on y va.
+  const queued = useRef<string | null>(null);
   // Vue large vivante : une courte boucle vidéo (flammes de la cheminée) par-dessus la première image.
   const wideLoop = useRef<HTMLVideoElement>(null);
   const glide = useRef(0);
@@ -182,7 +184,7 @@ export default function Bureau() {
     const tick = (now: number) => {
       // Lissage indépendant de la cadence de l'écran.
       const dt = Math.min(64, now - last); last = now;
-      const k = reducedMotion.current ? 1 : 1 - Math.pow(1 - 0.14, dt / 16.7);
+      const k = reducedMotion.current ? 1 : 1 - Math.pow(1 - (queued.current ? 0.2 : 0.14), dt / 16.7);
       p.cur += (p.target - p.cur) * k;
       if (Math.abs(p.target - p.cur) < 0.0005) p.cur = p.target;
       // Fondu entre deux images voisines : le mouvement reste continu entre les images rendues.
@@ -274,6 +276,18 @@ export default function Bureau() {
     },
     [phase],
   );
+
+  // Depuis la vue large, un bouton du menu termine l'entrée puis part directement vers l'écran choisi.
+  const openFromWide = useCallback((id: string) => {
+    queued.current = id;
+    progress.current.target = 1;
+  }, []);
+  useEffect(() => {
+    if (phase.k !== "idle" || !queued.current) return;
+    const id = queued.current;
+    queued.current = null;
+    open(id);
+  }, [phase, open]);
 
   // « Revenir au bureau » depuis la version texte : on retrouve toujours la vue bureau.
   const leaveText = useCallback(() => {
@@ -490,12 +504,12 @@ export default function Bureau() {
         </div>
       </header>
 
-      {!cinema && phase.k !== "intro" && (
-        <nav className={`menu ${phase.k === "idle" ? "is-invite" : ""}`}>
+      {!cinema && (
+        <nav className={`menu ${phase.k === "intro" ? "menu--side" : phase.k === "idle" ? "is-invite" : ""}`}>
           {scenes.map((s) => (
             <button
               key={s.id}
-              onClick={() => open(s.id)}
+              onClick={() => (phase.k === "intro" ? openFromWide(s.id) : open(s.id))}
               disabled={busy}
               aria-current={current === s.id}
             >

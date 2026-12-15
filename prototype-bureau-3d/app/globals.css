@@ -77,6 +77,14 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .menu button { padding: 8px 16px; border-radius: 99px; font-size: 14px; }
 .menu button:hover:not(:disabled), .menu button[aria-current="true"] { background: #1f1d1a; color: #fff; }
 .menu button:disabled { opacity: .4; cursor: default; }
+/* Sur la vue large, le menu passe à droite, là où l'image laisse le plus de place. */
+.menu.menu--side {
+  left: auto; bottom: auto; right: 28px; top: 50%; transform: translateY(-50%);
+  flex-direction: column; align-items: stretch; border-radius: 18px;
+  animation: menu-side-in .6s ease both;
+}
+.menu.menu--side button { text-align: left; }
+@keyframes menu-side-in { from { opacity: 0; transform: translate(12px, -50%); } }
 
 .screen p, .textmode p { line-height: 1.55; margin-bottom: 12px; }
 .close { position: absolute; top: 12px; right: 16px; font-size: 26px; line-height: 1; opacity: .6; }
