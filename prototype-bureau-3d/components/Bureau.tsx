@@ -429,7 +429,7 @@ export default function Bureau() {
         </nav>
       )}
 
-      {textMode && <TextVersion onClose={() => setTextMode(false)} />}
+      <TextVersion open={textMode} onClose={() => setTextMode(false)} />
 
       <audio ref={audio} src="/audio/ambiance.mp3" loop onError={() => setHasAudio(false)} />
     </main>

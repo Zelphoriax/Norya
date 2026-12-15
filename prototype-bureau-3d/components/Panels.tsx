@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import data from "@/scenes.json";
+import * as N from "@/lib/norya";
 
 const { scenes } = data;
 
@@ -23,7 +24,7 @@ const content: Record<string, React.ReactNode> = {
 
 // Le film : les images du film de noryalead.com en fondu, avec la méthode en quatre temps.
 const filmFrames = [0, 1, 2, 3, 4, 5, 6].map((i) => `/film/f${i}.webp`);
-const methode = ["On localise le problème", "On le traite simplement", "Vous en voyez l'effet", "Tout est clair dès le départ"];
+const methode = N.methode.map((m) => m.titre);
 
 function FilmLoop() {
   const [i, setI] = useState(0);
@@ -51,11 +52,7 @@ function FilmLoop() {
   );
 }
 
-const realisations = [
-  { nom: "Breizh Bâtiment", ville: "Rennes", site: "breizhbatiment.fr", note: "5,0 ★ · 36 avis", img: "/real/breizh-site.webp" },
-  { nom: "Les 12 Travaux", ville: "Vezin-le-Coquet", site: "les12travaux.bzh", note: "4,9 ★ · 23 avis", img: "/real/douze-site.webp" },
-  { nom: "STAC", ville: "Saint-Grégoire", site: "stac35.com", note: "4,7 ★ · 23 avis", img: "/real/stac-site.webp" },
-];
+const realisations = N.realisations.map((r) => ({ ...r, note: `${r.note} ★ · ${r.avis} avis` }));
 
 function Realisations() {
   return (
@@ -111,92 +108,164 @@ function visibleInset(r: Rect) {
   return `${top}% ${side}%`;
 }
 
-// Version texte : la même information, sans 3D, mise en page comme une vraie page.
-export function TextVersion({ onClose }: { onClose: () => void }) {
+// Version texte : tout Norya en une page lisible et bien structurée, présente dans le HTML pour les moteurs de recherche.
+export function TextVersion({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [open, onClose]);
+  const sommaire = [
+    ["methode", "La méthode"],
+    ["audit", "L'audit"],
+    ["programme", "Le programme"],
+    ["metiers", "Métiers"],
+    ["realisations", "Réalisations"],
+    ["equipe", "Qui sommes-nous"],
+    ["faq", "FAQ"],
+    ["contact", "Contact"],
+  ];
   return (
-    <div className="textmode" role="dialog" aria-label="Version texte">
+    <div className={`textmode ${open ? "is-open" : ""}`} role="dialog" aria-label="Version texte" aria-hidden={!open}>
       <header className="tm-bar">
         <span className="brand">Norya</span>
         <nav className="tm-nav" aria-label="Sommaire">
-          {scenes.map((s) => (
-            <a key={s.id} href={`#tm-${s.id}`}>
-              {s.label}
+          {sommaire.map(([id, label]) => (
+            <a key={id} href={`#${id}`}>
+              {label}
             </a>
           ))}
         </nav>
-        <button className="tm-close" onClick={onClose}>
+        <button className="tm-close" onClick={onClose} tabIndex={open ? 0 : -1}>
           Revenir au bureau <span aria-hidden>×</span>
         </button>
       </header>
 
       <article className="tm-page">
-        <section className="tm-hero">
-          <p className="tm-kicker">Visibilité en ligne des artisans et entreprises du bâtiment</p>
-          <h1>Vous perdez des clients sans le savoir.</h1>
-          <p className="tm-intro">
-            Site, fiche Google, avis : on repère ce qui vous coûte des demandes, on le corrige simplement, et vous en
-            voyez l&apos;effet.
+        <header className="tm-hero">
+          <h1>Norya, l&apos;image en ligne des artisans et des entreprises du bâtiment</h1>
+          <p className="tm-claim">{N.accroche}</p>
+          <p className="tm-intro">{N.presentation}</p>
+          <a className="tm-cta" href="#contact">
+            Demander l&apos;audit gratuit
+          </a>
+        </header>
+
+        <section id="methode" className="tm-section">
+          <h2>La méthode en quatre temps</h2>
+          <div className="tm-grid">
+            {N.methode.map((m) => (
+              <article key={m.titre} className="tm-card">
+                <h3>{m.titre}</h3>
+                <p>{m.texte}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="audit" className="tm-section">
+          <h2>L&apos;audit de présence en ligne, offert</h2>
+          <p className="tm-p">{N.audit.intro}</p>
+          <div className="tm-grid">
+            {N.audit.volets.map((v) => (
+              <article key={v.titre} className="tm-card">
+                <h3>{v.titre}</h3>
+                <p>{v.texte}</p>
+              </article>
+            ))}
+          </div>
+          <p className="tm-p">{N.audit.resultat}</p>
+        </section>
+
+        <section id="programme" className="tm-section">
+          <h2>{N.programme.nom}</h2>
+          <p className="tm-price">
+            {N.programme.prix.toLocaleString("fr-FR")} €<span>, prix confirmé avant de commencer</span>
           </p>
+          <p className="tm-p">{N.programme.texte}</p>
+          <ul className="tm-list">
+            {N.programme.contenu.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
         </section>
 
-        <section id="tm-film" className="tm-section">
-          <p className="tm-num">01</p>
-          <div>
-            <h2>La méthode</h2>
-            <ol className="tm-steps">
-              {methode.map((m, n) => (
-                <li key={m}>
-                  <span>{String(n + 1).padStart(2, "0")}</span>
-                  {m}
-                </li>
-              ))}
-            </ol>
+        <section id="metiers" className="tm-section">
+          <h2>Les métiers que nous accompagnons</h2>
+          <p className="tm-p">
+            Artisans et entreprises du bâtiment, seuls ou en équipe, quel que soit le corps d&apos;état :
+          </p>
+          <ul className="tm-tags">
+            {N.metiers.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="realisations" className="tm-section">
+          <h2>Nos réalisations</h2>
+          <p className="tm-p">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd&apos;hui.</p>
+          <ul className="tm-reals">
+            {N.realisations.map((r) => (
+              <li key={r.nom}>
+                <a href={r.url} target="_blank" rel="noopener">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={r.img} alt={`Site internet de ${r.nom}, ${r.ville}`} loading="lazy" width={640} height={480} />
+                </a>
+                <h3>{r.nom}</h3>
+                <p className="tm-meta">
+                  {r.ville} · Fiche Google {r.note} ★ sur {r.avis} avis
+                </p>
+                <p>{r.texte}</p>
+                <a className="tm-site" href={r.url} target="_blank" rel="noopener">
+                  {r.site}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="equipe" className="tm-section">
+          <h2>Qui sommes-nous</h2>
+          <p className="tm-lead">{N.equipe.titre}</p>
+          <p className="tm-p">
+            {N.equipe.nom}, {N.equipe.role.toLowerCase()} chez Norya. {N.equipe.texte}
+          </p>
+          <h3 className="tm-h3">Nos engagements</h3>
+          <ul className="tm-list">
+            {N.equipe.engagements.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="faq" className="tm-section">
+          <h2>Questions fréquentes</h2>
+          <dl className="tm-faq">
+            {N.faq.map((f) => (
+              <div key={f.q}>
+                <dt>{f.q}</dt>
+                <dd>{f.r}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="contact" className="tm-section">
+          <h2>Demander votre audit gratuit</h2>
+          <p className="tm-p">
+            Dites-nous votre métier : on vous dit franchement ce qui vous freine, sans engagement. Vous pouvez aussi nous
+            écrire à <a href={`mailto:${N.EMAIL}`}>{N.EMAIL}</a>.
+          </p>
+          <div className="tm-form">
+            <ContactForm />
           </div>
         </section>
 
-        <section id="tm-projets" className="tm-section">
-          <p className="tm-num">02</p>
-          <div>
-            <h2>Réalisations</h2>
-            <p className="tm-lead">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd&apos;hui.</p>
-            <ul className="tm-reals">
-              {realisations.map((r) => (
-                <li key={r.nom}>
-                  <a href={`https://${r.site}`} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.img} alt={`Site de ${r.nom}`} />
-                    <strong>{r.nom}</strong>
-                    <span>{r.ville}</span>
-                    <span>Fiche Google {r.note}</span>
-                    <span className="tm-site">{r.site} ↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="tm-contact" className="tm-section">
-          <p className="tm-num">03</p>
-          <div>
-            <h2>Audit offert</h2>
-            <p className="tm-lead">Votre audit est gratuit.</p>
-            <p className="tm-p">
-              On analyse votre fiche Google, votre site et vos avis, puis on vous présente le résultat en 30 minutes,
-              par téléphone ou en visio. Sans engagement.
-            </p>
-            <div className="tm-form">
-              <ContactForm />
-            </div>
-          </div>
-        </section>
-
-        <footer className="tm-foot">Norya · prototype</footer>
+        <footer className="tm-foot">
+          <p>© 2026 Norya SAS · <a href={`mailto:${N.EMAIL}`}>{N.EMAIL}</a></p>
+        </footer>
       </article>
     </div>
   );
