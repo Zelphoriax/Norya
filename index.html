@@ -12149,7 +12149,7 @@ function ouvrirFiche(id){
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
         ${boutonAudit(f)}
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
-        ${dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${!prochainVirement(f, devisDeFiche(f)) ? "Paiement reçu" : "Lien de paiement"} <small>Carte, virement…</small></button>` : ""}
+        ${dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit"${stripeOuvert() ? "" : ` disabled title="Bientôt disponible" style="opacity:.45;cursor:not-allowed"`}>${!prochainVirement(f, devisDeFiche(f)) ? "Paiement reçu" : "Lien de paiement"} <small>${stripeOuvert() ? "Carte, virement…" : "Bientôt disponible"}</small></button>` : ""}
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
         <div class="fm-valeur">
@@ -12219,7 +12219,7 @@ function ouvrirFiche(id){
     } catch (err){ toast("Demande non envoyée : " + err.message, "err"); }
   };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
-  m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; fenetreLien(state.fiches.find(x => x.id === f.id) || f); });
+  m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; if (!stripeOuvert()) return; fenetreLien(state.fiches.find(x => x.id === f.id) || f); });
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
     const ouvrir = b.getAttribute("aria-expanded") !== "true";
     m.querySelectorAll("[data-pan]").forEach(x => {
@@ -17950,7 +17950,7 @@ async function ouvrirDevis(id){
     const fen = window.open("", "_blank");
     (async () => {
       let vir = null;
-      if (fen && (dv.moyens.includes("virement") || dv.moyens.includes("carte"))) try { vir = await lienStripe(f, dv); }
+      if (fen && stripeOuvert() && (dv.moyens.includes("virement") || dv.moyens.includes("carte"))) try { vir = await lienStripe(f, dv); }
         catch (e){ if (!/pas encore branché/.test(e.message)) toast("Lien Stripe indisponible, IBAN de Norya utilisé : " + e.message, "err"); }
       ouvrirDocument(documentDevisHTML(dv, em, imageSure(signataire?.signature), vir), `Devis ${dv.numero} ${dv.client.entreprise}`, fen);
     })();
@@ -18455,6 +18455,10 @@ function prochainVirement(f, dv){
   const p = parts[(dn(f).paiements || []).length];
   return p ? { libelle:p[0], montant:Math.round(p[1] * 100) / 100 } : null;
 }
+/* Paiement Stripe ouvert aux commerciaux ? En attendant, seul
+   l'administrateur s'en sert (pour tester) et le devis garde l'IBAN. */
+const STRIPE_COMMERCIAUX = false;
+const stripeOuvert = () => STRIPE_COMMERCIAUX || isAdmin();
 /* Lien Stripe du prochain paiement ; null si tout est déjà payé. */
 async function lienStripe(f, dv){
   const p = prochainVirement(f, dv);
