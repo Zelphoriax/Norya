@@ -38,9 +38,6 @@ const videoSrc = (clip: string) => `/videos/${clip}.mp4`;
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
 const SCREEN_OFF_MS = 150; // le contenu s'efface, puis le dézoom et la vidéo retour partent ensemble
 const ARRIVE_S = 0.42; // le zoom dans l'écran démarre pendant la fin du trajet, pour un seul mouvement
-// Télé et tablette : à l'arrêt de la caméra, l'écran s'allume en blanc un court instant, puis on y entre.
-const POWER_MS = 200;
-const isDevice = (id: string) => sceneById(id).theme !== "board";
 const FLASH_MIN_MS = 150; // le blanc de la porte tient juste assez pour qu'on le sente
 const FLASH_MAX_MS = 1200; // au-delà on n'attend plus : les vidéos finissent de charger en fond
 const ARRIVAL_MS = 900; // le bureau émerge du blanc
@@ -74,10 +71,10 @@ export default function Bureau() {
   const door = useRef<HTMLVideoElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const [arriving, setArriving] = useState(false);
-  const [powered, setPowered] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [hasAudio, setHasAudio] = useState(true);
   const [textMode, setTextMode] = useState(false);
+  const [doorStarted, setDoorStarted] = useState(false);
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
   const audio = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -104,18 +101,19 @@ export default function Bureau() {
     });
   }, [markLoaded]);
 
-  // La porte s'ouvre dès que sa vidéo peut être lue.
+  // La porte reste fermée jusqu'au premier geste du visiteur, puis s'ouvre en accélérant.
   useEffect(() => {
-    if (phase.k !== "door") return;
+    if (phase.k !== "door" || !doorStarted) return;
     const v = door.current;
     if (!v) return;
     const play = () => v.play().catch(() => setPhase({ k: "flash" }));
     if (v.readyState >= 3) play();
     else v.addEventListener("canplaythrough", play, { once: true });
-    // Le blanc suit la fin de la vidéo image par image.
+    // Le blanc suit la fin de la vidéo image par image ; la vitesse monte au fil de l'ouverture.
     let raf = 0;
     const tick = () => {
       const t = v.duration ? v.currentTime / v.duration : 0;
+      v.playbackRate = 0.85 + 1.25 * t * t;
       if (flash.current) flash.current.style.opacity = String(whiteAt(t));
       raf = requestAnimationFrame(tick);
     };
@@ -126,7 +124,7 @@ export default function Bureau() {
       // Le blanc reprend la main : les classes CSS pilotent la suite.
       if (flash.current) flash.current.style.opacity = "";
     };
-  }, [phase.k]);
+  }, [phase.k, doorStarted]);
 
   // Le flash blanc dure le temps du chargement, puis s'efface sur le plan large.
   useEffect(() => {
@@ -178,12 +176,9 @@ export default function Bureau() {
   }, [phase.k]);
 
   const finish = useCallback((p: Phase) => {
-    if (p.k === "going" || p.k === "switching") {
-      const id = p.k === "going" ? p.id : p.to;
-      if (!isDevice(id) || reducedMotion.current) return setPhase({ k: "open", id });
-      setPowered(id);
-      setTimeout(() => setPhase({ k: "open", id }), POWER_MS);
-    }
+    // Télé et tablette passent au blanc dans la vidéo elle-même (rendu Blender), pendant que la caméra avance.
+    if (p.k === "going") setPhase({ k: "open", id: p.id });
+    else if (p.k === "switching") setPhase({ k: "open", id: p.to });
     else if (p.k === "returning") setPhase({ k: "idle" });
   }, []);
 
@@ -205,7 +200,6 @@ export default function Bureau() {
     // Juste avant la fin du trajet, on entre dans l'écran pendant que la vidéo finit de jouer.
     const id = phase.k === "going" ? phase.id : phase.to;
     let raf = 0;
-    if (isDevice(id)) return; // l'appareil s'allume à la fin de la vidéo (voir finish)
     const check = () => {
       const left = v.duration ? v.duration - v.currentTime : Infinity;
       if (left < ARRIVE_S) return setPhase({ k: "open", id, clip });
@@ -214,10 +208,6 @@ export default function Bureau() {
     raf = requestAnimationFrame(check);
     return () => cancelAnimationFrame(raf);
   }, [phase, finish]);
-
-  useEffect(() => {
-    if (phase.k === "closing" || phase.k === "idle") setPowered(null);
-  }, [phase.k]);
 
   // L'écran s'éteint avant que la caméra reparte.
   useEffect(() => {
@@ -249,8 +239,8 @@ export default function Bureau() {
     if (textMode) return;
     const p = progress.current;
     const nudge = (d: number) => {
-      // Faire défiler pendant l'ouverture de la porte passe directement au flash.
-      if (phase.k === "door" && d > 0) return setPhase({ k: "flash" });
+      // Devant la porte, le premier geste l'ouvre.
+      if (phase.k === "door") return d > 0 && setDoorStarted(true);
       if (phase.k === "intro") p.target = Math.min(1, Math.max(0, p.target + d));
       else if (phase.k === "idle" && d < 0) {
         // Remonter depuis la vue bureau ramène vers le plan large.
@@ -270,6 +260,7 @@ export default function Bureau() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.("input, textarea")) return;
       if (e.key === "Escape") return close();
+      if (phase.k === "door" && ["Enter", "ArrowRight"].includes(e.key)) return setDoorStarted(true);
       if (["ArrowDown", "PageDown", " "].includes(e.key)) nudge(0.2);
       if (["ArrowUp", "PageUp"].includes(e.key)) nudge(-0.2);
       if (phase.k === "open" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
@@ -327,10 +318,6 @@ export default function Bureau() {
       }
     : undefined;
   const lit = phase.k === "open" || phase.k === "closing" ? phase : null;
-  // L'écran allumé en blanc reste visible jusqu'à ce que son contenu apparaisse.
-  const target =
-    phase.k === "going" ? phase.id : phase.k === "switching" ? phase.to : phase.k === "open" ? phase.id : null;
-  const poweredRect = powered && powered === target ? sceneById(powered).screen : null;
   const cinema = phase.k === "door" || phase.k === "flash";
   const busy = phase.k === "going" || phase.k === "returning" || phase.k === "closing" || phase.k === "switching";
   const current =
@@ -393,19 +380,19 @@ export default function Bureau() {
             </button>
           ))}
 
-        {poweredRect && (
-          <div
-            className="screen-power"
-            style={{ left: `${poweredRect.x}%`, top: `${poweredRect.y}%`, width: `${poweredRect.w}%`, height: `${poweredRect.h}%` }}
-            aria-hidden
-          />
-        )}
         {lit && <Screen scene={sceneById(lit.id)} off={lit.k === "closing"} onClose={close} />}
       </div>
 
       <div className="grain" aria-hidden />
 
       <div ref={flash} className={`flash ${phase.k === "flash" ? "is-on" : ""}`} aria-hidden />
+
+      {phase.k === "door" && !doorStarted && (
+        <button className="door-enter" onClick={() => setDoorStarted(true)}>
+          <span className="mouse" aria-hidden />
+          Entrer
+        </button>
+      )}
 
       {phase.k === "intro" && (
         <div className="scroll-hint" ref={hint}>

@@ -111,19 +111,93 @@ function visibleInset(r: Rect) {
   return `${top}% ${side}%`;
 }
 
+// Version texte : la même information, sans 3D, mise en page comme une vraie page.
 export function TextVersion({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <div className="textmode">
-      <button className="close" onClick={onClose} aria-label="Revenir au bureau">
-        ×
-      </button>
-      <h1>Norya</h1>
-      {scenes.map((s) => (
-        <section key={s.id}>
-          <h2>{s.label}</h2>
-          {content[s.id]}
+    <div className="textmode" role="dialog" aria-label="Version texte">
+      <header className="tm-bar">
+        <span className="brand">Norya</span>
+        <nav className="tm-nav" aria-label="Sommaire">
+          {scenes.map((s) => (
+            <a key={s.id} href={`#tm-${s.id}`}>
+              {s.label}
+            </a>
+          ))}
+        </nav>
+        <button className="tm-close" onClick={onClose}>
+          Revenir au bureau <span aria-hidden>×</span>
+        </button>
+      </header>
+
+      <article className="tm-page">
+        <section className="tm-hero">
+          <p className="tm-kicker">Visibilité en ligne des artisans et entreprises du bâtiment</p>
+          <h1>Vous perdez des clients sans le savoir.</h1>
+          <p className="tm-intro">
+            Site, fiche Google, avis : on repère ce qui vous coûte des demandes, on le corrige simplement, et vous en
+            voyez l&apos;effet.
+          </p>
         </section>
-      ))}
+
+        <section id="tm-film" className="tm-section">
+          <p className="tm-num">01</p>
+          <div>
+            <h2>La méthode</h2>
+            <ol className="tm-steps">
+              {methode.map((m, n) => (
+                <li key={m}>
+                  <span>{String(n + 1).padStart(2, "0")}</span>
+                  {m}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="tm-projets" className="tm-section">
+          <p className="tm-num">02</p>
+          <div>
+            <h2>Réalisations</h2>
+            <p className="tm-lead">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd&apos;hui.</p>
+            <ul className="tm-reals">
+              {realisations.map((r) => (
+                <li key={r.nom}>
+                  <a href={`https://${r.site}`} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.img} alt={`Site de ${r.nom}`} />
+                    <strong>{r.nom}</strong>
+                    <span>{r.ville}</span>
+                    <span>Fiche Google {r.note}</span>
+                    <span className="tm-site">{r.site} ↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="tm-contact" className="tm-section">
+          <p className="tm-num">03</p>
+          <div>
+            <h2>Audit offert</h2>
+            <p className="tm-lead">Votre audit est gratuit.</p>
+            <p className="tm-p">
+              On analyse votre fiche Google, votre site et vos avis, puis on vous présente le résultat en 30 minutes,
+              par téléphone ou en visio. Sans engagement.
+            </p>
+            <div className="tm-form">
+              <ContactForm />
+            </div>
+          </div>
+        </section>
+
+        <footer className="tm-foot">Norya · prototype</footer>
+      </article>
     </div>
   );
 }
