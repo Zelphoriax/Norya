@@ -167,36 +167,18 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 .screen--tv h2 { font-size: 5.4cqw; }
 
-/* Lumière de la porte : un blanc chaud et rayonnant, différent de l'éclair des écrans. */
+/* Lumière de la porte : un blanc chaud qui tient un instant, différent de l'éclair des écrans. */
 .flash {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: radial-gradient(circle at 50% 50%, #fff 0%, #fffdf8 40%, #f8f0e3 100%);
-  transition: opacity 1.4s cubic-bezier(.3, 0, .2, 1);
+  transition: opacity .7s cubic-bezier(.3, 0, .2, 1);
 }
 .flash.is-on { opacity: 1; transition: none; }
 
-.door-glow {
-  position: absolute; left: 50%; top: 52%; width: 52%; height: 150%;
-  opacity: 0; pointer-events: none; transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, #fff 52%, rgba(255, 252, 244, .9) 68%, rgba(255, 246, 230, .45) 84%, transparent 100%);
-  filter: blur(6px);
-  mix-blend-mode: screen;
-}
-/* Rayons qui tournent lentement autour de la lumière. */
-.door-glow::before {
-  content: ""; position: absolute; inset: -60% -120%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .55) 0deg 3deg, transparent 3deg 11deg);
-  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 70%);
-  mask: radial-gradient(closest-side, #000 25%, transparent 70%);
-  filter: blur(5px);
-  animation: rays 14s linear infinite;
-}
-@keyframes rays { to { transform: rotate(360deg); } }
-
 /* Le bureau émerge du blanc : surexposé et un peu plus proche, puis il se pose. */
-.stage.is-arriving { animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
+.stage.is-arriving { animation: arrive .9s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes arrive {
-  from { transform: translate(-50%, -50%) scale(1.07); filter: brightness(1.7) blur(3px); }
+  from { transform: translate(-50%, -50%) scale(1.04); filter: brightness(1.5) blur(2px); }
   to   { transform: translate(-50%, -50%) scale(1); filter: none; }
 }
 .topbar { transition: opacity .6s ease; }
@@ -234,3 +216,11 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .real strong { font-size: 1.7cqw; font-weight: 600; }
 .real span { color: #5c6670; }
 .real:hover img { transform: translateY(-.3cqw); transition: transform .25s; }
+
+/* Télé et tablette : l'écran s'allume en blanc juste avant qu'on y entre. */
+.screen-power {
+  position: absolute; pointer-events: none; background: #fff;
+  box-shadow: 0 0 1.5cqw .4cqw rgba(255, 255, 255, .65);
+  animation: power-white .12s ease-out both;
+}
+@keyframes power-white { from { opacity: 0; } to { opacity: 1; } }

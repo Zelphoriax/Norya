@@ -38,22 +38,19 @@ const videoSrc = (clip: string) => `/videos/${clip}.mp4`;
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
 const SCREEN_OFF_MS = 150; // le contenu s'efface, puis le dézoom et la vidéo retour partent ensemble
 const ARRIVE_S = 0.42; // le zoom dans l'écran démarre pendant la fin du trajet, pour un seul mouvement
-const FLASH_MIN_MS = 380; // le blanc de la porte tient assez pour qu'on le sente
-const FLASH_MAX_MS = 1400; // au-delà on n'attend plus : les vidéos finissent de charger en fond
-const ARRIVAL_MS = 1600; // le bureau émerge du blanc en douceur
+// Télé et tablette : à l'arrêt de la caméra, l'écran s'allume en blanc un court instant, puis on y entre.
+const POWER_MS = 200;
+const isDevice = (id: string) => sceneById(id).theme !== "board";
+const FLASH_MIN_MS = 150; // le blanc de la porte tient juste assez pour qu'on le sente
+const FLASH_MAX_MS = 1200; // au-delà on n'attend plus : les vidéos finissent de charger en fond
+const ARRIVAL_MS = 900; // le bureau émerge du blanc
 
-// Halo de la porte, en fonction de l'avancement de la vidéo (0 → 1).
-// La lumière naît dans l'encadrement juste avant que la porte se décolle, cache l'intérieur
-// pendant toute l'ouverture, puis grandit jusqu'à remplir l'image.
+// La lumière du mur néon (rendue dans Blender) envahit la fin de la vidéo ; le blanc du site prend le relais.
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const ease = (x: number) => x * x * (3 - 2 * x);
-function doorLight(t: number) {
-  return {
-    halo: ease(clamp01((t - 0.27) / 0.15)), // opaque avant que l'intérieur soit visible (t ≈ 0.45)
-    scale: 1 + 3.4 * Math.pow(clamp01((t - 0.4) / 0.5), 1.4),
-    white: ease(clamp01((t - 0.78) / 0.22)), // tout devient blanc à la fin de la vidéo
-  };
-}
+const whiteAt = (t: number) => {
+  const x = clamp01((t - 0.82) / 0.18);
+  return x * x * (3 - 2 * x);
+};
 
 function clipOf(p: Phase): string | null {
   if (p.k === "going") return p.id;
@@ -75,9 +72,9 @@ export default function Bureau() {
   const [phase, setPhase] = useState<Phase>({ k: "door" });
   const loadedSet = useRef(new Set<string>());
   const door = useRef<HTMLVideoElement>(null);
-  const glow = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const [arriving, setArriving] = useState(false);
+  const [powered, setPowered] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [hasAudio, setHasAudio] = useState(true);
   const [textMode, setTextMode] = useState(false);
@@ -115,16 +112,11 @@ export default function Bureau() {
     const play = () => v.play().catch(() => setPhase({ k: "flash" }));
     if (v.readyState >= 3) play();
     else v.addEventListener("canplaythrough", play, { once: true });
-    // La lumière suit la vidéo image par image.
+    // Le blanc suit la fin de la vidéo image par image.
     let raf = 0;
     const tick = () => {
       const t = v.duration ? v.currentTime / v.duration : 0;
-      const l = doorLight(t);
-      if (glow.current) {
-        glow.current.style.opacity = String(l.halo);
-        glow.current.style.transform = `translate(-50%, -50%) scale(${l.scale})`;
-      }
-      if (flash.current) flash.current.style.opacity = String(l.white);
+      if (flash.current) flash.current.style.opacity = String(whiteAt(t));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -186,8 +178,12 @@ export default function Bureau() {
   }, [phase.k]);
 
   const finish = useCallback((p: Phase) => {
-    if (p.k === "going") setPhase({ k: "open", id: p.id });
-    else if (p.k === "switching") setPhase({ k: "open", id: p.to });
+    if (p.k === "going" || p.k === "switching") {
+      const id = p.k === "going" ? p.id : p.to;
+      if (!isDevice(id) || reducedMotion.current) return setPhase({ k: "open", id });
+      setPowered(id);
+      setTimeout(() => setPhase({ k: "open", id }), POWER_MS);
+    }
     else if (p.k === "returning") setPhase({ k: "idle" });
   }, []);
 
@@ -209,13 +205,19 @@ export default function Bureau() {
     // Juste avant la fin du trajet, on entre dans l'écran pendant que la vidéo finit de jouer.
     const id = phase.k === "going" ? phase.id : phase.to;
     let raf = 0;
+    if (isDevice(id)) return; // l'appareil s'allume à la fin de la vidéo (voir finish)
     const check = () => {
-      if (v.duration && v.duration - v.currentTime < ARRIVE_S) return setPhase({ k: "open", id, clip });
+      const left = v.duration ? v.duration - v.currentTime : Infinity;
+      if (left < ARRIVE_S) return setPhase({ k: "open", id, clip });
       raf = requestAnimationFrame(check);
     };
     raf = requestAnimationFrame(check);
     return () => cancelAnimationFrame(raf);
   }, [phase, finish]);
+
+  useEffect(() => {
+    if (phase.k === "closing" || phase.k === "idle") setPowered(null);
+  }, [phase.k]);
 
   // L'écran s'éteint avant que la caméra reparte.
   useEffect(() => {
@@ -325,6 +327,10 @@ export default function Bureau() {
       }
     : undefined;
   const lit = phase.k === "open" || phase.k === "closing" ? phase : null;
+  // L'écran allumé en blanc reste visible jusqu'à ce que son contenu apparaisse.
+  const target =
+    phase.k === "going" ? phase.id : phase.k === "switching" ? phase.to : phase.k === "open" ? phase.id : null;
+  const poweredRect = powered && powered === target ? sceneById(powered).screen : null;
   const cinema = phase.k === "door" || phase.k === "flash";
   const busy = phase.k === "going" || phase.k === "returning" || phase.k === "closing" || phase.k === "switching";
   const current =
@@ -365,7 +371,6 @@ export default function Bureau() {
           onEnded={() => setPhase({ k: "flash" })}
           onError={() => phase.k === "door" && setPhase({ k: "flash" })}
         />
-        {(phase.k === "door" || phase.k === "flash") && <div ref={glow} className="door-glow" aria-hidden />}
 
         <canvas
           ref={canvas}
@@ -388,6 +393,13 @@ export default function Bureau() {
             </button>
           ))}
 
+        {poweredRect && (
+          <div
+            className="screen-power"
+            style={{ left: `${poweredRect.x}%`, top: `${poweredRect.y}%`, width: `${poweredRect.w}%`, height: `${poweredRect.h}%` }}
+            aria-hidden
+          />
+        )}
         {lit && <Screen scene={sceneById(lit.id)} off={lit.k === "closing"} onClose={close} />}
       </div>
 
