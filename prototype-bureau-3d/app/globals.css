@@ -83,7 +83,11 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   flex-direction: column; align-items: stretch; border-radius: 18px;
   animation: menu-side-in .6s ease both;
 }
-.menu.menu--side button { text-align: left; }
+.menu.menu--side { background: none; backdrop-filter: none; padding: 0; gap: 8px; align-items: flex-end; }
+.menu.menu--side button {
+  text-align: right; background: rgba(255, 255, 255, .85); backdrop-filter: blur(8px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
+}
 @keyframes menu-side-in { from { opacity: 0; transform: translate(12px, -50%); } }
 
 .screen p, .textmode p { line-height: 1.55; margin-bottom: 12px; }
