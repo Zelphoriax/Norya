@@ -5327,9 +5327,9 @@ const store = {
   },
   /* Compte créé côté serveur (fonction creer-acces) : la session de
      l'administrateur reste ouverte, aucun mail n'est envoyé. */
-  /* Virement par Stripe : IBAN dédié à l'entreprise, rapproché tout seul. */
-  async virementStripe(fiche_id, montant, libelle){
-    const { data, error } = await sb.functions.invoke("paiement-virement", { body:{ action:"creer", fiche_id, montant, libelle } });
+  /* Lien de paiement Stripe : le client choisit carte, prélèvement, virement… */
+  async lienPaiement(fiche_id, montant, libelle){
+    const { data, error } = await sb.functions.invoke("paiement-virement", { body:{ action:"lien", fiche_id, montant, libelle } });
     if (error){
       let msg = error.message;
       try { msg = (await error.context.json()).error || msg; } catch {}
@@ -6174,9 +6174,8 @@ const demoStore = {
     Object.assign(c, { agence_id:a, mission:"setter", en_attente:false }); return { id:c.id, nom:c.full_name };
   },
   async agenceRetirerSetter(id){ Object.assign(this._team.find(t => t.id === id), { agence_id:null, mission:null, en_attente:true }); },
-  async virementStripe(fiche_id, montant, libelle){
-    return { pi:"pi_demo", statut:"requires_action", montant, reste:montant, iban:"FR7630001007941234567890185", bic:"BDFEFRPPCCT",
-      titulaire:"Norya", pays:"FR", reference:"DEMO1234", url:"" };
+  async lienPaiement(fiche_id, montant, libelle){
+    return { url:"https://checkout.stripe.com/demo", montant, libelle };
   },
   async etatStripe(){ return { configure:true, mode:"test", nom:"Norya (démo)" }; },
   async creerAcces(c){
@@ -12150,7 +12149,7 @@ function ouvrirFiche(id){
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
         ${boutonAudit(f)}
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
-        ${["proposition", "paiement", "onboarding"].includes(f.etape) && dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${dn(f).virement?.statut === "succeeded" && !prochainVirement(f, devisDeFiche(f)) ? "Virement reçu" : "Virement"} <small>IBAN du client</small></button>` : ""}
+        ${["proposition", "paiement", "onboarding"].includes(f.etape) && dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${!prochainVirement(f, devisDeFiche(f)) ? "Paiement reçu" : "Lien de paiement"} <small>Carte, virement…</small></button>` : ""}
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
         <div class="fm-valeur">
@@ -12220,7 +12219,7 @@ function ouvrirFiche(id){
     } catch (err){ toast("Demande non envoyée : " + err.message, "err"); }
   };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
-  m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; fenetreVirement(state.fiches.find(x => x.id === f.id) || f); });
+  m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; fenetreLien(state.fiches.find(x => x.id === f.id) || f); });
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
     const ouvrir = b.getAttribute("aria-expanded") !== "true";
     m.querySelectorAll("[data-pan]").forEach(x => {
@@ -17946,12 +17945,12 @@ async function ouvrirDevis(id){
     const signataire = state.team.find(t => t.id === dv.auteur_id) || (state.me?.id === dv.auteur_id ? state.me : null);
     if (!signataire?.signature) toast("Astuce : dessine ta signature dans Réglages, elle s'ajoutera aux devis.");
     sauver();
-    /* Coordonnées Stripe propres au client ; sinon, l'IBAN de Norya. */
-    const fen = dv.moyens.includes("virement") ? window.open("", "_blank") : null;
+    /* Lien de paiement Stripe pour le prochain règlement ; sinon, l'IBAN de Norya. */
+    const fen = window.open("", "_blank");
     (async () => {
       let vir = null;
-      if (fen) try { vir = await virementStripe(f, dv); }
-        catch (e){ if (!/pas encore branché/.test(e.message)) toast("Virement Stripe indisponible, IBAN de Norya utilisé : " + e.message, "err"); }
+      if (fen && (dv.moyens.includes("virement") || dv.moyens.includes("carte"))) try { vir = await lienStripe(f, dv); }
+        catch (e){ if (!/pas encore branché/.test(e.message)) toast("Lien Stripe indisponible, IBAN de Norya utilisé : " + e.message, "err"); }
       ouvrirDocument(documentDevisHTML(dv, em, imageSure(signataire?.signature), vir), `Devis ${dv.numero} ${dv.client.entreprise}`, fen);
     })();
   };
@@ -18428,43 +18427,36 @@ function prochainVirement(f, dv){
   const p = parts[(dn(f).paiements || []).length];
   return p ? { libelle:p[0], montant:Math.round(p[1] * 100) / 100 } : null;
 }
-/* Coordonnées Stripe du prochain virement ; null si tout est déjà payé. */
-async function virementStripe(f, dv){
+/* Lien Stripe du prochain paiement ; null si tout est déjà payé. */
+async function lienStripe(f, dv){
   const p = prochainVirement(f, dv);
   if (!p) return null;
-  const r = await store.virementStripe(f.id, p.montant, p.libelle);
-  const ici = state.fiches.find(x => x.id === f.id);
-  if (ici) rangerFiche({ ...ici, donnees:{ ...dn(ici), virement:{ ...r, libelle:p.libelle } } });
-  return { ...r, libelle:p.libelle };
+  return await store.lienPaiement(f.id, p.montant, p.libelle);
 }
 function devisDeFiche(f){
   const dv = { ...devisDefaut(f), ...(dn(f).devis || {}) };
   if (!Array.isArray(dv.piliersSel)) dv.piliersSel = [...TOUS_PILIERS];
   return dv;
 }
-/* Fenêtre à transmettre au client : IBAN dédié, référence et montant. */
-async function fenetreVirement(f){
+/* Lien de paiement à transmettre au client. */
+async function fenetreLien(f){
   const dv = devisDeFiche(f);
   if (!prochainVirement(f, dv)) return toast("Tous les paiements de ce devis sont déjà reçus.");
   let v;
-  try { v = await virementStripe(f, dv); }
-  catch (e){ return toast("Virement Stripe : " + e.message, "err"); }
-  const ligne = (l, val, copie = val) => `<div class="field"><label>${l}</label><div style="display:flex;gap:6px">
-      <input class="input" value="${esc(val)}" readonly style="flex:1;font-family:ui-monospace,monospace">
-      <button type="button" class="fm-retirer" data-copier="${esc(copie)}">Copier</button></div></div>`;
-  const m = modal({ title:`Virement : ${f.entreprise}`, body:`
-    <p class="dim" style="margin:0 0 12px;font-size:13px;line-height:1.55">Coordonnées propres à ce client, à lui transmettre. Dès que son virement arrive, la fiche passe toute seule en « Paiement reçu ».</p>
-    ${ligne("Montant", eur2(v.montant) + (v.reste < v.montant ? ` (reste ${eur2(v.reste)})` : "") + ` · ${v.libelle}`, String(v.reste))}
-    ${ligne("Titulaire", v.titulaire)}
-    ${ligne("IBAN", ibanLisible(v.iban), v.iban)}
-    ${ligne("BIC", v.bic)}
-    ${ligne("Référence à indiquer", v.reference)}
-    ${v.url ? `<p style="margin:10px 0 0;font-size:13px"><a href="${esc(v.url)}" target="_blank" rel="noopener">Page de paiement Stripe à envoyer au client</a></p>` : ""}`,
-    footer:btnIhb("vOk", "Fermer") });
+  try { v = await lienStripe(f, dv); }
+  catch (e){ return toast("Lien de paiement : " + e.message, "err"); }
+  const m = modal({ title:`Paiement : ${f.entreprise}`, body:`
+    <p class="dim" style="margin:0 0 12px;font-size:13px;line-height:1.55">Lien à envoyer au client. Il paie par carte, prélèvement ou virement, au choix. Dès que le paiement arrive, la fiche passe toute seule en « Paiement reçu ».</p>
+    <div class="field"><label>Montant</label><input class="input" value="${esc(eur2(v.montant) + " · " + v.libelle)}" readonly></div>
+    <div class="field"><label>Lien de paiement</label><div style="display:flex;gap:6px">
+      <input class="input" value="${esc(v.url)}" readonly style="flex:1;font-family:ui-monospace,monospace;font-size:12px">
+      <button type="button" class="fm-retirer" id="vCopier">Copier</button></div></div>`,
+    footer:`${btnIhb("vOuvrir", "Ouvrir", "ihb-ghost")}${btnIhb("vOk", "Fermer")}` });
   m.querySelector("#vOk").onclick = closeModal;
-  m.querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copier); toast("Copié"); } catch { toast("Copie impossible", "err"); }
-  });
+  m.querySelector("#vOuvrir").onclick = () => window.open(v.url, "_blank", "noopener");
+  m.querySelector("#vCopier").onclick = async () => {
+    try { await navigator.clipboard.writeText(v.url); toast("Lien copié"); } catch { toast("Copie impossible", "err"); }
+  };
 }
 
 function documentDevisHTML(dv, em, signature = "", vir = null){
@@ -18535,7 +18527,7 @@ ${docBarre}
       ${plein(dv.delai) ? `<li>Délai de réalisation : ${esc(dv.delai)}.</li>` : ""}
       ${c.acompte ? `<li>Acompte de ${dv.acompte} % à la signature, soit ${eur2(c.acompte)}.</li>` : ""}
       ${reste > 0 ? `<li>${c.acompte ? "Le solde" : "Le montant"} de ${eur2(reste)} ${c.ech > 1 ? `en ${c.ech} paiements de ${eur2(c.parEch)}, un par mois` : "à la fin du programme"}.</li>` : ""}
-      ${dv.moyens.length ? `<li>Paiement par ${dv.moyens.map(k => moyens[k]).join(", ")}.</li>` : ""}
+      ${vir ? `<li>Paiement en ligne par carte bancaire, prélèvement SEPA ou virement, via le lien ci-dessous.</li>` : dv.moyens.length ? `<li>Paiement par ${dv.moyens.map(k => moyens[k]).join(", ")}.</li>` : ""}
       ${dv.tva === "franchise" ? `<li>${DEVIS_TVA.franchise}.</li>` : ""}
       <li>En cas de retard de paiement : pénalités au taux de trois fois l'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement.</li>
       <li>Devis gratuit.</li>
@@ -18550,11 +18542,10 @@ ${docBarre}
     ${c.acompte ? `<div class="min"><span>Acompte à la signature</span><b>${eur2(c.acompte)}</b></div>` : ""}
   </div>
 </div>
-${vir && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
-  <span>Titulaire : </span>${esc(vir.titulaire)}${vir.bic ? ` <span>· BIC : </span>${esc(vir.bic)}` : ""}<br>
-  <span>IBAN : </span><b>${esc(ibanLisible(vir.iban))}</b><br>
-  <span>Référence à indiquer : </span><b>${esc(vir.reference)}</b><br>
-  <span>Montant à virer : </span><b>${eur2(vir.montant)}</b> (${esc(vir.libelle || "paiement")})</div></div>`
+${vir ? `<div class="rib"><h3>Paiement en ligne</h3><div>
+  <span>${esc(vir.libelle || "Paiement")} : </span><b>${eur2(vir.montant)}</b><br>
+  <span>Payer ici : </span><a href="${esc(vir.url)}" style="color:#2563eb;font-weight:700;word-break:break-all">${esc(vir.url)}</a><br>
+  <span>Carte bancaire, prélèvement SEPA ou virement, au choix. Paiement sécurisé par Stripe.</span></div></div>`
   : rib && dv.moyens.includes("virement") ? `<div class="rib"><h3>Virement</h3><div>
   <span>Titulaire : </span>${esc(em.titulaire || em.nom || "Norya")}${rib.bic ? ` <span>· BIC : </span>${esc(rib.bic)}` : ""}<br>
   <span>IBAN : </span><b>${esc(ibanLisible(rib.iban))}</b><br>
@@ -18590,12 +18581,12 @@ const GUIDE = [
           <img class="guide-cap" src="/guide/paiement-1-devis.webp" alt="Bouton Créer un devis en bas de la fiche" loading="lazy"></li>
         <li><b>Vérifiez les informations du client</b> (entreprise, contact, adresse, e-mail, téléphone), puis cliquez sur « Générer le devis ». Le prix, les conditions et les coordonnées de Norya sont réglés par Norya : vous ne les modifiez pas.
           <img class="guide-cap" src="/guide/paiement-2-client.webp" alt="Fenêtre du devis : informations du client et bouton Générer le devis" loading="lazy"></li>
-        <li><b>Envoyez le devis au client.</b> Enregistrez-le en PDF et envoyez-le par e-mail. Il contient le prix, les conditions, les coordonnées bancaires de Norya pour le virement (avec le numéro du devis comme libellé) et la case « Bon pour accord ».
+        <li><b>Envoyez le devis au client.</b> Enregistrez-le en PDF et envoyez-le par e-mail. Il contient le prix, les conditions, le lien de paiement en ligne et la case « Bon pour accord ».
           <img class="guide-cap clair" src="/guide/paiement-3-pdf.webp" alt="Exemple de devis Norya au format PDF" loading="lazy"></li>
         <li><b>Le client accepte</b> : il signe le devis ou répond « Bon pour accord » par e-mail. Cliquez alors sur « Offre acceptée » : la fiche passe à l'étape Paiement.
           <img class="guide-cap" src="/guide/paiement-4-acceptee.webp" alt="Bouton Offre acceptée sur une fiche en Proposition" loading="lazy"></li>
-        <li><b>Le client paie Norya directement</b>, par virement, sur l'IBAN indiqué dans le devis. Cet IBAN est propre à son entreprise : vous le retrouvez aussi avec le bouton « Virement » de la fiche, prêt à copier. Proposez-lui de faire le virement pendant l'appel : c'est le moment où il est le plus décidé.</li>
-        <li><b>Le paiement est reconnu tout seul.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le virement arrive, la fiche passe en onboarding sans que personne n'ait à cliquer, et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
+        <li><b>Le client paie Norya directement</b>, avec le lien de paiement du devis : carte bancaire, prélèvement SEPA ou virement, au choix. Vous retrouvez ce lien avec le bouton « Lien de paiement » de la fiche, prêt à copier. Proposez-lui de payer pendant l'appel : c'est le moment où il est le plus décidé.</li>
+        <li><b>Le paiement est reconnu tout seul.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le paiement arrive, la fiche passe en onboarding sans que personne n'ait à cliquer, et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
           <img class="guide-cap" src="/guide/paiement-5-recu.webp" alt="Bouton Paiement reçu, utilisé par Norya sur une fiche en Paiement" loading="lazy"></li>
       </ol>
       <h4 class="guide-t">À ne jamais faire</h4>
@@ -21239,6 +21230,27 @@ function reprendreApresMaj(){
   if (v.fiche && state.fiches?.some(x => x.id === v.fiche)) ouvrirFiche(v.fiche);
   return true;
 }
+
+/* Retour du client après la page de paiement Stripe. */
+(() => {
+  const k = (location.search.match(/[?&]paiement=([a-z-]+)/) || [])[1];
+  const txt = { merci:["Merci, votre paiement est bien pris en compte.", "Vous recevrez la confirmation par e-mail. Pour un virement, il est validé dès réception par la banque."],
+    annule:["Paiement annulé.", "Aucun montant n'a été prélevé. Vous pouvez reprendre le lien du devis quand vous voulez."],
+    deja:["Ce paiement est déjà réglé.", "Rien d'autre à faire, merci."],
+    "en-cours":["Paiement en cours de traitement.", "Il est déjà enregistré, aucune action n'est nécessaire."],
+    introuvable:["Lien de paiement introuvable.", "Il a peut-être été remplacé. Demandez le nouveau lien à votre interlocuteur Norya."],
+    indisponible:["Paiement momentanément indisponible.", "Réessayez dans quelques minutes ou contactez votre interlocuteur Norya."] }[k];
+  if (!txt) return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  const d = document.createElement("div");
+  d.setAttribute("role", "dialog");
+  d.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.55);backdrop-filter:blur(6px)";
+  d.innerHTML = `<div style="max-width:420px;width:100%;background:#fff;color:#0f172a;border-radius:18px;padding:26px 24px;text-align:center;font-family:inherit;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+    <b style="display:block;font-size:18px;margin-bottom:8px">${txt[0]}</b><p style="margin:0 0 18px;color:#475569;font-size:14px;line-height:1.5">${txt[1]}</p>
+    <button type="button" style="border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;padding:10px 22px;cursor:pointer">Fermer</button></div>`;
+  d.querySelector("button").onclick = () => d.remove();
+  document.body.appendChild(d);
+})();
 
 if (/[?&]maj=/.test(location.search) && !majEnAttente())
   history.replaceState(null, "", location.pathname + location.hash);

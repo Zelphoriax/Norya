@@ -1,8 +1,7 @@
 /**
- * Webhook Stripe des virements clients.
+ * Webhook Stripe des paiements clients (carte, prélèvement, virement…).
  *
- * Quand le virement d'une entreprise arrive sur son IBAN Stripe dédié, Stripe
- * prévient ici. On vérifie la signature (secret STRIPE_VIREMENT_WEBHOOK_SECRET),
+ * Quand le paiement d'une entreprise aboutit, Stripe prévient ici. On vérifie la signature (secret STRIPE_VIREMENT_WEBHOOK_SECRET),
  * puis :
  *  - payment_intent.succeeded : la fiche passe en « Paiement reçu »
  *    (onboarding) et le paiement est noté, une seule fois même si Stripe
@@ -46,7 +45,7 @@ Deno.serve(async (req) => {
 
   const base = db();
   if (ev.type === "payment_intent.succeeded") {
-    const { error } = await base.rpc("paiement_recu_stripe", { p_fiche: fiche, p_pi: pi.id, p_montant: pi.amount_received / 100 });
+    const { error } = await base.rpc("paiement_recu_stripe", { p_fiche: fiche, p_pi: pi.id, p_montant: pi.amount_received / 100, p_jeton: pi.metadata?.jeton ?? null });
     if (error) return new Response("Erreur : " + error.message, { status: 500 });
   } else if (ev.type === "payment_intent.partially_funded") {
     const reste = pi.next_action?.display_bank_transfer_instructions?.amount_remaining;
