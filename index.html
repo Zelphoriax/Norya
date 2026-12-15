@@ -12149,7 +12149,7 @@ function ouvrirFiche(id){
         <button type="button" data-pan="fmPanEstim" aria-expanded="false">Estimation <b id="fmVise">${eur(v.vise)}</b></button>
         ${boutonAudit(f)}
         <button type="button" id="fmDevis" class="fm-audit">Créer un devis <small>PDF client</small></button>
-        ${["proposition", "paiement", "onboarding"].includes(f.etape) && dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${!prochainVirement(f, devisDeFiche(f)) ? "Paiement reçu" : "Lien de paiement"} <small>Carte, virement…</small></button>` : ""}
+        ${dn(f).devis ? `<button type="button" id="fmVirement" class="fm-audit">${!prochainVirement(f, devisDeFiche(f)) ? "Paiement reçu" : "Lien de paiement"} <small>Carte, virement…</small></button>` : ""}
       </div>
       <div class="fm-pan hidden" id="fmPanEstim">
         <div class="fm-valeur">
@@ -16362,6 +16362,7 @@ function viewAdmin(){
       : ""}
     <button class="ihb ihb-ghost" data-viewas="${VUE_COMMERCIAL}"><span class="ihb-label">Vue commercial</span><span class="ihb-fly"><span>Vue commercial</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button>
     ${btnIhb("voirContrats", "Contrats et RIB", "ihb-ghost")}
+    ${btnIhb("voirStripe", "Paiements Stripe", "ihb-ghost")}
     ${btnIhb("voirPerdus", `Prospects perdus (${state.fiches.filter(f => f.statut === "perdu").length})`, "ihb-ghost")}
     <button class="ihb ihb-ghost" id="expActivity"><span class="ihb-label">Exporter l'activité</span><span class="ihb-fly"><span>Exporter l'activité</span><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="ihb-dot" aria-hidden="true"></span></button></div>
 
@@ -18342,6 +18343,33 @@ function contratObligatoire(libre = false){
 /* Administrateur : tous les contrats signés. */
 /* Prospects perdus : l'administrateur les consulte et les remet dans les
    prospects à appeler, sans responsable, pour qu'un commercial les reprenne. */
+/* État de Stripe : clé en place, mode, et ce qu'il reste à régler. */
+async function voirStripe(){
+  const m = modal({ title:"Paiements Stripe", body:`<p class="dim" id="stEtat">Vérification de Stripe…</p>`, footer:btnIhb("stOk", "Fermer") });
+  m.querySelector("#stOk").onclick = closeModal;
+  let e;
+  try { e = await store.etatStripe(); } catch (x){ e = { erreur:x.message }; }
+  const ok = e.configure && !e.erreur;
+  const etape = (t, d) => `<li style="margin:0 0 8px">${t}${d ? `<br><span class="dim" style="font-size:12.5px">${d}</span>` : ""}</li>`;
+  m.querySelector("#stEtat").outerHTML = `
+    <div style="padding:12px 14px;border-radius:12px;margin-bottom:14px;background:${ok ? "rgba(34,197,94,.12)" : "rgba(239,68,68,.12)"}">
+      <b>${ok ? `Stripe est branché${e.nom ? " : " + esc(e.nom) : ""} (mode ${e.mode === "live" ? "réel" : "test"})` : !e.configure ? "Stripe n'est pas branché : la clé secrète manque dans Supabase." : "Stripe refuse la clé : " + esc(e.erreur)}</b></div>
+    <p style="margin:0 0 8px;font-size:13.5px">Comment ça marche</p>
+    <ul style="margin:0 0 14px;padding-left:18px;font-size:13.5px;line-height:1.5">
+      ${etape("Sur une fiche qui a un devis, le bouton « Lien de paiement » donne le lien à envoyer au client.")}
+      ${etape("Le devis PDF contient aussi ce lien, dans le bloc « Paiement en ligne ».")}
+      ${etape("Le client paie par carte, prélèvement SEPA, virement, PayPal ou Klarna, selon ce qui est activé dans Stripe.")}
+      ${etape("Dès que le paiement arrive, la fiche passe toute seule en « Paiement reçu ».")}
+    </ul>
+    <p style="margin:0 0 8px;font-size:13.5px">À régler dans Stripe</p>
+    <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.5">
+      ${etape("Paramètres, Moyens de paiement : activer les moyens voulus.")}
+      ${etape("Développeurs, Webhooks : ajouter l'adresse ci-dessous, événements payment_intent.succeeded et payment_intent.partially_funded.",
+        `<code style="word-break:break-all">${esc(CONFIG.url)}/functions/v1/stripe-virement-webhook</code>`)}
+      ${etape("Copier la clé de signature (whsec_…) dans Supabase, Edge Functions, Secrets, sous le nom STRIPE_VIREMENT_WEBHOOK_SECRET.")}
+    </ul>`;
+}
+
 function voirPerdus(){
   let q = "", motif = "";
   const perdus = () => state.fiches.filter(f => f.statut === "perdu")
@@ -19916,6 +19944,7 @@ function wire(){
   };
   if ($("#voirContrats")) $("#voirContrats").onclick = voirContrats;
   if ($("#voirPerdus")) $("#voirPerdus").onclick = voirPerdus;
+  if ($("#voirStripe")) $("#voirStripe").onclick = voirStripe;
   if ($("#monRib")) $("#monRib").onclick = ouvrirRib;
   if ($("#signerContrat")) $("#signerContrat").onclick = () => contratObligatoire(true);
   const sm = $("#saveMe"); if (sm) sm.onclick = async () => {
