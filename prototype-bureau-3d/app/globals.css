@@ -22,6 +22,8 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   transform: translate(-50%, -50%);
 }
 .still, .clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Lumière de la pièce : réglée ici sans refaire le rendu (1 = rendu Blender tel quel). */
+.still, .clip { filter: brightness(.88) contrast(1.04); }
 .clip { opacity: 0; pointer-events: none; }
 .clip.is-active { opacity: 1; }
 
