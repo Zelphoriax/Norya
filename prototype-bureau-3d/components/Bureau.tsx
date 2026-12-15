@@ -38,8 +38,22 @@ const videoSrc = (clip: string) => `/videos/${clip}.mp4`;
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
 const SCREEN_OFF_MS = 150; // le contenu s'efface, puis le dézoom et la vidéo retour partent ensemble
 const ARRIVE_S = 0.42; // le zoom dans l'écran démarre pendant la fin du trajet, pour un seul mouvement
-const FLASH_MIN_MS = 120; // le flash est quasi instantané
-const FLASH_MAX_MS = 1000; // au-delà on n'attend plus : les vidéos finissent de charger en fond
+const FLASH_MIN_MS = 380; // le blanc de la porte tient assez pour qu'on le sente
+const FLASH_MAX_MS = 1400; // au-delà on n'attend plus : les vidéos finissent de charger en fond
+const ARRIVAL_MS = 1600; // le bureau émerge du blanc en douceur
+
+// Halo de la porte, en fonction de l'avancement de la vidéo (0 → 1).
+// La lumière naît dans l'encadrement juste avant que la porte se décolle, cache l'intérieur
+// pendant toute l'ouverture, puis grandit jusqu'à remplir l'image.
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const ease = (x: number) => x * x * (3 - 2 * x);
+function doorLight(t: number) {
+  return {
+    halo: ease(clamp01((t - 0.27) / 0.15)), // opaque avant que l'intérieur soit visible (t ≈ 0.45)
+    scale: 1 + 3.4 * Math.pow(clamp01((t - 0.4) / 0.5), 1.4),
+    white: ease(clamp01((t - 0.78) / 0.22)), // tout devient blanc à la fin de la vidéo
+  };
+}
 
 function clipOf(p: Phase): string | null {
   if (p.k === "going") return p.id;
@@ -61,6 +75,9 @@ export default function Bureau() {
   const [phase, setPhase] = useState<Phase>({ k: "door" });
   const loadedSet = useRef(new Set<string>());
   const door = useRef<HTMLVideoElement>(null);
+  const glow = useRef<HTMLDivElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
+  const [arriving, setArriving] = useState(false);
   const [muted, setMuted] = useState(false);
   const [hasAudio, setHasAudio] = useState(true);
   const [textMode, setTextMode] = useState(false);
@@ -98,7 +115,25 @@ export default function Bureau() {
     const play = () => v.play().catch(() => setPhase({ k: "flash" }));
     if (v.readyState >= 3) play();
     else v.addEventListener("canplaythrough", play, { once: true });
-    return () => v.removeEventListener("canplaythrough", play);
+    // La lumière suit la vidéo image par image.
+    let raf = 0;
+    const tick = () => {
+      const t = v.duration ? v.currentTime / v.duration : 0;
+      const l = doorLight(t);
+      if (glow.current) {
+        glow.current.style.opacity = String(l.halo);
+        glow.current.style.transform = `translate(-50%, -50%) scale(${l.scale})`;
+      }
+      if (flash.current) flash.current.style.opacity = String(l.white);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      v.removeEventListener("canplaythrough", play);
+      // Le blanc reprend la main : les classes CSS pilotent la suite.
+      if (flash.current) flash.current.style.opacity = "";
+    };
   }, [phase.k]);
 
   // Le flash blanc dure le temps du chargement, puis s'efface sur le plan large.
@@ -112,11 +147,18 @@ export default function Bureau() {
       if ((elapsed > FLASH_MIN_MS && framesReady) || elapsed > FLASH_MAX_MS) {
         clearInterval(t);
         progress.current = { cur: 0, target: 0 };
+        setArriving(true);
         setPhase({ k: "intro" });
       }
     }, 40);
     return () => clearInterval(t);
   }, [phase.k]);
+
+  useEffect(() => {
+    if (!arriving) return;
+    const t = setTimeout(() => setArriving(false), ARRIVAL_MS);
+    return () => clearTimeout(t);
+  }, [arriving]);
 
   // Entrée : la position du scroll choisit l'image affichée, avec un léger lissage.
   useEffect(() => {
@@ -290,7 +332,7 @@ export default function Bureau() {
 
   return (
     <main className="bureau">
-      <div className={`stage ${inside ? "is-inside" : ""}`} style={zoomStyle}>
+      <div className={`stage ${inside ? "is-inside" : ""} ${arriving ? "is-arriving" : ""}`} style={zoomStyle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="still" src={stillOf(phase)} alt="Le bureau" />
         {clips.map((clip) => (
@@ -323,6 +365,7 @@ export default function Bureau() {
           onEnded={() => setPhase({ k: "flash" })}
           onError={() => phase.k === "door" && setPhase({ k: "flash" })}
         />
+        {(phase.k === "door" || phase.k === "flash") && <div ref={glow} className="door-glow" aria-hidden />}
 
         <canvas
           ref={canvas}
@@ -350,7 +393,7 @@ export default function Bureau() {
 
       <div className="grain" aria-hidden />
 
-      <div className={`flash ${phase.k === "flash" ? "is-on" : ""}`} aria-hidden />
+      <div ref={flash} className={`flash ${phase.k === "flash" ? "is-on" : ""}`} aria-hidden />
 
       {phase.k === "intro" && (
         <div className="scroll-hint" ref={hint}>
