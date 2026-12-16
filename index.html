@@ -11427,6 +11427,8 @@ async function journal(ficheId, type, extra = {}){
     /* La base ajoute le commercial aux intervenants ; on le reflète tout de suite. */
     const f = state.fiches.find(x => x.id === ficheId), moi = viewer().id;
     if (f && !isAdmin() && !(f.intervenants || []).includes(moi)) f.intervenants = [...(f.intervenants || []), moi];
+    /* Et un prospect pris par un commercial passe en prise de contact. */
+    if (f && f.statut === "actif" && f.etape === "prospect" && intervenantsFiche(f).length){ f.etape = "contact"; f.etape_depuis = new Date().toISOString(); }
   } catch (err) { console.warn("Journal de fiche non enregistré :", err.message); }
 }
 
