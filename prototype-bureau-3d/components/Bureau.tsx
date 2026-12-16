@@ -100,8 +100,6 @@ export default function Bureau() {
   const progress = useRef({ cur: 0, target: 0 });
   // Écran demandé depuis la vue large : on termine l'entrée puis on y va.
   const queued = useRef<string | null>(null);
-  // Vue large vivante : une courte boucle vidéo (flammes de la cheminée) par-dessus la première image.
-  const wideLoop = useRef<HTMLVideoElement>(null);
   const glide = useRef(0);
   const reducedMotion = useRef(false);
 
@@ -203,16 +201,11 @@ export default function Bureau() {
         drawn = key;
       }
       if (hint.current) hint.current.style.opacity = String(Math.max(0, 1 - p.cur * 5));
-      if (wideLoop.current) wideLoop.current.style.opacity = String(Math.max(0, 1 - p.cur * 40));
       if (p.cur >= 1) return setPhase({ k: "idle" });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    wideLoop.current?.play().catch(() => {});
-    return () => {
-      cancelAnimationFrame(raf);
-      if (wideLoop.current) { wideLoop.current.style.opacity = ""; wideLoop.current.pause(); }
-    };
+    return () => cancelAnimationFrame(raf);
   }, [phase.k]);
 
   const finish = useCallback((p: Phase) => {
@@ -445,20 +438,8 @@ export default function Bureau() {
           aria-hidden
         />
 
-        <video
-          ref={wideLoop}
-          className={`clip ${phase.k === "intro" ? "is-active" : ""}`}
-          src="/videos/large.mp4"
-          preload="auto"
-          muted
-          loop
-          playsInline
-          aria-hidden
-          onError={(e) => (e.currentTarget.style.display = "none")}
-        />
-
         {phase.k === "idle" &&
-          scenes.map((s) => (
+          scenes.filter((s) => !(s as { horsChamp?: boolean }).horsChamp).map((s) => (
             <button
               key={s.id}
               className="hotspot"
