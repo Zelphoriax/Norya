@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { ATLAS, BBD_ASSETS, CRACKS, DESKTOP, playCrack, spriteStyle } from "./broken-by-design";
+import { playCrack } from "./broken-by-design";
 
-// En trois temps, avec les vrais éclats de verre de « broken by design » (components/ui/broken-by-design.tsx) :
+// En trois temps, comme une vitre qui reçoit un choc :
 // 1. la carte cliquée vient au centre et grossit, le reste s'efface ;
-// 2. les fissures du verre se propagent depuis le point d'impact (avec un petit claquement) ;
-// 3. la carte éclate : chaque éclat, découpé dans la carte avec la forme réelle d'un morceau de verre,
-//    part vers l'écran en tournant, pendant que la vue plonge en accélérant jusqu'au blanc.
-// Une seconde de pause sur le blanc, puis onDone (on change alors de page).
+// 2. la fracture : des fissures partent en étoile du point d'impact, puis des cercles les recoupent ;
+// 3. la casse : la carte tombe en éclats taillés le long de ces fissures (petits près de l'impact,
+//    grands vers les bords, arêtes nettes et brillantes), qui partent vers l'écran pendant que la vue
+//    plonge en accélérant jusqu'au blanc. Une seconde de pause, puis onDone (on change de page).
 
 export interface ShatterCard {
   src: string;
@@ -17,24 +17,14 @@ export interface ShatterCard {
   caption?: string;
 }
 type Box = { x: number; y: number; w: number; h: number };
+type Pt = [number, number];
 
 const FOCUS_MS = 650; // la carte rejoint le centre et grossit
-const CRACK_MS = 750; // les fissures se propagent depuis le point d'impact
+const CRACK_MS = 800; // les fissures se propagent depuis le point d'impact
 const HOLD_MS = 350; // la carte fissurée tient, juste avant de céder
-const BURST_MS = 700; // les éclats partent, la vue plonge
+const BURST_MS = 750; // les éclats partent, la vue plonge
 const PAUSE_MS = 1000; // pause sur le blanc avant la page
 const FLASH_COLOR = "#f7f4ef"; // le fond des pages de réalisation
-
-const SET = "desktop" as const;
-const ATLAS_URL = `${BBD_ASSETS}/${ATLAS[SET].url}`;
-const CRACK = CRACKS[SET];
-// Les éclats couvrent cette zone du panneau d'origine : on l'étire pour qu'elle couvre exactement la carte.
-const MIN_X = Math.min(...DESKTOP.map((p) => p.x));
-const MAX_X = Math.max(...DESKTOP.map((p) => p.x + p.w));
-const MIN_Y = Math.min(...DESKTOP.map((p) => p.y));
-const MAX_Y = Math.max(...DESKTOP.map((p) => p.y + p.h));
-const SPAN_X = MAX_X - MIN_X;
-const SPAN_Y = MAX_Y - MIN_Y;
 
 function rng(seed: number) {
   return () => {
@@ -43,13 +33,77 @@ function rng(seed: number) {
   };
 }
 
-const pointsOf = (d: string) =>
-  [...d.matchAll(/[ML]\s*([\d.]+)\s+([\d.]+)/g)].map((m) => [(+m[1] / CRACK.w) * 100, (+m[2] / CRACK.h) * 100] as const);
+// Découpe un polygone par le rectangle [0,W]×[0,H] (Sutherland–Hodgman).
+function clipRect(poly: Pt[], W: number, H: number): Pt[] {
+  const edges: [(p: Pt) => boolean, (a: Pt, b: Pt) => Pt][] = [
+    [(p) => p[0] >= 0, (a, b) => [0, a[1] + ((b[1] - a[1]) * (0 - a[0])) / (b[0] - a[0])]],
+    [(p) => p[0] <= W, (a, b) => [W, a[1] + ((b[1] - a[1]) * (W - a[0])) / (b[0] - a[0])]],
+    [(p) => p[1] >= 0, (a, b) => [a[0] + ((b[0] - a[0]) * (0 - a[1])) / (b[1] - a[1]), 0]],
+    [(p) => p[1] <= H, (a, b) => [a[0] + ((b[0] - a[0]) * (H - a[1])) / (b[1] - a[1]), H]],
+  ];
+  let out = poly;
+  for (const [inside, cut] of edges) {
+    const src = out;
+    out = [];
+    for (let i = 0; i < src.length; i++) {
+      const a = src[i], b = src[(i + 1) % src.length];
+      if (inside(b)) {
+        if (!inside(a)) out.push(cut(a, b));
+        out.push(b);
+      } else if (inside(a)) out.push(cut(a, b));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
 
-// Inverse une polyligne « M x y L x y … » pour qu'elle se trace depuis l'autre bout.
-function reversePath(d: string) {
-  const pts = [...d.matchAll(/[ML]\s*([\d.]+)\s+([\d.]+)/g)].map((m) => `${m[1]} ${m[2]}`);
-  return "M" + pts.reverse().join("L");
+const area = (p: Pt[]) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+
+// La fracture d'une vitre : des rayons depuis l'impact, recoupés par des anneaux de plus en plus espacés.
+// Repère : la carte fait W de large (W = 100 × largeur/hauteur) et 100 de haut, pour garder les angles vrais.
+function fracture(ox: number, oy: number, W: number) {
+  const r = rng(Math.round(ox * 131 + oy * 17) + 3);
+  const H = 100;
+  const n = 13; // fissures en étoile
+  const angles = Array.from({ length: n }, (_, i) => ((i + (r() - 0.5) * 0.7) / n) * Math.PI * 2).sort((a, b) => a - b);
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - ox, y - oy))) + 12;
+  const rings = [0, 3.5 + r() * 2.5];
+  while (rings[rings.length - 1] < far) rings.push(rings[rings.length - 1] * (1.5 + r() * 0.35) + 4 + r() * 4);
+  // point de chaque fissure sur chaque anneau, légèrement décalé : les arêtes restent droites mais irrégulières
+  const P: Pt[][] = angles.map((a) =>
+    rings.map((rad, j) => {
+      if (j === 0) return [ox, oy] as Pt;
+      const k = rad * (1 + (r() - 0.5) * 0.22);
+      const da = a + (r() - 0.5) * 0.12;
+      return [ox + Math.cos(da) * k, oy + Math.sin(da) * k] as Pt;
+    }),
+  );
+
+  const shards: { pts: Pt[]; cx: number; cy: number; ring: number }[] = [];
+  const add = (poly: Pt[], ring: number) => {
+    const c = clipRect(poly, W, H);
+    if (c.length < 3 || area(c) < 0.6) return;
+    const cx = c.reduce((s, p) => s + p[0], 0) / c.length;
+    const cy = c.reduce((s, p) => s + p[1], 0) / c.length;
+    shards.push({ pts: c, cx, cy, ring });
+  };
+  const lines: { a: Pt; b: Pt; ring: number; radial: boolean }[] = [];
+  for (let i = 0; i < n; i++) {
+    const i2 = (i + 1) % n;
+    for (let j = 0; j < rings.length - 1; j++) {
+      const a = P[i][j], b = P[i2][j], c = P[i2][j + 1], d = P[i][j + 1];
+      lines.push({ a, b: d, ring: j, radial: true });
+      if (j > 0) lines.push({ a, b, ring: j, radial: false });
+      if (j === 0) add([a, c, d], 0);
+      else if (r() < 0.4) {
+        // certains morceaux se fendent encore en deux, en biais
+        const diag = r() < 0.5;
+        if (diag) { add([a, b, c], j); add([a, c, d], j); lines.push({ a, b: c, ring: j, radial: false }); }
+        else { add([a, b, d], j); add([b, c, d], j); lines.push({ a: b, b: d, ring: j, radial: false }); }
+      } else add([a, b, c, d], j);
+    }
+  }
+  return { shards, lines, rings: rings.length, W, H };
 }
 
 // Le recto de la carte, identique à celle du ruban : la capture en haut, le nom et la ligne d'infos dessous.
@@ -94,23 +148,14 @@ export default function GlassShatter({
   const done = useRef(onDone);
   done.current = onDone;
 
-  // Point d'impact dans le repère du panneau de verre (en %).
-  const impact = useMemo(() => ({ x: MIN_X + (origin.x / 100) * SPAN_X, y: MIN_Y + (origin.y / 100) * SPAN_Y }), [origin.x, origin.y]);
-  // Chaque fissure part de son bout le plus proche de l'impact ; les plus proches apparaissent d'abord.
-  const cracks = useMemo(() => {
-    const prep = (d: string, fine: boolean) => {
-      const pts = pointsOf(d);
-      const dist = ([x, y]: readonly [number, number]) => Math.hypot(x - impact.x, (y - impact.y) * 0.6);
-      const near = Math.min(...pts.map(dist));
-      const flip = dist(pts[pts.length - 1]) < dist(pts[0]);
-      return { d: flip ? reversePath(d) : d, near, fine };
-    };
-    return [...CRACK.main.map((d) => prep(d, false)), ...CRACK.fine.map((d) => prep(d, true))];
-  }, [impact.x, impact.y]);
+  const W = 100 * (box.w / box.h);
+  const ox = (origin.x / 100) * W;
+  const oy = origin.y;
+  const frac = useMemo(() => fracture(ox, oy, W), [ox, oy, W]);
   const flights = useMemo(() => {
     const r = rng(29);
-    return DESKTOP.map(() => ({ spin: (r() - 0.5) * 70, rx: (r() - 0.5) * 120, ry: (r() - 0.5) * 120, far: 0.7 + r() * 0.8, tz: 200 + r() * 500 }));
-  }, []);
+    return frac.shards.map(() => ({ spin: (r() - 0.5) * 80, rx: (r() - 0.5) * 140, ry: (r() - 0.5) * 140, jitter: 0.75 + r() * 0.5 }));
+  }, [frac]);
 
   useEffect(() => {
     const el = wrap.current;
@@ -120,9 +165,6 @@ export default function GlassShatter({
       done.current();
       return;
     }
-    // le verre doit être chargé avant la casse : on le demande dès le clic
-    const pre = new Image();
-    pre.src = ATLAS_URL;
 
     let audio: AudioContext | null = null;
     const crack = (gain: number, length: number) => {
@@ -139,8 +181,8 @@ export default function GlassShatter({
     const timers: number[] = [];
     const at = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
     const shards = Array.from(el.querySelectorAll<HTMLElement>("[data-shard]"));
-    const lines = Array.from(el.querySelectorAll<SVGPathElement>("[data-crack]"));
-    const maxNear = Math.max(1, ...cracks.map((c) => c.near));
+    const lines = Array.from(el.querySelectorAll<SVGLineElement>("[data-crack]"));
+    const rings = Math.max(2, frac.rings - 1);
 
     // 1. La carte rejoint le centre de l'écran et grossit ; tout le reste s'efface derrière elle.
     veil.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FOCUS_MS, easing: "ease-out", fill: "forwards" });
@@ -154,57 +196,63 @@ export default function GlassShatter({
       fill: "forwards",
     });
 
-    // 2. Les fissures du verre se propagent depuis l'impact ; un claquement, puis de petits craquements.
+    // 2. La fracture : les fissures en étoile filent depuis l'impact, puis les anneaux les recoupent.
     at(FOCUS_MS, () => {
-      crack(0.28, 0.12);
+      crack(0.3, 0.12);
       el.animate(
         [{ transform: "translate(0,0)" }, { transform: "translate(-2px,1px)" }, { transform: "translate(2px,-1px)" }, { transform: "translate(0,0)" }],
         { duration: 160, easing: "linear" },
       );
+      el.querySelector("[data-impact]")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 80, fill: "forwards" });
       lines.forEach((ln) => {
-        const c = cracks[Number(ln.dataset.crack)];
+        const l = frac.lines[Number(ln.dataset.crack)];
+        const t = l.ring / rings;
+        // les rayons courent vers l'extérieur ; chaque anneau apparaît juste après que les rayons l'ont atteint
+        const delay = l.radial ? t * CRACK_MS * 0.55 : CRACK_MS * 0.2 + t * CRACK_MS * 0.6;
         ln.animate([{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], {
-          duration: c.fine ? 160 : 260,
-          delay: (c.near / maxNear) * (CRACK_MS - 260),
-          easing: "cubic-bezier(.3,.7,.4,1)",
+          duration: l.radial ? 120 : 200,
+          delay,
+          easing: "cubic-bezier(.2,.8,.3,1)",
           fill: "forwards",
         });
       });
     });
-    at(FOCUS_MS + CRACK_MS * 0.4, () => crack(0.12, 0.06));
-    at(FOCUS_MS + CRACK_MS * 0.75, () => crack(0.1, 0.05));
+    at(FOCUS_MS + CRACK_MS * 0.35, () => crack(0.12, 0.06));
+    at(FOCUS_MS + CRACK_MS * 0.7, () => crack(0.1, 0.05));
 
-    // 3. La casse : chaque éclat part vers l'écran en tournant, la vue plonge en accélérant, tout blanchit.
+    // 3. La casse : les éclats partent vers l'écran, les plus proches de l'impact les premiers et le plus fort.
     at(FOCUS_MS + CRACK_MS + HOLD_MS, () => {
       crack(0.45, 0.35);
       at(90, () => crack(0.25, 0.2));
       at(200, () => crack(0.15, 0.15));
-      el.querySelector("svg")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
       if (whole.current) whole.current.style.visibility = "hidden";
+      el.querySelector("[data-cracks]")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
       shards.forEach((s, n) => {
         s.style.visibility = "visible";
-        const p = DESKTOP[n];
+        const sh = frac.shards[n];
         const f = flights[n];
-        const vx = p.cx - impact.x || 1;
-        const vy = p.cy - impact.y || 1;
+        const vx = sh.cx - ox || 0.01;
+        const vy = sh.cy - oy || 0.01;
         const len = Math.hypot(vx, vy);
-        const dist = Math.max(box.w, box.h) * f.far;
+        const near = 1 - Math.min(1, len / 120); // 1 près de l'impact
+        const dist = Math.max(box.w, box.h) * (0.5 + near * 0.9) * f.jitter;
+        const tz = 150 + near * 650;
+        const fall = box.h * (0.25 + (1 - near) * 0.5); // les grands morceaux du bord retombent
+        const pxu = box.w / W; // px par unité du repère
         s.animate(
           [
-            { transform: "translate3d(0,0,0) rotate(0deg)", opacity: 1, filter: "brightness(1)" },
+            { transform: "translate3d(0,0,0)", opacity: 1 },
             {
-              transform: `translate3d(${(vx / len) * dist * 0.15}px, ${(vy / len) * dist * 0.15}px, ${f.tz * 0.2}px) rotate(${f.spin * 0.1}deg)`,
+              transform: `translate3d(${(vx / len) * dist * 0.12}px, ${(vy / len) * dist * 0.12}px, ${tz * 0.15}px) rotate(${f.spin * 0.08}deg)`,
               opacity: 1,
-              filter: "brightness(1.25)",
-              offset: 0.18,
+              offset: 0.15,
             },
             {
-              transform: `translate3d(${(vx / len) * dist}px, ${(vy / len) * dist}px, ${f.tz}px) rotate(${f.spin}deg) rotateX(${f.rx}deg) rotateY(${f.ry}deg)`,
+              transform: `translate3d(${(vx / len) * dist}px, ${(vy / len) * dist + fall}px, ${tz}px) rotate(${f.spin}deg) rotateX(${f.rx}deg) rotateY(${f.ry}deg)`,
               opacity: 0,
-              filter: "brightness(1.4)",
             },
           ],
-          { duration: BURST_MS, easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" },
+          { duration: BURST_MS, delay: (len * pxu) / 40, easing: "cubic-bezier(.45,0,.85,.55)", fill: "forwards" },
         );
       });
       // zoom « ultra accéléré » : lent au départ puis tout à coup très rapide
@@ -226,18 +274,12 @@ export default function GlassShatter({
       timers.forEach(clearTimeout);
       audio?.close().catch(() => {});
     };
-  }, [cracks, flights, impact.x, impact.y, box.x, box.y, box.w, box.h, sound]);
+  }, [frac, flights, ox, oy, W, box.x, box.y, box.w, box.h, sound]);
 
   const radius = box.w * 0.04;
-  // Le panneau de verre est étiré pour que ses éclats recouvrent exactement la carte.
-  const frame: React.CSSProperties = {
-    position: "absolute",
-    left: `${(-MIN_X / SPAN_X) * 100}%`,
-    top: `${(-MIN_Y / SPAN_Y) * 100}%`,
-    width: `${(100 / SPAN_X) * 100}%`,
-    height: `${(100 / SPAN_Y) * 100}%`,
-    transformStyle: "preserve-3d",
-  };
+  // épaisseur d'un trait d'1 px à l'écran, une fois la carte agrandie au centre
+  const u = 100 / (box.h * Math.min((typeof window === "undefined" ? 1280 : window.innerWidth) * 0.56 / box.w, (typeof window === "undefined" ? 720 : window.innerHeight) * 0.7 / box.h));
+  const pct = (p: Pt) => `${((p[0] / W) * 100).toFixed(3)}% ${p[1].toFixed(3)}%`;
 
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 100, pointerEvents: "all", perspective: 1100 }} aria-hidden>
@@ -252,81 +294,56 @@ export default function GlassShatter({
             <Face card={card} h={box.h} />
           </div>
 
-          <div style={frame}>
-            {/* les éclats : la carte découpée avec la forme réelle de chaque morceau de verre */}
-            {DESKTOP.map((p) => {
-              const sprite = spriteStyle(SET, p.id);
-              return (
-                <div
-                  key={p.id}
-                  data-shard
-                  style={{
-                    position: "absolute", left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%`,
-                    visibility: "hidden", transformOrigin: "50% 50%", zIndex: 10 + (2 - p.ring),
-                  }}
-                >
+          {/* les éclats : chaque morceau de la carte, taillé droit le long des fissures */}
+          {frac.shards.map((sh, n) => {
+            const poly = `polygon(${sh.pts.map(pct).join(",")})`;
+            // reflet propre à chaque éclat : chaque morceau renvoie la lumière sous un angle différent
+            const ang = Math.round((Math.atan2(sh.cy - oy, sh.cx - ox) * 180) / Math.PI + 90);
+            return (
+              <div
+                key={n}
+                data-shard
+                style={{
+                  position: "absolute", inset: 0, visibility: "hidden", transformOrigin: `${((sh.cx / W) * 100).toFixed(2)}% ${sh.cy.toFixed(2)}%`,
+                  filter: "drop-shadow(0 10px 14px rgba(0,0,0,.22))",
+                }}
+              >
+                <div style={{ position: "absolute", inset: 0, clipPath: poly, WebkitClipPath: poly, borderRadius: radius, overflow: "hidden" }}>
+                  <Face card={card} h={box.h} />
                   <div
                     style={{
-                      position: "absolute", inset: 0, overflow: "hidden",
-                      WebkitMaskImage: `url(${ATLAS_URL})`, maskImage: `url(${ATLAS_URL})`,
-                      WebkitMaskSize: sprite.backgroundSize, maskSize: sprite.backgroundSize,
-                      WebkitMaskPosition: sprite.backgroundPosition, maskPosition: sprite.backgroundPosition,
-                      WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat",
+                      position: "absolute", inset: 0, mixBlendMode: "screen",
+                      background: `linear-gradient(${ang}deg, rgba(255,255,255,.28), rgba(210,225,255,.06) 35%, transparent 55%, rgba(255,255,255,.12))`,
                     }}
-                  >
-                    {/* la part de la carte qui tombe dans cet éclat */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: `${((MIN_X - p.x) / p.w) * 100}%`,
-                        top: `${((MIN_Y - p.y) / p.h) * 100}%`,
-                        width: `${(SPAN_X / p.w) * 100}%`,
-                        height: `${(SPAN_Y / p.h) * 100}%`,
-                        borderRadius: radius,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <Face card={card} h={box.h} />
-                    </div>
-                    {/* la matière du verre : la texture réelle de l'éclat, en reflet, et un voile froid */}
-                    <div
-                      style={{
-                        position: "absolute", inset: 0, backgroundImage: `url(${ATLAS_URL})`,
-                        backgroundSize: sprite.backgroundSize, backgroundPosition: sprite.backgroundPosition, backgroundRepeat: "no-repeat",
-                        mixBlendMode: "screen", opacity: 0.55,
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute", inset: 0, mixBlendMode: "screen",
-                        background: "linear-gradient(132deg, rgba(165,185,232,.22) 0%, rgba(165,185,232,.05) 30%, transparent 46%, transparent 60%, rgba(112,96,178,.12) 100%)",
-                      }}
-                    />
-                  </div>
+                  />
+                  {/* l'arête du verre : un liseré clair et un trait sombre, comme la tranche d'un éclat */}
+                  <svg viewBox={`0 0 ${W} 100`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+                    <polygon points={sh.pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="rgba(30,34,44,.4)" strokeWidth={1.8} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" />
+                    <polygon points={sh.pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="rgba(255,255,255,.9)" strokeWidth={0.9} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" />
+                  </svg>
                 </div>
-              );
-            })}
+              </div>
+            );
+          })}
 
-            {/* le réseau de fissures du verre, qui court depuis le point d'impact */}
-            <svg
-              viewBox={`0 0 ${CRACK.w} ${CRACK.h}`}
-              preserveAspectRatio="none"
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", zIndex: 30 }}
-            >
-              {cracks.map((c, n) => (
-                <g key={n}>
-                  {!c.fine && (
-                    <path data-crack={n} d={c.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} opacity={0}
-                      fill="none" stroke="rgba(235,242,255,.3)" strokeWidth={2.4} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-                  )}
-                  <path data-crack={n} d={c.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} opacity={0}
-                    fill="none" stroke="rgba(18,20,28,.55)" strokeWidth={c.fine ? 0.7 : 1.1} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-                  <path data-crack={n} d={c.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} opacity={0}
-                    fill="none" stroke="rgba(255,255,255,.95)" strokeWidth={c.fine ? 0.35 : 0.55} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-                </g>
-              ))}
-            </svg>
-          </div>
+          {/* la fracture qui se propage, sur la carte encore entière */}
+          <svg
+            data-cracks
+            viewBox={`0 0 ${W} 100`}
+            preserveAspectRatio="none"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "hidden", borderRadius: radius, zIndex: 3 }}
+          >
+            {frac.lines.map((l, n) => (
+              <g key={n}>
+                <line data-crack={n} x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} opacity={0}
+                  stroke="rgba(20,22,30,.55)" strokeWidth={(l.radial ? 2 : 1.5) * u} strokeLinecap="round" />
+                <line data-crack={n} x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} opacity={0}
+                  stroke="rgba(255,255,255,.95)" strokeWidth={(l.radial ? 1 : 0.75) * u} strokeLinecap="round" />
+              </g>
+            ))}
+            {/* l'impact : un petit étoilement blanc */}
+            <circle cx={ox} cy={oy} r={1.6 * u} fill="rgba(255,255,255,.85)" data-impact opacity={0} />
+          </svg>
         </div>
       </div>
       <div ref={flash} style={{ position: "absolute", inset: 0, background: FLASH_COLOR, opacity: 0 }} />
