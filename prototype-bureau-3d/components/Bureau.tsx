@@ -280,11 +280,16 @@ export default function Bureau() {
     [phase],
   );
 
-  // Depuis la vue large, un bouton du menu termine l'entrée puis part directement vers l'écran choisi.
-  const openFromWide = useCallback((id: string) => {
-    queued.current = id;
-    progress.current.target = 1;
+  // Depuis la vue large, un bouton du menu ouvre directement l'écran choisi, dans un fondu clair,
+  // sans faire avancer la caméra jusqu'au bureau (ça n'aurait pas de sens pour la télé ou le tableau).
+  const openDirect = useCallback((id: string) => {
+    queued.current = null;
+    setDoorStarted(true);
+    progress.current.cur = progress.current.target = 1;
+    setArriving(true);
+    setPhase({ k: "open", id });
   }, []);
+  const openFromWide = openDirect;
   useEffect(() => {
     if (phase.k !== "idle" || !queued.current) return;
     const id = queued.current;
@@ -296,10 +301,15 @@ export default function Bureau() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id) return;
+    if (id.startsWith("ecran-") && scenes.some((s) => s.id === id.slice(6))) {
+      window.history.replaceState(null, "", window.location.pathname);
+      openDirect(id.slice(6));
+      return;
+    }
     setTextMode(true);
     const t = setTimeout(() => document.getElementById(id)?.scrollIntoView(), 350);
     return () => clearTimeout(t);
-  }, []);
+  }, [openDirect]);
 
   // « Revenir au bureau » depuis la version texte : on retrouve toujours la vue bureau.
   const leaveText = useCallback(() => {
@@ -476,8 +486,6 @@ export default function Bureau() {
           ))}
       </div>
 
-      <div className="grain" aria-hidden />
-
       <div ref={flash} className={`flash ${phase.k === "flash" ? "is-on" : ""}`} aria-hidden />
 
       {phase.k === "door" && !doorStarted && (
@@ -506,7 +514,7 @@ export default function Bureau() {
         <span className="brand">Norya</span>
         <div className="topbar-actions">
           {hasAudio && <button onClick={toggleMute}>{muted ? "Activer le son" : "Couper le son"}</button>}
-          <button onClick={() => setTextMode(true)}>Version texte</button>
+          {!(phase.k === "open" && phase.id === "projets") && <button onClick={() => setTextMode(true)}>Version texte</button>}
         </div>
       </header>
 
@@ -542,8 +550,8 @@ export default function Bureau() {
       <TextVersion open={textMode} onClose={leaveText} />
 
       <audio ref={audio} src="/audio/ambiance.mp3" loop onError={() => setHasAudio(false)} />
-      {/* Grain de film par-dessus toute la scène : il bouge en continu, comme une pellicule. */}
-      <div className="grain" aria-hidden />
+      {/* Grain de film sur le bureau seulement : il s'efface quand on est dans un écran (télé, tableau, tablette). */}
+      <div className={`grain ${inside ? "is-hidden" : ""}`} aria-hidden />
     </main>
   );
 }

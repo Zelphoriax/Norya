@@ -74,12 +74,13 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   display: block; line-height: 1.2; padding: 0; white-space: nowrap; color: #fff; opacity: .82; text-shadow: 0 1px 10px rgba(0, 0, 0, .45), 0 0 2px rgba(0, 0, 0, .25);
   transition: opacity .25s, transform .25s;
 }
-.menu button:hover:not(:disabled), .menu a:hover, .menu button[aria-current="true"] { opacity: 1; transform: translateX(-3px); }
-.menu button[aria-current="true"]::before { content: ""; display: inline-block; width: 14px; height: 1px; margin: 0 10px 4px 0; background: currentColor; }
+.menu button[aria-current="true"] { opacity: 1; }
+.menu button:hover:not(:disabled), .menu a:hover { opacity: 1; transform: translateX(-3px); }
+.menu button[aria-current="true"] { font-weight: 700; }
 .menu button:disabled { opacity: .45; cursor: default; }
 /* Écran ouvert : le menu passe en ligne en bas pour ne pas couvrir le contenu ; texte foncé sur les écrans clairs. */
 .menu.menu--bas { top: auto; bottom: 26px; right: 50%; transform: translateX(50%); flex-direction: row; gap: 28px; animation: none; }
-.menu.menu--bas button:hover:not(:disabled), .menu.menu--bas a:hover, .menu.menu--bas button[aria-current="true"] { transform: translateY(-2px); }
+.menu.menu--bas button:hover:not(:disabled), .menu.menu--bas a:hover { transform: translateY(-2px); }
 .menu.menu--fonce button, .menu.menu--fonce a { color: #1f1d1a; text-shadow: none; }
 @keyframes menu-in { from { opacity: 0; transform: translate(12px, -50%); } }
 
@@ -347,6 +348,8 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   0% { transform: translate(0, 0); } 20% { transform: translate(-22px, 14px); } 40% { transform: translate(17px, -26px); }
   60% { transform: translate(-31px, -9px); } 80% { transform: translate(12px, 28px); } 100% { transform: translate(0, 0); }
 }
+.grain { transition: opacity .5s ease; }
+.grain.is-hidden { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .grain { animation: none; } }
 
 /* Accroche en bas à gauche, sur la vue large et la vue bureau. */
@@ -395,9 +398,10 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 /* Réalisations : écran tout blanc avec un ruban qui défile */
 .screen--board:has(.reals-ruban) { background: #fff; }
 .screen--board:has(.reals-ruban) .screen-content { overflow: hidden; }
+.screen--board:has(.reals-ruban) h2 { text-align: center; }
 .reals-ruban { display: flex; flex-direction: column; height: calc(100% - 6.5cqw); padding-bottom: 4cqh; }
 .reals-ruban .muted { color: #6b665d; }
-.ruban { flex: 1; min-height: 0; margin: 1cqw -7cqw 0; }
+.ruban { flex: 1; min-height: 0; margin: 0 -7cqw; }
 .ruban-aide { text-align: center; font-size: 1cqw; letter-spacing: .18em; text-transform: uppercase; color: #9a948a; margin: 0; }
 
 /* Page d'une réalisation */
@@ -423,5 +427,8 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .real-etapes li { font-size: 17px; line-height: 1.6; color: #3d3a34; }
 .real-etapes strong { display: block; color: #1f1d1a; }
 .real-mini img { width: 100%; aspect-ratio: 6 / 5; object-fit: cover; object-position: top; border-radius: 10px; margin-bottom: 14px; }
-.real-page .tm-nav a[aria-current="page"] { color: #1f1d1a; text-decoration: underline; text-underline-offset: 4px; }
+.real-page .tm-nav a[aria-current="page"] { color: #1f1d1a; font-weight: 700; }
+.real-retour { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: #1f1d1a; text-decoration: none; }
+.real-retour:hover span { transform: translateX(-3px); }
+.real-retour span { transition: transform .2s; }
 @media (max-width: 760px) { .real-chiffres { grid-template-columns: 1fr; } }

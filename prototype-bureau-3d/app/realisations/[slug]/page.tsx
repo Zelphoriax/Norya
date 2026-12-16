@@ -38,8 +38,8 @@ export default async function RealisationPage({ params }: PageProps<"/realisatio
   return (
     <div className="blog real-page">
       <header className="tm-bar blog-bar">
-        <Link href="/" className="brand">
-          Norya
+        <Link href="/#ecran-projets" className="real-retour">
+          <span aria-hidden>←</span> Retour aux réalisations
         </Link>
         <nav className="tm-nav" aria-label="Réalisations">
           {realisations.map((o) => (

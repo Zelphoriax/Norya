@@ -83,7 +83,6 @@ function Realisations() {
   const cw = Math.round(ch / 0.95);
   return (
     <div className="reals-ruban">
-      <p className="muted">Leur site, leur fiche Google, leurs avis : cliquez sur un projet pour voir ce qui a été fait.</p>
       <div className="ruban" ref={box}>
         {w > 0 && (
           <EdgeBlurMarqueeHero
@@ -111,11 +110,15 @@ function Realisations() {
             backdrop={false}
             background="#ffffff"
             cardBandColor="#ffffff"
-            onCardClick={(c) => c.id && router.push(`/realisations/${c.id}`)}
+            onCardClick={(c) => {
+              if (!c.id) return;
+              // le retour du navigateur ramène sur cet écran, pas devant la porte
+              window.history.replaceState(null, "", "/#ecran-projets");
+              router.push(`/realisations/${c.id}`);
+            }}
           />
         )}
       </div>
-      <p className="ruban-aide">Faites glisser le ruban, ou cliquez sur une réalisation</p>
     </div>
   );
 }
