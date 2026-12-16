@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import EdgeBlurMarqueeHero from "@/components/ui/edge-blur-marquee-hero";
 import GlassShatter, { type ShatterCard } from "@/components/ui/glass-shatter";
+import { ATLAS, BBD_ASSETS } from "@/components/ui/broken-by-design";
 import { articles } from "@/lib/blog";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
@@ -79,6 +80,8 @@ function Realisations() {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    // le verre des éclats est chargé dès l'ouverture de l'écran, pour être prêt au premier clic
+    new Image().src = `${BBD_ASSETS}/${ATLAS.desktop.url}`;
     const read = () => (setW(el.offsetWidth), setH(el.offsetHeight));
     read();
     const ro = new ResizeObserver(read);
