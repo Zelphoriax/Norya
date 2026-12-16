@@ -1,10 +1,11 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 /**
- * SMS de confirmation envoyé à l'artisan quand un rendez-vous est pris.
- * Appelée par la base (déclencheur sur rdv, puis relance par pg_cron) avec { id }.
- * Envoi par Brevo, clé dans le secret BREVO_API_KEY. Un seul SMS par RDV :
- * rdv.sms_confirme_le est rempli après l'envoi, un second appel ne renvoie rien.
+ * SMS envoyés à l'artisan pour son rendez-vous, par Brevo (secret BREVO_API_KEY).
+ * Appelée par la base avec { id, type } :
+ *  - confirmation : à la prise du RDV (déclencheur sur rdv, relance par pg_cron) ;
+ *  - veille : rappel la veille à 18 h ; heure : rappel 1 h avant (pg_cron).
+ * Chaque type part une seule fois : sms_confirme_le, sms_veille_le, sms_heure_le.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JSON_H = { "Content-Type": "application/json" };
@@ -31,8 +32,8 @@ function quand(iso: string): string {
   return `${v("weekday")} ${v("day")}/${v("month")} à ${v("hour")}h${v("minute")}`;
 }
 
-async function envoyerBrevo(cle: string, numero: string, texte: string) {
-  const corps = JSON.stringify({ sender: "Norya", recipient: numero, content: texte, type: "transactional", tag: "rdv-confirmation" });
+async function envoyerBrevo(cle: string, numero: string, texte: string, tag: string) {
+  const corps = JSON.stringify({ sender: "Norya", recipient: numero, content: texte, type: "transactional", tag: "rdv-" + tag });
   const r = await fetch("https://api.brevo.com/v3/transactionalSMS/sms", {
     method: "POST", headers: { "api-key": cle, "Content-Type": "application/json", accept: "application/json" }, body: corps,
   });
@@ -42,18 +43,20 @@ async function envoyerBrevo(cle: string, numero: string, texte: string) {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return rep({ erreur: "methode" }, 405);
-  let id = "";
-  try { id = String((await req.json())?.id ?? ""); } catch { /* corps invalide */ }
+  let id = "", type = "confirmation";
+  try { const b = await req.json(); id = String(b?.id ?? ""); type = String(b?.type ?? "confirmation"); } catch { /* corps invalide */ }
   if (!UUID.test(id)) return rep({ erreur: "id" }, 400);
+  const colonne = ({ confirmation: "sms_confirme_le", veille: "sms_veille_le", heure: "sms_heure_le" } as Record<string, string>)[type];
+  if (!colonne) return rep({ erreur: "type" }, 400);
 
   const sb = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     { auth: { persistSession: false } });
   const { data: r } = await sb.from("rdv")
-    .select("id, debut, statut, telephone, fiche_id, sms_confirme_le, sms_essais").eq("id", id).maybeSingle();
+    .select("id, debut, statut, telephone, fiche_id, sms_confirme_le, sms_veille_le, sms_heure_le, sms_essais").eq("id", id).maybeSingle();
   if (!r) return rep({ erreur: "introuvable" }, 404);
-  if (r.sms_confirme_le) return rep({ deja: true });
-  if (r.statut === "annule" || new Date(r.debut).getTime() <= Date.now()) return rep({ ignore: "rdv passé ou annulé" });
-  if ((r.sms_essais ?? 0) >= 3) return rep({ ignore: "trop d'essais" });
+  if ((r as Record<string, unknown>)[colonne]) return rep({ deja: true });
+  if (!["a_attribuer", "attribue"].includes(r.statut) || new Date(r.debut).getTime() <= Date.now()) return rep({ ignore: "rdv passé ou annulé" });
+  if (type === "confirmation" && (r.sms_essais ?? 0) >= 3) return rep({ ignore: "trop d'essais" });
 
   let tel = r.telephone as string | null;
   if (!numeroInternational(tel) && r.fiche_id) {
@@ -72,12 +75,19 @@ Deno.serve(async (req) => {
     return rep({ ignore: "brevo absent" });
   }
 
-  const texte = `Norya : votre rendez-vous est confirmé le ${quand(r.debut)}. Un conseiller vous appellera à cette heure-là au ${tel?.trim()}.`;
-  const envoi = await envoyerBrevo(cle, numero, texte);
+  const q = quand(r.debut), au = tel?.trim();
+  const texte = type === "veille"
+    ? `Norya : rappel, votre rendez-vous est demain, ${q}. Un conseiller vous appellera au ${au}.`
+    : type === "heure"
+    ? `Norya : votre rendez-vous est dans 1 heure, ${q.slice(q.indexOf("à "))}. Un conseiller vous appellera au ${au}.`
+    : `Norya : votre rendez-vous est confirmé le ${q}. Un conseiller vous appellera à cette heure-là au ${au}.`;
+  const envoi = await envoyerBrevo(cle, numero, texte, type);
   if (envoi.ok) {
-    await sb.from("rdv").update({ sms_confirme_le: new Date().toISOString(), sms_erreur: null }).eq("id", id);
+    await sb.from("rdv").update({ [colonne]: new Date().toISOString(), sms_erreur: null }).eq("id", id);
     return rep({ envoye: true });
   }
-  await sb.from("rdv").update({ sms_essais: (r.sms_essais ?? 0) + 1, sms_erreur: `Brevo ${envoi.status} : ${envoi.txt}` }).eq("id", id);
+  const maj: Record<string, unknown> = { sms_erreur: `Brevo ${envoi.status} (${type}) : ${envoi.txt}` };
+  if (type === "confirmation") maj.sms_essais = (r.sms_essais ?? 0) + 1;
+  await sb.from("rdv").update(maj).eq("id", id);
   return rep({ erreur: "brevo", status: envoi.status }, 502);
 });
