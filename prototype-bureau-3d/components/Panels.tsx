@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import EdgeBlurMarqueeHero from "@/components/ui/edge-blur-marquee-hero";
 import { articles } from "@/lib/blog";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
@@ -53,24 +55,68 @@ function FilmLoop() {
   );
 }
 
-const realisations = N.realisations.map((r) => ({ ...r, note: `${r.note} ★ · ${r.avis} avis` }));
+// Les réalisations en ruban : il défile lentement, se courbe et fond sur les bords ; un clic ouvre la page du projet.
+const cartes = N.realisations.map((r) => ({
+  id: r.slug,
+  src: r.img,
+  alt: `${r.nom}, ${r.metier.toLowerCase()} à ${r.ville}`,
+  title: r.nom,
+  caption: `${r.ville} · Google ${r.note} ★ · ${r.avis} avis`,
+}));
 
 function Realisations() {
+  const router = useRouter();
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => (setW(el.offsetWidth), setH(el.offsetHeight));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // la carte tient dans la hauteur du ruban, avec de la marge pour la courbe des bords
+  const ch = Math.round(Math.min(w * 0.25 * 0.95, h * 0.66));
+  const cw = Math.round(ch / 0.95);
   return (
-    <>
-      <p className="muted">Leur site, leur fiche Google, leurs avis : ce que leurs clients voient aujourd&apos;hui.</p>
-      <div className="reals">
-        {realisations.map((r) => (
-          <a key={r.nom} className="real" href={`https://${r.site}`} target="_blank" rel="noreferrer">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={r.img} alt={`Site de ${r.nom}`} />
-            <strong>{r.nom}</strong>
-            <span>Réalisation · {r.ville}</span>
-            <span>Fiche Google {r.note}</span>
-          </a>
-        ))}
+    <div className="reals-ruban">
+      <p className="muted">Leur site, leur fiche Google, leurs avis : cliquez sur un projet pour voir ce qui a été fait.</p>
+      <div className="ruban" ref={box}>
+        {w > 0 && (
+          <EdgeBlurMarqueeHero
+            rowImages={[[...cartes, ...cartes]]}
+            rows={1}
+            directions={["rtl"]}
+            speed={Math.max(12, w * 0.022)}
+            hoverPause
+            cardWidth={cw}
+            cardHeight={ch}
+            phoneCardWidth={cw}
+            phoneCardHeight={ch}
+            cardGap={Math.round(w * 0.025)}
+            radius={Math.round(cw * 0.04)}
+            sharp={58}
+            curve={60}
+            depth={45}
+            blur={12}
+            stretch={70}
+            smear={40}
+            rainbow={35}
+            wobble={8}
+            sideFade={6}
+            edgeFade={9}
+            backdrop={false}
+            background="#ffffff"
+            cardBandColor="#ffffff"
+            onCardClick={(c) => c.id && router.push(`/realisations/${c.id}`)}
+          />
+        )}
       </div>
-    </>
+      <p className="ruban-aide">Faites glisser le ruban, ou cliquez sur une réalisation</p>
+    </div>
   );
 }
 
@@ -262,7 +308,7 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
           <ul className="tm-reals">
             {N.realisations.map((r) => (
               <li key={r.nom}>
-                <a href={r.url} target="_blank" rel="noopener">
+                <a href={`/realisations/${r.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={r.img} alt={`Site internet de ${r.nom}, ${r.ville}`} loading="lazy" width={640} height={480} />
                 </a>
@@ -271,8 +317,8 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
                   {r.ville} · Fiche Google {r.note} ★ sur {r.avis} avis
                 </p>
                 <p>{r.texte}</p>
-                <a className="tm-site" href={r.url} target="_blank" rel="noopener">
-                  {r.site}
+                <a className="tm-site" href={`/realisations/${r.slug}`}>
+                  Voir le projet en détail
                 </a>
               </li>
             ))}

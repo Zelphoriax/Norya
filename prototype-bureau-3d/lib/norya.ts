@@ -51,11 +51,70 @@ export const metiers = [
   "Électriciens", "Peintres", "Menuisiers", "Plaquistes et plâtriers",
 ];
 
+// Réalisations. Les faits sur chaque entreprise viennent de leur propre site (activité, zone, clientèle,
+// ce que le site affiche) ; la note et le nombre d'avis Google sont ceux affichés sur leur fiche.
+// À COMPLÉTER par Norya : le contexte exact de la demande et les dates, que seuls Norya et le client connaissent.
 export const realisations = [
-  { nom: "Breizh Bâtiment", ville: "Rennes", site: "breizhbatiment.fr", url: "https://breizhbatiment.fr", note: "5,0", avis: 36, img: "/real/breizh-site.webp", texte: "Site, fiche Google et avis travaillés ensemble, pour qu'un client qui cherche l'entreprise tombe tout de suite sur une image sérieuse." },
-  { nom: "Les 12 Travaux", ville: "Vezin-le-Coquet", site: "les12travaux.bzh", url: "https://www.les12travaux.bzh", note: "4,9", avis: 23, img: "/real/douze-site.webp", texte: "Un site, une fiche Google et des avis clients qui reflètent la qualité des chantiers." },
-  { nom: "STAC", ville: "Saint-Grégoire", site: "stac35.com", url: "https://www.stac35.com", note: "4,7", avis: 23, img: "/real/stac-site.webp", texte: "Une présence en ligne cohérente, du site internet jusqu'aux avis Google." },
+  {
+    slug: "breizh-batiment",
+    nom: "Breizh Bâtiment", ville: "Rennes", site: "breizhbatiment.fr", url: "https://breizhbatiment.fr",
+    note: "5,0", avis: 36, img: "/real/breizh-site.webp",
+    texte: "Site, fiche Google et avis travaillés ensemble, pour qu'un client qui cherche l'entreprise tombe tout de suite sur une image sérieuse.",
+    metier: "Entreprise générale de bâtiment",
+    client: "Breizh Bâtiment est une entreprise générale de bâtiment installée à Rennes. Elle réalise du ravalement de façade et de l'isolation par l'extérieur, de la peinture, du carrelage, des sols, du gros œuvre et des menuiseries, en rénovation comme en construction neuve, pour des particuliers, des promoteurs et bailleurs, et des collectivités.",
+    enjeu: "Trois publics très différents la cherchent en ligne : un particulier qui veut refaire sa façade, un promoteur qui confie des lots de finition sur un programme neuf, une collectivité qui consulte. Chacun doit trouver vite ce qui le concerne, et la même image d'entreprise sérieuse, que ce soit sur Google ou sur le site.",
+    fait: [
+      "Un site d'une seule page, rapide à parcourir : à propos, services, réalisations, partenaires et demande de devis.",
+      "Un formulaire de devis qui distingue particuliers et professionnels, avec les prestations à cocher.",
+      "Les réalisations présentées en photos, avec le lieu de chaque chantier.",
+      "Les preuves de sérieux mises en avant : garantie décennale, chiffres clés, partenaires, questions fréquentes.",
+      "Les avis Google affichés directement sur le site, avec un lien vers la fiche.",
+      "La fiche Google et les avis travaillés en même temps que le site, pour une image identique partout.",
+    ],
+    chiffres: [["250+", "projets livrés, affichés sur le site"], ["6", "pôles métiers présentés"], ["5,0 ★", "note Google, 36 avis"]],
+    accroche: "« L'Art de Bâtir, L'Exigence de la Finition. »",
+  },
+  {
+    slug: "les-12-travaux",
+    nom: "Les 12 Travaux", ville: "Vezin-le-Coquet", site: "les12travaux.bzh", url: "https://www.les12travaux.bzh",
+    note: "4,9", avis: 23, img: "/real/douze-site.webp",
+    texte: "Un site, une fiche Google et des avis clients qui reflètent la qualité des chantiers.",
+    metier: "Rénovation, extension et construction",
+    client: "Les 12 Travaux, basée à Vezin-le-Coquet près de Rennes, coordonne des travaux de rénovation, d'extension et de construction en Ille-et-Vilaine et dans le Grand Ouest. L'entreprise sert d'intermédiaire entre ses clients et un réseau d'artisans partenaires, de la maçonnerie à la décoration, pour les particuliers comme pour les professionnels.",
+    enjeu: "Quand on confie ses travaux à un intermédiaire, la confiance se joue avant le premier rendez-vous. Il fallait montrer clairement comment l'entreprise travaille, la taille de son réseau d'artisans et ce qu'en disent ses clients, pour donner envie de lui parler de son projet.",
+    fait: [
+      "Un site organisé autour de ce que cherche le client : services, réalisations, conseils et devis.",
+      "Une accroche simple, « Tous vos travaux, tout simplement », et une méthode expliquée en trois temps : rendez-vous, devis gratuit, lancement des travaux.",
+      "Un formulaire « Parlez-nous de votre projet » avec un rappel sous 24 heures.",
+      "Les derniers chantiers mis en avant dès la page d'accueil.",
+      "Un blog de conseils, la note Google et les réseaux sociaux reliés au site.",
+      "La fiche Google et les avis travaillés pour refléter la qualité des chantiers.",
+    ],
+    chiffres: [["120", "artisans partenaires, affichés sur le site"], ["24 h", "délai de rappel annoncé"], ["4,9 ★", "note Google, 23 avis"]],
+    accroche: "« Tous vos travaux, tout simplement. »",
+  },
+  {
+    slug: "stac",
+    nom: "STAC", ville: "Saint-Grégoire", site: "stac35.com", url: "https://www.stac35.com",
+    note: "4,7", avis: 23, img: "/real/stac-site.webp",
+    texte: "Une présence en ligne cohérente, du site internet jusqu'aux avis Google.",
+    metier: "Entreprise générale de rénovation",
+    client: "La STAC, installée à Saint-Grégoire, est une entreprise générale de bâtiment qui intervient à Rennes et en Ille-et-Vilaine depuis près de quarante ans. Née de l'aménagement de combles, elle réalise aujourd'hui des rénovations complètes et énergétiques, des extensions et des surélévations pour les particuliers, avec un pilotage complet du chantier.",
+    enjeu: "Une entreprise ancienne et reconnue doit le montrer en ligne aussi clairement que sur ses chantiers : son expérience, ses garanties et un interlocuteur unique, pour qu'un particulier qui prépare de gros travaux ose prendre rendez-vous.",
+    fait: [
+      "Un site organisé par type de projet : aménagement de combles, rénovation, extensions et surélévation.",
+      "La prise de rendez-vous accessible partout, avec le téléphone visible.",
+      "L'expérience et les garanties mises en avant : plus de 3 000 clients, certification RGE Qualibat, assurance décennale.",
+      "Le pilotage complet et l'interlocuteur unique expliqués simplement.",
+      "Des témoignages de clients sur le site.",
+      "Une présence cohérente, du site jusqu'à la fiche Google et aux avis.",
+    ],
+    chiffres: [["3 000+", "clients, affichés sur le site"], ["≈ 40 ans", "d'expérience"], ["4,7 ★", "note Google, 23 avis"]],
+    accroche: "« Rénovation, extensions, surélévation, aménagement de combles. »",
+  },
 ];
+
+export const realisationBySlug = (slug: string) => realisations.find((r) => r.slug === slug);
 
 export const equipe = {
   nom: "Aksel Dudoret",
