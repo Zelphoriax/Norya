@@ -14276,11 +14276,13 @@ function semaineISO(d){
 
 /* Note importante, montrée une seule fois par compte : Norya a deux sites,
    et le CRM ne s'ouvre que depuis celui-ci. */
-let noteSitesPrevue = false;
-function noteSites(){
-  const cle = "noryaNoteSites:" + (state.me?.id || "");
-  try { if (localStorage.getItem(cle)) return; } catch {}
-  if (document.querySelector("#noteSites")) return;
+const cleNoteSites = () => "noryaNoteSites:" + (state.me?.id || "");
+function noteSitesVue(){ try { return !!localStorage.getItem(cleNoteSites()); } catch { return true; } }
+/* Montrée avant tout le reste (nom, photo, contrat). Le bouton ne s'active
+   qu'après 4 secondes, pour laisser le temps de lire. */
+function noteSites(suite = () => {}){
+  const cle = cleNoteSites();
+  if (noteSitesVue() || document.querySelector("#noteSites")) return;
   const d = document.createElement("div");
   d.id = "noteSites"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
   d.style.cssText = "position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)";
@@ -14290,13 +14292,20 @@ function noteSites(){
     <p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#fff">Ce site, <b>noryalead.com</b>, concerne uniquement les entreprises du bâtiment et artisans.</p>
     <p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#fff">Nous avons un autre site pour la restauration et l'hôtellerie.</p>
     <p style="margin:0 0 20px;font-size:14px;line-height:1.55;color:#fff">La connexion au CRM se fait <b>uniquement ici</b>, sur noryalead.com, pour tous les secteurs.</p>
-    <button type="button" style="width:100%;border:0;border-radius:12px;background:#fff;color:#000;font-weight:800;font-size:14px;padding:12px;cursor:pointer">J'ai compris</button></div>`;
-  d.querySelector("button").onclick = () => { try { localStorage.setItem(cle, "1"); } catch {} d.remove(); };
+    <button type="button" disabled style="width:100%;border:0;border-radius:12px;background:#fff;color:#000;font-weight:800;font-size:14px;padding:12px;cursor:not-allowed;opacity:.45">J'ai compris (4)</button></div>`;
+  const bt = d.querySelector("button");
+  let n = 4;
+  const tic = setInterval(() => {
+    n--;
+    if (n > 0){ bt.textContent = `J'ai compris (${n})`; return; }
+    clearInterval(tic);
+    bt.disabled = false; bt.textContent = "J'ai compris"; bt.style.opacity = "1"; bt.style.cursor = "pointer";
+  }, 1000);
+  bt.onclick = () => { if (bt.disabled) return; try { localStorage.setItem(cle, "1"); } catch {} d.remove(); suite(); };
   document.body.appendChild(d);
 }
 
 function render(){
-  if (state.me && !noteSitesPrevue){ noteSitesPrevue = true; setTimeout(noteSites, 2500); }
   /* Accès réduits : une vue hors de la liste ramène à la première permise. */
   const permises = vuesAutorisees();
   if (permises && !permises.includes(state.view)) state.view = permises[0];
@@ -20462,6 +20471,8 @@ async function noterMindset(index, extra = {}){
 function maybeOnboarding(){
   const me = state.me;
   if (!me || state.viewAs || document.querySelector("#modalRoot .modal")) return;
+  /* Tout d'abord : la note sur les deux sites de Norya. */
+  if (!noteSitesVue()){ noteSites(maybeOnboarding); return; }
   if (!plein(me.full_name) || !imageSure(me.avatar_url)){ profilObligatoire(); return; }
   /* Puis le contrat. Désactivé tant que l'administrateur le teste :
      passer CONTRAT_OBLIGATOIRE à true pour le demander à la connexion. */
