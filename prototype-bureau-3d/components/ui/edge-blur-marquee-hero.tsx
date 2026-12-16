@@ -81,8 +81,13 @@ export interface EdgeBlurMarqueeHeroProps {
   cardBandColor?: string;
   cardTextColor?: string;
   cardSubColor?: string;
-  /** Clic sur une carte (pas déclenché après un glissement). */
-  onCardClick?: (image: EdgeBlurMarqueeImage) => void;
+  /** Clic sur une carte (pas déclenché après un glissement), avec sa place à l'écran (px de la fenêtre). */
+  onCardClick?: (
+    image: EdgeBlurMarqueeImage,
+    box: { x: number; y: number; w: number; h: number; /** point cliqué, en % de la carte */ px: number; py: number },
+  ) => void;
+  /** Masque tout le ruban (fondu), par ex. pendant une animation de sortie. */
+  hidden?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -454,6 +459,7 @@ export function EdgeBlurMarqueeHero({
   cardTextColor = "#1f1d1a",
   cardSubColor = "#6b665d",
   onCardClick,
+  hidden = false,
   className = "",
   style,
 }: EdgeBlurMarqueeHeroProps) {
@@ -754,7 +760,7 @@ export function EdgeBlurMarqueeHero({
     if (Math.abs((f - s) * step) > cardW / 2) return null;
     const list = rowLists[r];
     if (!list.length) return null;
-    return list[mod(s, list.length)];
+    return { card: list[mod(s, list.length)], cx: size.w / 2 + (s - posRef.current[r]) * step, cy: size.h / 2 + rc };
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -785,7 +791,7 @@ export function EdgeBlurMarqueeHero({
     const p = local(e.clientX, e.clientY);
     if (!d.active) {
       // curseur « main » au-dessus d'une carte cliquable
-      if (onCardClick && rootRef.current) rootRef.current.style.cursor = cardAt(p.x, p.y) ? "pointer" : draggable ? "grab" : "default";
+      if (onCardClick && rootRef.current) rootRef.current.style.cursor = !hidden && cardAt(p.x, p.y) ? "pointer" : draggable ? "grab" : "default";
       return;
     }
     const now = performance.now();
@@ -811,9 +817,21 @@ export function EdgeBlurMarqueeHero({
       setDragging(false);
     }
     d.downT = 0;
-    if (wasClick && onCardClick && e && e.type === "pointerup") {
-      const card = cardAt(d.downX, d.downY);
-      if (card) onCardClick(card);
+    if (wasClick && onCardClick && e && e.type === "pointerup" && !hidden) {
+      const hit = cardAt(d.downX, d.downY);
+      const el = rootRef.current;
+      if (hit && el) {
+        const rect = el.getBoundingClientRect();
+        const k = rect.width / Math.max(1, el.offsetWidth);
+        onCardClick(hit.card, {
+          x: rect.left + (hit.cx - cardW / 2) * k,
+          y: rect.top + (hit.cy - cardH / 2) * k,
+          w: cardW * k,
+          h: cardH * k,
+          px: clamp(((d.downX - (hit.cx - cardW / 2)) / cardW) * 100, 0, 100),
+          py: clamp(((d.downY - (hit.cy - cardH / 2)) / cardH) * 100, 0, 100),
+        });
+      }
     }
   };
 
@@ -897,7 +915,10 @@ export function EdgeBlurMarqueeHero({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", display: flat ? "none" : "block" }}
+        style={{
+          position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", display: flat ? "none" : "block",
+          opacity: hidden ? 0 : 1, transition: "opacity .28s ease",
+        }}
       />
 
       {flat && hasImages && (

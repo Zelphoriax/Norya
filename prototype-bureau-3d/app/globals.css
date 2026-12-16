@@ -432,3 +432,9 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .real-retour:hover span { transform: translateX(-3px); }
 .real-retour span { transition: transform .2s; }
 @media (max-width: 760px) { .real-chiffres { grid-template-columns: 1fr; } }
+
+/* Arrivée sur une réalisation : la page sort du blanc avec la fin du zoom. */
+.real-page { animation: real-in .55s cubic-bezier(.15, .8, .2, 1) both; transform-origin: 50% 20vh; }
+html:has(.real-page), body:has(.real-page) { overflow-x: hidden; }
+@keyframes real-in { from { opacity: 0; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .real-page { animation: none; } }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import EdgeBlurMarqueeHero from "@/components/ui/edge-blur-marquee-hero";
+import GlassShatter, { type ShatterCard } from "@/components/ui/glass-shatter";
 import { articles } from "@/lib/blog";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
@@ -69,6 +70,12 @@ function Realisations() {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
   const [h, setH] = useState(0);
+  // Carte choisie : elle éclate en verre, les autres disparaissent, puis la page du projet s'ouvre.
+  const [boom, setBoom] = useState<{
+    card: ShatterCard & { id: string };
+    box: { x: number; y: number; w: number; h: number };
+    origin: { x: number; y: number };
+  } | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -110,15 +117,27 @@ function Realisations() {
             backdrop={false}
             background="#ffffff"
             cardBandColor="#ffffff"
-            onCardClick={(c) => {
-              if (!c.id) return;
-              // le retour du navigateur ramène sur cet écran, pas devant la porte
-              window.history.replaceState(null, "", "/#ecran-projets");
-              router.push(`/realisations/${c.id}`);
+            hidden={!!boom}
+            onCardClick={(c, b) => {
+              if (!c.id || boom) return;
+              router.prefetch(`/realisations/${c.id}`);
+              setBoom({ card: { ...c, id: c.id }, box: b, origin: { x: b.px, y: b.py } });
             }}
           />
         )}
       </div>
+      {boom && (
+        <GlassShatter
+          card={boom.card}
+          box={boom.box}
+          origin={boom.origin}
+          onDone={() => {
+            // le retour du navigateur ramène sur cet écran, pas devant la porte
+            window.history.replaceState(null, "", "/#ecran-projets");
+            router.push(`/realisations/${boom.card.id}`);
+          }}
+        />
+      )}
     </div>
   );
 }
