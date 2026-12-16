@@ -3906,7 +3906,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 /* ---------- Accueil ---------- */
 .ac{max-width:1100px;margin:0 auto;padding:8px 0 40px}
 .ac-head{margin:18px 0 26px}
-.ac-date{margin:0;color:var(--muted);font-size:13px}.ac-date::first-letter{text-transform:uppercase}
+.ac-date{margin:0;color:var(--muted);font-size:13px}.ac-date-bas{position:fixed;right:24px;bottom:18px;z-index:5;pointer-events:none}.ac-date::first-letter{text-transform:uppercase}
 .ac-head h2{margin:4px 0 8px;font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;font-weight:650}
 .ac-resume{margin:0;color:var(--text-2);font-size:15px}
 .ac-note{margin:18px 0 0;color:var(--muted);font-size:13px}.ac-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -4103,6 +4103,13 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 @media (max-width:1100px){.st-g2{grid-template-columns:1fr}}
 @media (max-width:760px){.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.st-g3{grid-template-columns:1fr}.st-rythme{grid-template-columns:1fr}.st-ksp{display:none}.st-kv{font-size:21px}.st-delta em{display:none}.st-eq{flex-direction:column;align-items:stretch}.st-donut{align-self:center}}
 @media (prefers-reduced-motion:reduce){.st *,.ac *,.ac-tile{animation-duration:1ms!important;transition-duration:1ms!important}}
+
+/* Icônes et logo sans encadrement, partout. */
+.mark,.mark.lg{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.ac-ico,.perf-icon,.act-icon,.rem-icon,.msg-file-icon,
+.rem-icon.late,.rem-icon.accent,.rem-icon.blue,.act-icon.accent,.act-icon.blue,.act-icon.amber{background:none!important;border:0!important;box-shadow:none!important}
+.ac-ico{width:auto;height:auto}
+.ac-ico svg{width:26px;height:26px}
 </style>
 </head>
 <body>
@@ -6738,7 +6745,7 @@ const tauxAgence = t => Number(agenceDe(t)?.taux_setters ?? 20);
 const setterAgence = () => viewer()?.role === "commercial" && !!viewer()?.agence_id;
 const VUES_PARTENAIRE = ["accueil", "pipeline", "rdv", "equipe", "stats", "suivi", "guide", "reglages"];
 const VUES_SETTER_AGENCE = ["accueil", "pipeline", "suivi", "rdv", "guide", "messages", "reglages"];
-/* Page Équipe en maintenance pour les commerciaux de Norya (pas pour l'admin ni l'agence). */
+/* Pages Équipe et Clients en maintenance pour les commerciaux de Norya (pas pour l'admin ni l'agence). */
 const equipeEnMaintenance = () => !isAdmin() && !estPartenaire() && !setterAgence();
 const vuesAutorisees = () => estPartenaire() ? VUES_PARTENAIRE : setterAgence() ? VUES_SETTER_AGENCE : null;
 const nomAgence = a => a?.full_name || a?.email || "Agence partenaire";
@@ -13185,6 +13192,13 @@ function appliquerNavRole(){
     ? { navGuide:"Guide", equipe:"Vos setters", suivi:"Suivi mensuel" }
     : { navGuide:"Guide commerciaux", equipe:"Équipe" };
   const g = $("#navGuide .nav-label"); if (g) g.textContent = libelles.navGuide;
+  const clBtn = document.querySelector('#nav button[data-view="clients"]'), maintCl = equipeEnMaintenance();
+  if (clBtn){
+    clBtn.disabled = maintCl;
+    clBtn.classList.toggle("nav-maint", maintCl);
+    clBtn.title = maintCl ? "Page en maintenance" : "";
+    const cl = clBtn.querySelector(".nav-label"); if (cl) cl.textContent = maintCl ? "En maintenance" : "Clients";
+  }
   const eqBtn = document.querySelector('#nav button[data-view="equipe"]'), maint = equipeEnMaintenance();
   if (eqBtn){
     eqBtn.disabled = maint;
@@ -13630,12 +13644,12 @@ function viewAccueil(){
   return `
   <section class="ac">
     <header class="ac-head">
-      <p class="ac-date">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
       <h2>${salut}${prenom ? " " + prenom : ""}.</h2>
       <p class="ac-resume">${resume}</p>
     </header>
     <div class="ac-grid${isAdmin() ? " ac-5" : ""}">${tuiles.join("")}</div>
     <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
+    <p class="ac-date ac-date-bas">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
   </section>`;
 }
 function wireAccueil(){
@@ -14212,12 +14226,12 @@ function viewAccueilAgence(){
   return `
   <section class="ac">
     <header class="ac-head">
-      <p class="ac-date">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
       <h2>${salut}, ${nom}.</h2>
       <p class="ac-resume">${pret ? `<b class="ac-vert">${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")} · <b class="${aVenir.length ? "ac-ambre" : "ac-vert"}">${aVenir.length}</b> rendez-vous à venir` : "Chargement…"}</p>
     </header>
     <div class="ac-grid ac-5">${tuiles.join("")}</div>
     <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
+    <p class="ac-date ac-date-bas">${esc(new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }))}</p>
   </section>`;
 }
 /* Numéro de semaine ISO (lundi premier jour). */
@@ -14231,7 +14245,7 @@ function render(){
   /* Accès réduits : une vue hors de la liste ramène à la première permise. */
   const permises = vuesAutorisees();
   if (permises && !permises.includes(state.view)) state.view = permises[0];
-  if (state.view === "equipe" && equipeEnMaintenance()) state.view = "accueil";
+  if (["equipe", "clients"].includes(state.view) && equipeEnMaintenance()) state.view = "accueil";
   appliquerNavRole();
   const v = { accueil:viewAccueil, stats:viewStats, pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
@@ -18601,29 +18615,64 @@ const POSITIONNEMENT = "J'aide les entreprises du bâtiment à obtenir plus de c
 const NOM_OFFRE = "Programme Autorité Pro";
 const DUREE_OFFRE = "2 semaines de réalisation + 3 semaines d'accompagnement";
 const GUIDE = [
-  { id:"fiche-pdf", titre:"Guide de la fiche prospect",
-    resume:"Les boutons à connaître, en 3 pages.", lien:"/guide-fiche-prospect.pdf" },
-  { id:"paiement", titre:"Passer au paiement", large:true,
-    resume:"Du devis au paiement reçu, étape par étape, avec les captures du CRM.",
+  { id:"offre-pdf", titre:"L'offre en PDF",
+    resume:"Le document complet du " + NOM_OFFRE + ", un point par page, à lire ou à télécharger.",
+    pdf:true },
+  { id:"offre", titre:"L'offre : " + NOM_OFFRE,
+    resume:"Le programme, ses 5 piliers, le prix et ce qu'on adapte à chaque client.",
     corps:() => `
-      <p class="guide-intro">Le call diagnostic est fait et le client est d'accord : voici comment l'amener jusqu'au paiement sans rien oublier. Tout se passe dans la fiche du prospect, dans le CRM.</p>
+      <p class="guide-intro"><b>${esc(NOM_OFFRE)}</b> : 2 semaines de réalisation puis 3 semaines d'accompagnement pour rendre l'image en ligne d'un artisan aussi sérieuse que son travail.</p>
+      <div class="guide-tuiles">
+        <div><small>Nom</small><b>${esc(NOM_OFFRE)}</b></div>
+        <div><small>Durée</small><b>2 sem. + 3 sem. d'accompagnement</b></div>
+        <div><small>Prix</small><b>2 500 €</b></div>
+      </div>
+
+      <h4 class="guide-t">Comment on en parle</h4>
+      <div class="guide-oui"><b>On dit</b>On vend un programme qui fait signer plus de chantiers.</div>
+      <div class="guide-nonbloc"><b>On ne dit jamais</b>Création de site, gestion des réseaux, pack visibilité ou référencement.</div>
+
+      <h4 class="guide-t">La transformation</h4>
+      <p class="guide-intro">L'artisan passe d'une image qui fait hésiter à une image qui fait signer.</p>
+
+      <h4 class="guide-t">Les 5 piliers</h4>
       <ol class="guide-etapes">
-        <li><b>Passez la fiche en Proposition.</b> Après le call, cliquez sur « Proposition envoyée » : la fiche passe à l'étape 4.</li>
-        <li><b>Créez le devis.</b> En bas de la fiche, cliquez sur « Créer un devis ».
-          <img class="guide-cap" src="/guide/paiement-1-devis.webp" alt="Bouton Créer un devis en bas de la fiche" loading="lazy"></li>
-        <li><b>Vérifiez les informations du client</b> (entreprise, contact, adresse, e-mail, téléphone), puis cliquez sur « Générer le devis ». Le prix, les conditions et les coordonnées de Norya sont réglés par Norya : vous ne les modifiez pas.
-          <img class="guide-cap" src="/guide/paiement-2-client.webp" alt="Fenêtre du devis : informations du client et bouton Générer le devis" loading="lazy"></li>
-        <li><b>Envoyez le devis au client.</b> Enregistrez-le en PDF et envoyez-le par e-mail. Il contient le prix, les conditions, le lien de paiement en ligne et la case « Bon pour accord ».
-          <img class="guide-cap clair" src="/guide/paiement-3-pdf.webp" alt="Exemple de devis Norya au format PDF" loading="lazy"></li>
-        <li><b>Le client accepte</b> : il signe le devis ou répond « Bon pour accord » par e-mail. Cliquez alors sur « Offre acceptée » : la fiche passe à l'étape Paiement.
-          <img class="guide-cap" src="/guide/paiement-4-acceptee.webp" alt="Bouton Offre acceptée sur une fiche en Proposition" loading="lazy"></li>
-        <li><b>Le client paie Norya directement</b>, avec le lien de paiement du devis : carte bancaire, prélèvement SEPA ou virement, au choix. Vous retrouvez ce lien avec le bouton « Lien de paiement » de la fiche, prêt à copier. Proposez-lui de payer pendant l'appel : c'est le moment où il est le plus décidé.</li>
-        <li><b>Le paiement est reconnu tout seul.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le paiement arrive, la fiche passe en onboarding sans que personne n'ait à cliquer, et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
-          <img class="guide-cap" src="/guide/paiement-5-recu.webp" alt="Bouton Paiement reçu, utilisé par Norya sur une fiche en Paiement" loading="lazy"></li>
+        <li><b>Audit et diagnostic</b> : on trouve ce que le client voit avant d'appeler et ce qui le fait fuir.</li>
+        <li><b>Refonte de l'image</b> : on corrige chaque problème pour donner la même image sérieuse partout.</li>
+        <li><b>Preuves d'autorité</b> : on montre en ligne ce que l'artisan prouve déjà sur le chantier.</li>
+        <li><b>Visibilité et avis</b> : l'artisan sort en premier quand on cherche son métier dans sa ville.</li>
+        <li><b>Suivi et optimisation</b> : 3 semaines d'accompagnement après la livraison pour ajuster et garder l'image à jour.</li>
       </ol>
-      <h4 class="guide-t">À ne jamais faire</h4>
-      <div class="guide-nonbloc"><b>Jamais</b>Encaisser une somme vous-même, ou accorder une remise sans accord écrit de Norya.</div>
-      <div class="guide-astuce"><b>Le client hésite au moment de payer ?</b> Rappelez-lui ce que l'audit a montré et ce qu'un seul chantier de plus lui rapporte : le programme se rembourse avec un client.</div>` },
+
+      <h4 class="guide-t">Le prix</h4>
+      <ul class="guide-piliers">
+        <li>Un seul chantier gagné en plus rembourse le programme.</li>
+        <li>Le client doit récupérer 3 à 5 fois ce qu'il paie.</li>
+        <li><b>Bâtiment</b> : la valeur créée divisée par 3, jamais sous 2 000 €.</li>
+        <li><b>Libéraux et PME</b> : 2 500 €, entre 2 000 € et 3 000 €.</li>
+      </ul>
+
+      <h4 class="guide-t">Ce qu'on adapte</h4>
+      <ul class="guide-piliers">
+        <li><b>Taille</b> : un artisan seul et une PME n'ont pas les mêmes besoins.</li>
+        <li><b>Urgence</b> : plus le problème coûte cher, plus l'offre vaut cher.</li>
+        <li><b>Marché</b> : une entreprise locale et une entreprise régionale n'ont pas la même zone.</li>
+        <li><b>Impact financier</b> : la valeur calculée sur la fiche justifie le prix.</li>
+      </ul>` },
+  { id:"pitch", titre:"Pitch de 30 secondes",
+    resume:"Le script d'appel, avec le problème relevé sur la fiche.",
+    corps:() => `
+      <blockquote class="guide-pitch">
+        <p>« Bonjour <i>[Prénom]</i>, je travaille avec les entreprises du bâtiment sur leur image en ligne.
+        En vous cherchant, j'ai remarqué que <i>[le problème relevé sur sa fiche]</i>.
+        C'est souvent ce qui fait choisir un concurrent avant même un appel.
+        Avec le ${esc(NOM_OFFRE)}, je corrige ça pour que <b>vous signiez plus de chantiers</b>,
+        <b>sans que vous ayez rien à gérer</b>. Je peux vous envoyer le mini audit de votre entreprise ? »</p>
+      </blockquote>
+      <div class="guide-astuce"><b>Où trouver le problème à citer :</b> dans le champ Problème visible de la fiche Norya.</div>` },
+  { id:"positionnement", titre:"Fiche de positionnement",
+    resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
+    corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` },
   { id:"roles", titre:"Setter, Closer, Full Cycle : les objectifs",
     resume:"Ce que chaque rôle doit obtenir, à quelle étape, et comment on passe le relais.",
     corps:() => `
@@ -18684,67 +18733,32 @@ const GUIDE = [
       <h4 class="guide-t">Comment en parler</h4>
       <div class="guide-oui"><b>On dit</b>« C'est offert et sans engagement : vous voyez exactement ce que vos clients voient avant de vous appeler. »</div>
       <div class="guide-nonbloc"><b>On ne dit jamais</b>Que l'artisan travaille mal, ou que l'audit l'engage à quoi que ce soit. On montre des faits, on ne juge pas.</div>` },
-  { id:"offre", titre:"L'offre : " + NOM_OFFRE,
-    resume:"Le programme, ses 5 piliers, le prix et ce qu'on adapte à chaque client.",
+  { id:"paiement", titre:"Passer au paiement", large:true,
+    resume:"Du devis au paiement reçu, étape par étape, avec les captures du CRM.",
     corps:() => `
-      <p class="guide-intro"><b>${esc(NOM_OFFRE)}</b> : 2 semaines de réalisation puis 3 semaines d'accompagnement pour rendre l'image en ligne d'un artisan aussi sérieuse que son travail.</p>
-      <div class="guide-tuiles">
-        <div><small>Nom</small><b>${esc(NOM_OFFRE)}</b></div>
-        <div><small>Durée</small><b>2 sem. + 3 sem. d'accompagnement</b></div>
-        <div><small>Prix</small><b>2 500 €</b></div>
-      </div>
-
-      <h4 class="guide-t">Comment on en parle</h4>
-      <div class="guide-oui"><b>On dit</b>On vend un programme qui fait signer plus de chantiers.</div>
-      <div class="guide-nonbloc"><b>On ne dit jamais</b>Création de site, gestion des réseaux, pack visibilité ou référencement.</div>
-
-      <h4 class="guide-t">La transformation</h4>
-      <p class="guide-intro">L'artisan passe d'une image qui fait hésiter à une image qui fait signer.</p>
-
-      <h4 class="guide-t">Les 5 piliers</h4>
+      <p class="guide-intro">Le call diagnostic est fait et le client est d'accord : voici comment l'amener jusqu'au paiement sans rien oublier. Tout se passe dans la fiche du prospect, dans le CRM.</p>
       <ol class="guide-etapes">
-        <li><b>Audit et diagnostic</b> : on trouve ce que le client voit avant d'appeler et ce qui le fait fuir.</li>
-        <li><b>Refonte de l'image</b> : on corrige chaque problème pour donner la même image sérieuse partout.</li>
-        <li><b>Preuves d'autorité</b> : on montre en ligne ce que l'artisan prouve déjà sur le chantier.</li>
-        <li><b>Visibilité et avis</b> : l'artisan sort en premier quand on cherche son métier dans sa ville.</li>
-        <li><b>Suivi et optimisation</b> : 3 semaines d'accompagnement après la livraison pour ajuster et garder l'image à jour.</li>
+        <li><b>Passez la fiche en Proposition.</b> Après le call, cliquez sur « Proposition envoyée » : la fiche passe à l'étape 4.</li>
+        <li><b>Créez le devis.</b> En bas de la fiche, cliquez sur « Créer un devis ».
+          <img class="guide-cap" src="/guide/paiement-1-devis.webp" alt="Bouton Créer un devis en bas de la fiche" loading="lazy"></li>
+        <li><b>Vérifiez les informations du client</b> (entreprise, contact, adresse, e-mail, téléphone), puis cliquez sur « Générer le devis ». Le prix, les conditions et les coordonnées de Norya sont réglés par Norya : vous ne les modifiez pas.
+          <img class="guide-cap" src="/guide/paiement-2-client.webp" alt="Fenêtre du devis : informations du client et bouton Générer le devis" loading="lazy"></li>
+        <li><b>Envoyez le devis au client.</b> Enregistrez-le en PDF et envoyez-le par e-mail. Il contient le prix, les conditions, le lien de paiement en ligne et la case « Bon pour accord ».
+          <img class="guide-cap clair" src="/guide/paiement-3-pdf.webp" alt="Exemple de devis Norya au format PDF" loading="lazy"></li>
+        <li><b>Le client accepte</b> : il signe le devis ou répond « Bon pour accord » par e-mail. Cliquez alors sur « Offre acceptée » : la fiche passe à l'étape Paiement.
+          <img class="guide-cap" src="/guide/paiement-4-acceptee.webp" alt="Bouton Offre acceptée sur une fiche en Proposition" loading="lazy"></li>
+        <li><b>Le client paie Norya directement</b>, avec le lien de paiement du devis : carte bancaire, prélèvement SEPA ou virement, au choix. Vous retrouvez ce lien avec le bouton « Lien de paiement » de la fiche, prêt à copier. Proposez-lui de payer pendant l'appel : c'est le moment où il est le plus décidé.</li>
+        <li><b>Le paiement est reconnu tout seul.</b> Pendant ce temps, la fiche affiche « En attente du paiement ». Dès que le paiement arrive, la fiche passe en onboarding sans que personne n'ait à cliquer, et votre commission est acquise. Vous n'avez rien à faire, à part relancer le client si le paiement tarde.
+          <img class="guide-cap" src="/guide/paiement-5-recu.webp" alt="Bouton Paiement reçu, utilisé par Norya sur une fiche en Paiement" loading="lazy"></li>
       </ol>
-
-      <h4 class="guide-t">Le prix</h4>
-      <ul class="guide-piliers">
-        <li>Un seul chantier gagné en plus rembourse le programme.</li>
-        <li>Le client doit récupérer 3 à 5 fois ce qu'il paie.</li>
-        <li><b>Bâtiment</b> : la valeur créée divisée par 3, jamais sous 2 000 €.</li>
-        <li><b>Libéraux et PME</b> : 2 500 €, entre 2 000 € et 3 000 €.</li>
-      </ul>
-
-      <h4 class="guide-t">Ce qu'on adapte</h4>
-      <ul class="guide-piliers">
-        <li><b>Taille</b> : un artisan seul et une PME n'ont pas les mêmes besoins.</li>
-        <li><b>Urgence</b> : plus le problème coûte cher, plus l'offre vaut cher.</li>
-        <li><b>Marché</b> : une entreprise locale et une entreprise régionale n'ont pas la même zone.</li>
-        <li><b>Impact financier</b> : la valeur calculée sur la fiche justifie le prix.</li>
-      </ul>` },
-  { id:"offre-pdf", titre:"L'offre en PDF",
-    resume:"Le document complet du " + NOM_OFFRE + ", un point par page, à lire ou à télécharger.",
-    pdf:true },
+      <h4 class="guide-t">À ne jamais faire</h4>
+      <div class="guide-nonbloc"><b>Jamais</b>Encaisser une somme vous-même, ou accorder une remise sans accord écrit de Norya.</div>
+      <div class="guide-astuce"><b>Le client hésite au moment de payer ?</b> Rappelez-lui ce que l'audit a montré et ce qu'un seul chantier de plus lui rapporte : le programme se rembourse avec un client.</div>` },
+  { id:"fiche-pdf", titre:"Guide de la fiche prospect",
+    resume:"Les boutons à connaître, en 3 pages.", lien:"/guide-fiche-prospect.pdf" },
   { id:"mindset", titre:"Mindset",
     resume:"Les idées à garder en tête avant chaque appel.",
     corps:() => `<div class="guide-mindset">${MINDSET.map((_, i) => mindsetHTML(i)).join("")}</div>` },
-  { id:"positionnement", titre:"Fiche de positionnement",
-    resume:"La phrase qui dit qui on aide, ce qu'ils y gagnent et ce qu'on corrige.",
-    corps:() => `<blockquote class="guide-phrase">${esc(POSITIONNEMENT)}</blockquote>` },
-  { id:"pitch", titre:"Pitch de 30 secondes",
-    resume:"Le script d'appel, avec le problème relevé sur la fiche.",
-    corps:() => `
-      <blockquote class="guide-pitch">
-        <p>« Bonjour <i>[Prénom]</i>, je travaille avec les entreprises du bâtiment sur leur image en ligne.
-        En vous cherchant, j'ai remarqué que <i>[le problème relevé sur sa fiche]</i>.
-        C'est souvent ce qui fait choisir un concurrent avant même un appel.
-        Avec le ${esc(NOM_OFFRE)}, je corrige ça pour que <b>vous signiez plus de chantiers</b>,
-        <b>sans que vous ayez rien à gérer</b>. Je peux vous envoyer le mini audit de votre entreprise ? »</p>
-      </blockquote>
-      <div class="guide-astuce"><b>Où trouver le problème à citer :</b> dans le champ Problème visible de la fiche Norya.</div>` }
 ];
 /* Le PDF de l'offre est embarqué dans la page : il s'ouvre toujours, quel que
    soit l'hébergement. */
