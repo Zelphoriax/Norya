@@ -2929,6 +2929,9 @@ html.lg .landing .lp-clair .lp-band-in{border-color:transparent;background:color
 .pl-puces{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .pl-top{display:flex;align-items:center;gap:11px;padding-right:48px;min-width:0}
 .pl-av{flex:none;display:block;width:44px;height:44px}
+.pl-qui{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}
+.pl-qui-m{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.pl-qui-m .avatar{width:20px!important;height:20px!important;font-size:9px!important;flex:none}
 .pl-av .avatar{width:44px;height:44px;font-size:16px;font-weight:600;box-shadow:0 0 0 2px var(--accent-soft)}
 .av-pile{position:relative;display:block;width:100%;height:100%}
 .av-pile>.avatar{position:absolute;width:68%!important;height:68%!important;font-size:11px!important}
@@ -6671,6 +6674,15 @@ function intervenantsFiche(f){
   const ids = [...(Array.isArray(f.intervenants) ? f.intervenants : []), f.responsable_id];
   const vus = new Set();
   return ids.map(id => membreDe(id)).filter(m => m && m.role !== "admin" && !vus.has(m.id) && vus.add(m.id));
+}
+/* Sous le nom de l'entreprise : les commerciaux sur la fiche, petite photo et prénom,
+   pour ne pas confondre une photo avec le logo de l'entreprise. */
+function quiSurFiche(f){
+  const l = intervenantsFiche(f);
+  if (!l.length) return "";
+  return `<span class="pl-qui" title="${esc(l.map(m => m.full_name || m.email).join(", "))}">${l.slice(0, 3).map(m =>
+    `<span class="pl-qui-m">${memberAvatar(m)}<span>${esc(String(m.full_name || m.email).split(" ")[0])}</span></span>`).join("")}${
+    l.length > 3 ? `<span class="pl-qui-m">+${l.length - 3}</span>` : ""}</span>`;
 }
 function avatarProspect(f){
   const liste = intervenantsFiche(f);
@@ -11637,8 +11649,7 @@ function lignePipeline(f){
     : `<span class="pl-next-btn vide" title="Aucun statut de suivi">—</span>`;
   return `<div class="pl-row ${al || ""} ${f.statut !== "actif" ? "inactif" : ""}" draggable="true" data-fiche="${f.id}">
     <div class="pl-top">
-      <span class="pl-av" title="${resp && resp.role !== "admin" ? "Responsable : " + esc(resp.full_name || resp.email) : "Norya"}">${avatarProspect(f)}</span>
-      <div class="pl-id"><b class="pl-nom">${esc(f.entreprise)}</b><span class="pl-sub">${esc([f.metier, f.ville].filter(plein).join(" · "))}</span></div>
+      <div class="pl-id"><b class="pl-nom">${esc(f.entreprise)}</b><span class="pl-sub">${esc([f.metier, f.ville].filter(plein).join(" · "))}</span>${quiSurFiche(f)}</div>
     </div>
     <div class="pl-tel-c">${tel}</div>
     <div class="pl-act">${action}${puces.length ? `<span class="pl-puces">${puces.join("")}</span>` : ""}</div>
@@ -12068,6 +12079,13 @@ function lireFormulaire(m, f){
      par défaut est toujours posé. */
   if (draft.statut === "perdu") draft.motif_perte = draft.motif_perte || "Non précisé";
   else draft.motif_perte = null;
+  /* Responsable changé par l'administrateur : l'ancien quitte aussi la fiche,
+     sinon sa photo y resterait. */
+  const avant = (state.fiches || []).find(x => x.id === f.id) || f;
+  if (isAdmin() && avant.responsable_id && draft.responsable_id !== avant.responsable_id){
+    draft.intervenants = (avant.intervenants || []).filter(x => x !== avant.responsable_id);
+    draft._intervenants = true;
+  }
   return draft;
 }
 
@@ -12075,6 +12093,7 @@ const COLONNES_FICHE = ["entreprise","metier","ville","contact_nom","telephone",
   "probleme_visible","prochaine_action","prochaine_action_date","responsable_id","statut","motif_perte","donnees"];
 const patchDe = d => {
   const p = Object.fromEntries(COLONNES_FICHE.map(k => [k, d[k] ?? null]));
+  if (d._intervenants) p.intervenants = d.intervenants || [];
   if (p.prochaine_action_date && p.prochaine_action !== "Prochain RDV") p.prochaine_action_date = jourAppel(p.prochaine_action_date);
   return p;
 };
@@ -12124,6 +12143,7 @@ function ouvrirFiche(id){
         </label>
         ${!isAdmin() && intervenantsFiche(f).some(x => x.id === viewer().id)
           ? `<button type="button" class="fm-retirer" id="fmRetirer" title="Ta photo ne s'affichera plus sur ce prospect">Me retirer</button>` : ""}
+        ${isAdmin() ? intervenantsFiche(f).map(x => `<button type="button" class="fm-retirer" data-retirer-membre="${esc(x.id)}" title="Retirer ${esc(x.full_name || x.email)} de ce prospect">Retirer ${esc(String(x.full_name || x.email).split(" ")[0])}</button>`).join("") : ""}
       </div>
       <div class="fm-actions">
         ${masquee ? `<span class="fm-masquee">Client en cours de livraison, suivi par l'administrateur.</span>` : `<button type="button" class="fm-edit" id="fmEdit">Éditer</button>`}
@@ -12216,7 +12236,7 @@ function ouvrirFiche(id){
     if (isAdmin()){ await enregistrer(); avantFermeture = null; return ouvrirAuditClient(f.id); }
     /* Commercial : l'audit publié se télécharge ; sinon il le demande à l'administrateur. */
     if (auditPublie(f)) return genererAuditDirect(f.id, enregistrer);
-    if (dn(f).audit_demande) return;
+    if (dn(f).audit_demande) return toast("Audit en préparation : il apparaîtra sur la fiche dès qu'il sera prêt.");
     await enregistrer(); avantFermeture = null;
     try {
       const maj = await store.updateFiche(f.id, { donnees:{ ...dn(f), audit_demande:{ par:state.me.id, le:new Date().toISOString() } } });
@@ -12225,6 +12245,8 @@ function ouvrirFiche(id){
       closeModal(); ouvrirFiche(f.id); render();
     } catch (err){ toast("Demande non envoyée : " + err.message, "err"); }
   };
+  const baa = m.querySelector("#fmAuditAnnuler");
+  if (baa) baa.onclick = async () => { await enregistrer(); avantFermeture = null; annulerDemandeAudit(f.id, true); };
   m.querySelector("#fmDevis").onclick = async () => { await enregistrer(); avantFermeture = null; ouvrirDevis(f.id); };
   m.querySelector("#fmVirement")?.addEventListener("click", async () => { await enregistrer(); avantFermeture = null; if (!stripeOuvert()) return; fenetreLien(state.fiches.find(x => x.id === f.id) || f); });
   m.querySelectorAll("[data-pan]").forEach(b => b.onclick = () => {
@@ -12338,6 +12360,19 @@ function ouvrirFiche(id){
       avantFermeture = null; closeModal(); render(); toast(`Tu t'es retiré de ${maj.entreprise}`);
     } catch (err) { toast("Échec : " + err.message, "err"); }
   };
+  /* Administrateur : retire n'importe quel commercial du prospect, photo comprise. */
+  m.querySelectorAll("[data-retirer-membre]").forEach(b => b.onclick = async () => {
+    await enregistrer();
+    const id = b.dataset.retirerMembre, cur = state.fiches.find(x => x.id === f.id) || f;
+    const patch = { intervenants:(cur.intervenants || []).filter(x => x !== id) };
+    if (cur.responsable_id === id) patch.responsable_id = null;
+    try {
+      const maj = await store.updateFiche(f.id, patch);
+      rangerFiche(maj);
+      avantFermeture = null; closeModal(); render(); ouvrirFiche(f.id);
+      toast(`${membreDe(id)?.full_name || "Le commercial"} est retiré de ${maj.entreprise}`);
+    } catch (err) { toast("Échec : " + err.message, "err"); }
+  });
   const br = m.querySelector("#fmReact");
   if (br) br.onclick = async () => {
     await enregistrer();
@@ -14266,6 +14301,7 @@ function render(){
   const permises = vuesAutorisees();
   if (permises && !permises.includes(state.view)) state.view = permises[0];
   if (["equipe", "clients"].includes(state.view) && equipeEnMaintenance()) state.view = "accueil";
+  if (state.view !== "demandes") state.demVuOuvert = false;
   appliquerNavRole();
   const v = { accueil:viewAccueil, stats:viewStats, pipeline:viewPipeline, pilotage:viewPilotage, vaq:viewVaq, guide:viewGuide, canaux:viewCanaux,
               dashboard:viewDashboard, prospects:viewProspects,
@@ -15589,6 +15625,7 @@ function auditsDemandes(){
       <div class="todo-row">
         <div class="avatar sm">${esc(initials(f.entreprise))}</div>
         <div class="todo-body"><b>${esc(f.entreprise)}</b><small>Demandé par ${esc(q ? (q.full_name || q.email) : "un commercial")} · ${esc(ago(dn(f).audit_demande.le))}</small></div>
+        <button class="fm-retirer" data-audit-annuler="${esc(f.id)}">Annuler</button>
         <button class="ihb ihb-ghost" data-audit-fiche="${esc(f.id)}"><span class="ihb-label">Préparer</span></button>
       </div>`; }).join("")}</div>
   </div>`;
@@ -15596,6 +15633,8 @@ function auditsDemandes(){
 document.addEventListener("click", e => {
   const b = e.target.closest?.("[data-audit-fiche]");
   if (b && isAdmin()) ouvrirAuditClient(b.dataset.auditFiche);
+  const a = e.target.closest?.("[data-audit-annuler]");
+  if (a && isAdmin()) annulerDemandeAudit(a.dataset.auditAnnuler);
 });
 
 function reminder(tone, icon, value, title, sub, go){
@@ -16472,6 +16511,72 @@ function demandes(){
 
 const demandeNom = c => c.nom || c.email || "Visiteur";
 
+/* Tout ce que l'administrateur reçoit, en un seul fil : à traiter d'abord
+   (audits, inscriptions, accès, rendez-vous), puis les notifications
+   (contrats signés, RIB enregistrés). */
+const DEM_VU = "noryaDemVu";
+const demVu = () => { try { return Number(localStorage.getItem(DEM_VU)) || 0; } catch { return 0; } };
+function chargerEvenementsAdmin(force = false){
+  if (!isAdmin() || (!force && state.demCharge && Date.now() - state.demCharge < 60e3)) return;
+  state.demCharge = Date.now();
+  Promise.all([store.contrats().catch(() => []), store.ribs().catch(() => [])]).then(([c, r]) => {
+    state.demContrats = c; state.demRibs = r;
+    paintContactBadge();
+    if (state.view === "demandes") render();
+  });
+}
+function evenementsAdmin(){
+  if (!isAdmin()) return [];
+  const nom = id => { const m = membreDe(id); return m ? (m.full_name || m.email) : "un commercial"; };
+  const recent = d => d && Date.now() - new Date(d) < 60 * JOUR_MS;
+  const L = [];
+  (state.fiches || []).filter(f => dn(f).audit_demande && !auditPublie(f) && f.statut === "actif").forEach(f => L.push({
+    todo:true, quand:dn(f).audit_demande.le, type:"Audit demandé", titre:f.entreprise, sous:"Par " + nom(dn(f).audit_demande.par),
+    actions:`<button class="fm-retirer" data-audit-annuler="${esc(f.id)}">Annuler</button><button class="fm-retirer" data-audit-fiche="${esc(f.id)}">Préparer</button>` }));
+  (state.applications || []).filter(c => c.status === "en_attente").forEach(c => L.push({
+    todo:true, quand:c.created_at, type:"Inscription à valider", titre:candNom(c), sous:c.email || "",
+    actions:`<button class="fm-retirer" data-ev-go="inscriptions">Ouvrir</button>` }));
+  (state.agences || []).filter(a => a.acces_demande_le && !a.acces_prospects).forEach(a => L.push({
+    todo:true, quand:a.acces_demande_le, type:"Accès aux prospects demandé", titre:nomAgence(a), sous:"Agence partenaire",
+    actions:`<button class="fm-retirer" data-ev-go="equipe">Ouvrir</button>` }));
+  (state.rdvs || []).filter(r => r.statut === "a_attribuer" && new Date(r.debut) > new Date()).forEach(r => L.push({
+    todo:true, quand:r.created_at || r.debut, type:"Rendez-vous à attribuer", titre:r.entreprise || r.nom || "Rendez-vous",
+    sous:`Le ${new Date(r.debut).toLocaleDateString("fr-FR", { timeZone:RDV_TZ, weekday:"short", day:"numeric", month:"short" })} à ${rdvHeure(r.debut)}`,
+    actions:`<button class="fm-retirer" data-ev-go="rdv">Ouvrir</button>` }));
+  (state.demContrats || []).filter(c => recent(c.signe_le)).forEach((c, i) => L.push({
+    quand:c.signe_le, type:"Contrat signé", titre:nom(c.profile_id) === "un commercial" ? (c.nom || "Commercial") : nom(c.profile_id), sous:"Version du " + dateFR(c.version),
+    actions:`<button class="fm-retirer" data-ev-contrat="${(state.demContrats || []).indexOf(c)}">Voir</button>` }));
+  (state.demRibs || []).filter(r => recent(r.maj_le)).forEach(r => L.push({
+    quand:r.maj_le, type:"RIB enregistré", titre:nom(r.profile_id), sous:"Coordonnées bancaires",
+    actions:`<button class="fm-retirer" data-ev-rib="${esc(r.profile_id)}">Voir</button>` }));
+  return L.sort((a, b) => (b.todo ? 1 : 0) - (a.todo ? 1 : 0) || String(b.quand).localeCompare(String(a.quand)));
+}
+function carteEvenementsAdmin(){
+  chargerEvenementsAdmin();
+  const L = evenementsAdmin(), vu = state.demVuAvant ?? demVu();
+  const aFaire = L.filter(e => e.todo).length;
+  return `<div class="card">
+    <div class="card-head"><h3>À traiter et notifications ${aFaire ? `<span class="kb-chip amber">${aFaire}</span>` : ""}</h3></div>
+    ${L.length ? `<div class="todo">${L.map(e => {
+      const neuf = !e.todo && new Date(e.quand).getTime() > vu;
+      return `<div class="todo-row">
+        <div class="todo-body"><b>${esc(e.type)} · ${esc(e.titre)}</b>${neuf ? ` <span class="pill attente">Nouveau</span>` : ""}
+          <small>${esc(e.sous)}${e.sous ? " · " : ""}${esc(ago(e.quand))}</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${e.actions}</div>
+      </div>`; }).join("")}</div>`
+    : `<div class="empty"><h4>Rien à traiter</h4><p>Les demandes d'audit, inscriptions, accès, rendez-vous, contrats signés et RIB arrivent ici.</p></div>`}
+  </div>`;
+}
+document.addEventListener("click", e => {
+  if (!isAdmin()) return;
+  const g = e.target.closest?.("[data-ev-go]");
+  if (g) return goTo(g.dataset.evGo);
+  const c = e.target.closest?.("[data-ev-contrat]");
+  if (c){ const x = (state.demContrats || [])[Number(c.dataset.evContrat)]; if (x) ouvrirContrat(x); return; }
+  const r = e.target.closest?.("[data-ev-rib]");
+  if (r) voirRib(r.dataset.evRib, membreDe(r.dataset.evRib)?.full_name || "");
+});
+
 function viewDemandes(){
   if (!isAdmin()) return `<div class="page-head"><h2>Demandes</h2></div>
     <div class="card"><div class="empty"><h4>Accès réservé</h4>
@@ -16481,8 +16586,12 @@ function viewDemandes(){
   const neufs = all.filter(c => c.status === "nouveau");
   const avecPiece = all.filter(c => c.attachment_path || c.attachment_name).length;
 
+  /* Ce qui est arrivé depuis la dernière visite est marqué « Nouveau ». */
+  if (!state.demVuOuvert){ state.demVuOuvert = true; state.demVuAvant = demVu(); try { localStorage.setItem(DEM_VU, String(Date.now())); } catch {} }
   return `
   <div class="page-head"><h2>Demandes</h2></div>
+
+  ${carteEvenementsAdmin()}
 
   <div class="card">
     <div class="stats">
@@ -17429,13 +17538,29 @@ async function genererAuditDirect(id, avant){
   ouvrirDocument(documentAuditHTML(f, a), `Audit ${f.entreprise} Norya`, fen);
 }
 
+/* Annule une demande d'audit (administrateur ou commercial de la fiche). */
+async function annulerDemandeAudit(id, rouvrir = false){
+  const f = state.fiches.find(x => x.id === id);
+  if (!f || !dn(f).audit_demande) return;
+  if (!await confirmerAction(`Annuler la demande d'audit pour ${f.entreprise} ?`, "Annuler la demande")){ if (rouvrir) ouvrirFiche(id); return; }
+  const d = { ...dn(f) }; delete d.audit_demande;
+  try {
+    const maj = await store.updateFiche(id, { donnees:d });
+    if (maj) rangerFiche(maj);
+    toast("Demande d'audit annulée.");
+    render(); if (rouvrir) ouvrirFiche(id);
+  } catch (err){ toast("Annulation impossible : " + err.message, "err"); }
+}
+
 /* L'audit est publié par l'administrateur : avant, le commercial ne peut que le demander. */
 const auditPublie = f => !!dn(f).audit_client?.publie_le;
 function boutonAudit(f){
   const d = dn(f);
-  if (isAdmin()) return `<button type="button" id="fmAudit" class="fm-audit">${d.audit_demande && !auditPublie(f) ? "Audit demandé" : auditPublie(f) ? "Modifier l'audit" : "Préparer l'audit"} <small>${d.audit_demande && !auditPublie(f) ? "à préparer" : "PDF client"}</small></button>`;
+  if (isAdmin()) return (d.audit_demande && !auditPublie(f) ? `<button type="button" id="fmAuditAnnuler" class="fm-retirer">Annuler la demande d'audit</button>` : "")
+    + `<button type="button" id="fmAudit" class="fm-audit">${d.audit_demande && !auditPublie(f) ? "Audit demandé" : auditPublie(f) ? "Modifier l'audit" : "Préparer l'audit"} <small>${d.audit_demande && !auditPublie(f) ? "à préparer" : "PDF client"}</small></button>`;
   if (auditPublie(f)) return `<button type="button" id="fmAudit" class="fm-audit">Télécharger l'audit <small>PDF client vérifié</small></button>`;
-  if (d.audit_demande) return `<button type="button" id="fmAudit" class="fm-audit" disabled>Audit demandé <small>en préparation</small></button>`;
+  if (d.audit_demande) return `<button type="button" id="fmAudit" class="fm-audit">Audit demandé <small>en préparation</small></button>
+    <button type="button" id="fmAuditAnnuler" class="fm-retirer">Annuler la demande</button>`;
   return `<button type="button" id="fmAudit" class="fm-audit">Demander l'audit <small>préparé par Norya</small></button>`;
 }
 
@@ -20256,7 +20381,10 @@ function paintCandBadge(){
 function paintContactBadge(){
   const b = $("#contactBadge");
   if (!b) return;
-  const n = isAdmin() ? (state.contacts || []).filter(c => c.status === "nouveau").length : 0;
+  if (isAdmin()) chargerEvenementsAdmin();
+  const vu = demVu();
+  const n = isAdmin() ? (state.contacts || []).filter(c => c.status === "nouveau").length
+    + evenementsAdmin().filter(e => e.todo || new Date(e.quand).getTime() > vu).length : 0;
   b.textContent = n > 9 ? "9+" : n;
   b.classList.toggle("hidden", n === 0 || state.view === "demandes");
 }
