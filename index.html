@@ -13645,7 +13645,6 @@ function viewAccueil(){
   <section class="ac">
     <header class="ac-head">
       <h2>${salut}${prenom ? " " + prenom : ""}.</h2>
-      <p class="ac-resume">${resume}</p>
     </header>
     <div class="ac-grid${isAdmin() ? " ac-5" : ""}">${tuiles.join("")}</div>
     <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
@@ -14227,7 +14226,6 @@ function viewAccueilAgence(){
   <section class="ac">
     <header class="ac-head">
       <h2>${salut}, ${nom}.</h2>
-      <p class="ac-resume">${pret ? `<b class="ac-vert">${dispo}</b> ${pl(dispo, "prospect disponible", "prospects disponibles")} · <b class="${aVenir.length ? "ac-ambre" : "ac-vert"}">${aVenir.length}</b> rendez-vous à venir` : "Chargement…"}</p>
     </header>
     <div class="ac-grid ac-5">${tuiles.join("")}</div>
     <p class="ac-note">L'affichage du CRM (Classique ou Tableau) se change dans <a href="#" data-ac="reglages">Réglages</a>.</p>
