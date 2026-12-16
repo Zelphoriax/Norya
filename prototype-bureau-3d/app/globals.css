@@ -25,24 +25,21 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .clip { opacity: 0; pointer-events: none; }
 .clip.is-active { opacity: 1; }
 
+/* Objets cliquables : rien d'affiché, juste une très légère lueur sur l'objet au survol. */
 .hotspot {
   position: absolute;
   width: 11%; aspect-ratio: 220 / 160;
   transform: translate(-50%, -50%);
-  border-radius: 8px;
-  animation: fade .4s ease both;
+  /* l'objet lui-même s'éclaircit à peine, avec un halo chaud qui déborde doucement sur le bureau */
+  border-radius: 50%;
+  backdrop-filter: brightness(1.13) saturate(1.05);
+  background: radial-gradient(closest-side, rgba(255, 240, 214, .07), transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  scale: 1.25;
+  opacity: 0; transition: opacity .45s ease;
 }
-.hotspot span {
-  position: absolute; left: 50%; bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 4px 10px; border-radius: 99px;
-  background: rgba(255, 255, 255, .85);
-  font-size: 13px;
-  opacity: 0; transition: opacity .2s;
-}
-.hotspot:hover, .hotspot:focus-visible { outline: 2px solid rgba(255, 255, 255, .8); }
-.hotspot:hover span, .hotspot:focus-visible span { opacity: 1; }
+.hotspot:hover, .hotspot:focus-visible { opacity: 1; outline: none; }
 
 .grain {
   position: absolute; inset: 0; pointer-events: none; opacity: .08; mix-blend-mode: multiply;
@@ -66,27 +63,25 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 .topbar-actions button { opacity: .7; }
 .topbar-actions button:hover { opacity: 1; }
 
+/* Menu : une colonne de mots en capitales, à droite, sans fond ni boutons. */
 .menu {
-  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 6px; padding: 6px;
-  background: rgba(255, 255, 255, .7); backdrop-filter: blur(10px);
-  border-radius: 99px;
+  position: absolute; right: 36px; top: 50%; transform: translateY(-50%); z-index: 5;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 14px;
+  animation: menu-in .6s ease both;
 }
-.menu button { padding: 8px 16px; border-radius: 99px; font-size: 14px; }
-.menu button:hover:not(:disabled), .menu button[aria-current="true"] { background: #1f1d1a; color: #fff; }
-.menu button:disabled { opacity: .4; cursor: default; }
-/* Sur la vue large, le menu passe à droite, là où l'image laisse le plus de place. */
-.menu.menu--side {
-  left: auto; bottom: auto; right: 28px; top: 50%; transform: translateY(-50%);
-  flex-direction: column; align-items: stretch; border-radius: 18px;
-  animation: menu-side-in .6s ease both;
+.menu button, .menu a {
+  font-size: 13px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; text-decoration: none;
+  display: block; line-height: 1.2; padding: 0; white-space: nowrap; color: #fff; opacity: .82; text-shadow: 0 1px 10px rgba(0, 0, 0, .45), 0 0 2px rgba(0, 0, 0, .25);
+  transition: opacity .25s, transform .25s;
 }
-.menu.menu--side { background: none; backdrop-filter: none; padding: 0; gap: 8px; align-items: flex-end; }
-.menu.menu--side button {
-  text-align: right; background: rgba(255, 255, 255, .85); backdrop-filter: blur(8px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
-}
-@keyframes menu-side-in { from { opacity: 0; transform: translate(12px, -50%); } }
+.menu button:hover:not(:disabled), .menu a:hover, .menu button[aria-current="true"] { opacity: 1; transform: translateX(-3px); }
+.menu button[aria-current="true"]::before { content: ""; display: inline-block; width: 14px; height: 1px; margin: 0 10px 4px 0; background: currentColor; }
+.menu button:disabled { opacity: .45; cursor: default; }
+/* Écran ouvert : le menu passe en ligne en bas pour ne pas couvrir le contenu ; texte foncé sur les écrans clairs. */
+.menu.menu--bas { top: auto; bottom: 26px; right: 50%; transform: translateX(50%); flex-direction: row; gap: 28px; animation: none; }
+.menu.menu--bas button:hover:not(:disabled), .menu.menu--bas a:hover, .menu.menu--bas button[aria-current="true"] { transform: translateY(-2px); }
+.menu.menu--fonce button, .menu.menu--fonce a { color: #1f1d1a; text-shadow: none; }
+@keyframes menu-in { from { opacity: 0; transform: translate(12px, -50%); } }
 
 .screen p, .textmode p { line-height: 1.55; margin-bottom: 12px; }
 .close { position: absolute; top: 12px; right: 16px; font-size: 26px; line-height: 1; opacity: .6; }
@@ -193,7 +188,6 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 @keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { opacity: 0; } }
 
-.menu-back { opacity: .7; }
 
 /* Écrans qui s'allument */
 .stage { transition: transform .45s cubic-bezier(.45, 0, .2, 1); }
@@ -342,13 +336,6 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 @keyframes plan-in { from { opacity: 0; transform: translateY(.8cqw); } to { opacity: 1; transform: none; } }
 
-/* Vue bureau : le menu respire doucement pour inviter à le parcourir ; il s'arrête dès qu'on le survole. */
-.menu.is-invite { animation: menu-breathe 2.8s ease-in-out infinite; }
-.menu.is-invite:hover, .menu.is-invite:focus-within { animation-play-state: paused; }
-@keyframes menu-breathe {
-  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 4px 18px rgba(0, 0, 0, .10); }
-  50% { transform: translateX(-50%) scale(1.045); box-shadow: 0 8px 28px rgba(0, 0, 0, .18); }
-}
 
 /* Grain de film : un bruit fin qui saute d'une position à l'autre, par-dessus tout sauf la version texte. */
 .grain {
@@ -374,3 +361,33 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 
 /* La télé montre un film : rien ne défile, pas de barres de défilement. */
 .screen--tv .screen-content { overflow: hidden; }
+
+/* Garantie */
+.tm-garantie { margin-top: 24px; padding: 18px 22px; border-left: 2px solid #8a7a5c; background: #fbf9f5; font-family: var(--font-serif), Georgia, serif; font-size: 19px; line-height: 1.45; max-width: 64ch; }
+
+/* Blog */
+.blog { min-height: 100%; background: #f7f4ef; }
+.blog-bar a { text-decoration: none; color: inherit; }
+.blog-hero { padding: 72px 0 40px; }
+.blog-kicker { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #8a7a5c; margin-bottom: 14px; }
+.blog-kicker a { color: inherit; }
+.blog-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 8px 0 24px; }
+.blog-list a { display: block; height: 100%; padding: 22px 24px; border: 1px solid #e4ddd0; border-radius: 14px; background: #fbf9f5; text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+.blog-list a:hover { border-color: #b9ad97; transform: translateY(-2px); }
+.blog-list h2, .blog-list h3 { font-family: var(--font-serif), Georgia, serif; font-weight: 400; font-size: 22px; line-height: 1.2; margin-bottom: 8px; }
+.blog-list p { font-size: 15px; line-height: 1.55; color: #5a554d; margin-bottom: 12px; }
+.blog-more { font-size: 13px; color: #8a7a5c; }
+.blog-article { max-width: 70ch; padding: 64px 0 24px; }
+.blog-head h1 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.08; margin-bottom: 18px; }
+.blog-article section { margin-top: 40px; }
+.blog-article h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.15; margin-bottom: 14px; }
+.blog-article p { font-size: 17px; line-height: 1.7; color: #3d3a34; margin-bottom: 14px; }
+.blog-article .tm-list { margin-bottom: 14px; }
+.blog-article .tm-list li { font-size: 17px; line-height: 1.6; }
+.blog-sources ol { padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: #5a554d; }
+.blog-autres { padding: 40px 0 8px; border-top: 1px solid #e4ddd0; margin-top: 48px; }
+.blog-autres h2 { font-size: 28px; margin-bottom: 16px; }
+.blog-garantie { margin: 40px 0; padding: 28px; border-radius: 16px; background: #1f1d1a; color: #f3eee5; }
+.blog-garantie p { font-family: var(--font-serif), Georgia, serif; font-size: 21px; line-height: 1.45; margin-bottom: 20px; max-width: 60ch; }
+.blog-garantie .tm-cta { background: #f3eee5; color: #1f1d1a !important; }
+@media (max-width: 760px) { .blog-list { grid-template-columns: 1fr; } }

@@ -1,5 +1,5 @@
 {
-  "_comment": "Bureau 3D (Blender : Documents/bureau_NORYA.blend, caméra Cam_Film). intro.frames = nombre d'images dans public/frames/entree/ (001.jpg…), parcourues au scroll du plan large jusqu'à la vue bureau. Une scène = un écran du bureau. x/y = zone cliquable en % de bureau.jpg. screen = rectangle de l'écran (x, y, largeur, hauteur en %) dans la dernière image de l'aller, là où le contenu s'allume. theme = tv, board ou tablet. Pour ajouter un élément : rendre l'aller (public/videos/<id>.mp4), son retour (<id>-retour.mp4) et sa dernière image (public/frames/<id>.fin.jpg), ajouter une entrée ici et son contenu dans components/Panels.tsx. theme dossier : la caméra se place au-dessus du dossier, le message en quatre temps s'écrit sur la page de droite (spot, en % de la dernière image), puis la vue revient au bureau. direct = false : pas de vidéo directe vers les autres écrans, on repasse par la vue bureau. ecranEteint = true : l'écran s'allume en blanc à l'arrivée ; au départ on utilise des images où il est éteint (frames/<id>.off.jpg et vidéos de départ sans blanc). horsChamp = true : l'objet n'est pas visible depuis la vue bureau, pas de zone cliquable (accès par le menu).",
+  "_comment": "Bureau 3D (Blender : Documents/bureau_NORYA.blend, caméra Cam_Film). intro.frames = nombre d'images dans public/frames/entree/ (001.jpg…), parcourues au scroll du plan large jusqu'à la vue bureau. Une scène = un écran du bureau. x/y = zone cliquable en % de bureau.jpg. screen = rectangle de l'écran (x, y, largeur, hauteur en %) dans la dernière image de l'aller, là où le contenu s'allume. theme = tv, board ou tablet. Pour ajouter un élément : rendre l'aller (public/videos/<id>.mp4), son retour (<id>-retour.mp4) et sa dernière image (public/frames/<id>.fin.jpg), ajouter une entrée ici et son contenu dans components/Panels.tsx. theme dossier : la caméra se place au-dessus du dossier, le message en quatre temps s'écrit sur la page de droite (spot, en % de la dernière image), puis la vue revient au bureau. direct = false : pas de vidéo directe vers les autres écrans, on repasse par la vue bureau. ecranEteint = true : l'écran s'allume en blanc à l'arrivée ; au départ on utilise des images où il est éteint (frames/<id>.off.jpg et vidéos de départ sans blanc). horsChamp = true : l'objet n'est pas visible depuis la vue bureau, pas de zone cliquable (accès par le menu). zone = taille de l'objet en % de bureau.jpg (surbrillance au survol).",
   "intro": {
     "frames": 84
   },
@@ -23,6 +23,10 @@
         "y": 15.8,
         "w": 26.8,
         "h": 68.9
+      },
+      "zone": {
+        "w": 31,
+        "h": 22
       }
     },
     {
@@ -72,7 +76,11 @@
         "h": 74.91
       },
       "direct": true,
-      "ecranEteint": true
+      "ecranEteint": true,
+      "zone": {
+        "w": 18,
+        "h": 24
+      }
     }
   ]
 }

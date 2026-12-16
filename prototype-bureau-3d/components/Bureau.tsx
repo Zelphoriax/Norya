@@ -12,6 +12,16 @@ const hasDirect = (a: string, b: string) => sceneById(a).direct !== false && sce
 const isStill = (id: string) => (sceneById(id) as { still?: boolean }).still === true;
 const isDossier = (id: string) => sceneById(id).theme === "dossier";
 const offAtLeave = (id: string) => (sceneById(id) as { ecranEteint?: boolean }).ecranEteint === true;
+// Menu de droite, dans l'ordre de lecture de Norya : le film, qui nous sommes, nos réalisations, le blog, l'audit.
+// Zone cliquable = taille de l'objet dans la vue bureau (en % de l'image), pour une surbrillance à sa mesure.
+const zoneOf = (s: { zone?: { w: number; h: number } }) => (s.zone ? { width: `${s.zone.w}%`, height: `${s.zone.h}%` } : {});
+const MENU: ({ id: string } | { lien: string; label: string })[] = [
+  { id: "film" },
+  { id: "norya" },
+  { id: "projets" },
+  { lien: "/blog", label: "Le blog" },
+  { id: "contact" },
+];
 
 // Le bureau est une machine à états.
 // door      : on arrive dans le couloir, la porte s'ouvre (vidéo), la lumière du bureau envahit l'image.
@@ -282,6 +292,15 @@ export default function Bureau() {
     open(id);
   }, [phase, open]);
 
+  // Arrivée depuis le blog avec une ancre (/#contact, /#faq…) : on ouvre la version texte à cette partie.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    setTextMode(true);
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView(), 350);
+    return () => clearTimeout(t);
+  }, []);
+
   // « Revenir au bureau » depuis la version texte : on retrouve toujours la vue bureau.
   const leaveText = useCallback(() => {
     setTextMode(false);
@@ -443,12 +462,10 @@ export default function Bureau() {
             <button
               key={s.id}
               className="hotspot"
-              style={{ left: `${s.x}%`, top: `${s.y}%` }}
+              style={{ left: `${s.x}%`, top: `${s.y}%`, ...zoneOf(s) }}
               onClick={() => open(s.id)}
               aria-label={s.label}
-            >
-              <span>{s.label}</span>
-            </button>
+            />
           ))}
 
         {lit &&
@@ -494,17 +511,26 @@ export default function Bureau() {
       </header>
 
       {!cinema && (
-        <nav className={`menu ${phase.k === "intro" ? "menu--side" : phase.k === "idle" ? "is-invite" : ""}`}>
-          {scenes.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => (phase.k === "intro" ? openFromWide(s.id) : open(s.id))}
-              disabled={busy}
-              aria-current={current === s.id}
-            >
-              {s.label}
-            </button>
-          ))}
+        <nav
+          className={`menu ${phase.k === "open" ? "menu--bas" : ""} ${phase.k === "open" && sceneById(phase.id).theme === "board" ? "menu--fonce" : ""}`}
+          aria-label="Menu"
+        >
+          {MENU.map((m) =>
+            "lien" in m ? (
+              <a key={m.lien} href={m.lien}>
+                {m.label}
+              </a>
+            ) : (
+              <button
+                key={m.id}
+                onClick={() => (phase.k === "intro" ? openFromWide(m.id) : open(m.id))}
+                disabled={busy}
+                aria-current={current === m.id}
+              >
+                {sceneById(m.id).label}
+              </button>
+            ),
+          )}
           {phase.k === "open" && (
             <button className="menu-back" onClick={close}>
               Bureau

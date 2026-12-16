@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { articles } from "@/lib/blog";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
 
@@ -176,6 +177,7 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
     ["metiers", "Métiers"],
     ["realisations", "Réalisations"],
     ["equipe", "Qui sommes-nous"],
+    ["blog", "Blog"],
     ["faq", "FAQ"],
     ["contact", "Contact"],
   ];
@@ -239,6 +241,7 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
               <li key={c}>{c}</li>
             ))}
           </ul>
+          <p className="tm-garantie">{N.garantie}</p>
         </section>
 
         <section id="metiers" className="tm-section">
@@ -288,6 +291,28 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
               <li key={e}>{e}</li>
             ))}
           </ul>
+        </section>
+
+        <section id="blog" className="tm-section">
+          <h2>Le blog</h2>
+          <p className="tm-p">
+            Ce que coûte un site, ce qu&apos;il peut vous rapporter, et ce que vos clients regardent avant de vous appeler :
+            des réponses claires, chiffrées et sourcées.
+          </p>
+          <ul className="blog-list">
+            {articles.map((a) => (
+              <li key={a.slug}>
+                <a href={`/blog/${a.slug}`}>
+                  <h3>{a.titre}</h3>
+                  <p>{a.description}</p>
+                  <span className="blog-more">Lire l&apos;article · {a.lecture} min</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="tm-p">
+            <a href="/blog">Tous les articles du blog</a>
+          </p>
         </section>
 
         <section id="faq" className="tm-section">
