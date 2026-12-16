@@ -105,29 +105,51 @@ const STEP_MS = 3200;
 export function PlanStory({ scene, off, onDone }: { scene: Scene; off: boolean; onDone: () => void }) {
   const r = (scene as Scene & { spot: Rect }).spot;
   const [i, setI] = useState(0);
-  const next = useCallback(() => (i < N.planMessage.length - 1 ? setI(i + 1) : onDone()), [i, onDone]);
+  // chaque étape est une nouvelle page : la page lue se tourne vers la gauche et découvre la suivante
+  const [turning, setTurning] = useState<number | null>(null);
+  const next = useCallback(() => {
+    if (i < N.planMessage.length - 1) {
+      setTurning(i);
+      setI(i + 1);
+    } else onDone();
+  }, [i, onDone]);
   useEffect(() => {
     if (off) return;
     const t = setTimeout(next, i === N.planMessage.length - 1 ? STEP_MS + 600 : STEP_MS);
     return () => clearTimeout(t);
   }, [i, off, next]);
-  const m = N.planMessage[i];
   return (
     <section className={`plan-story ${off ? "is-off" : ""}`} aria-label={scene.label} onClick={next}>
       <div className="plan-spot" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }} />
-      <div className="plan-card" aria-live="polite" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}>
-        <p key={`t${i}`} className="plan-titre">{m.titre}</p>
-        <p key={`m${i}`} className="plan-texte">{m.texte}</p>
-        <div className="plan-dots" aria-hidden>
-          {N.planMessage.map((_, n) => (
-            <span key={n} className={n === i ? "is-on" : n < i ? "is-done" : ""} />
-          ))}
-        </div>
+      <div className="plan-book" style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}>
+        <PlanPage n={i} live />
+        {turning !== null && <PlanPage key={`turn${turning}`} n={turning} turning onEnd={() => setTurning(null)} />}
       </div>
       <button className="close" onClick={(e) => (e.stopPropagation(), onDone())} aria-label="Revenir au bureau">
         ×
       </button>
     </section>
+  );
+}
+
+function PlanPage({ n, live, turning, onEnd }: { n: number; live?: boolean; turning?: boolean; onEnd?: () => void }) {
+  const m = N.planMessage[n];
+  return (
+    <div
+      className={`plan-card ${turning ? "plan-turn" : ""}`}
+      aria-live={live ? "polite" : undefined}
+      aria-hidden={turning || undefined}
+      onAnimationEnd={turning ? (e) => e.target === e.currentTarget && onEnd?.() : undefined}
+    >
+      <p key={`t${n}`} className="plan-titre">{m.titre}</p>
+      <p key={`m${n}`} className="plan-texte">{m.texte}</p>
+      <div className="plan-dots" aria-hidden>
+        {N.planMessage.map((_, k) => (
+          <span key={k} className={k === n ? "is-on" : k < n ? "is-done" : ""} />
+        ))}
+      </div>
+      <span className="plan-folio" aria-hidden>{n + 1} / {N.planMessage.length}</span>
+    </div>
   );
 }
 

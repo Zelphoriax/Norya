@@ -317,6 +317,21 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
   position: absolute; padding: 3.2cqw 2.6cqw; display: flex; flex-direction: column; justify-content: flex-start;
   background: #f6f4ef; color: #1f1d1a; border-radius: .2cqw;
 }
+.plan-book { position: absolute; perspective: 140cqw; }
+.plan-book .plan-card { inset: 0; }
+/* la page lue se tourne autour de la reliure (bord gauche) et découvre la page suivante */
+.plan-card.plan-turn {
+  z-index: 2; transform-origin: left center; backface-visibility: hidden;
+  animation: page-turn .95s cubic-bezier(.5, 0, .25, 1) both;
+}
+.plan-card.plan-turn .plan-titre, .plan-card.plan-turn .plan-texte { animation: none; }
+@keyframes page-turn {
+  0% { transform: rotateY(0); box-shadow: 0 0 0 rgba(0, 0, 0, 0); filter: brightness(1); }
+  45% { box-shadow: -1.5cqw .6cqw 2.5cqw rgba(0, 0, 0, .28); filter: brightness(.92); }
+  100% { transform: rotateY(-180deg); box-shadow: 0 0 0 rgba(0, 0, 0, 0); filter: brightness(.8); }
+}
+.plan-folio { position: absolute; right: 2.6cqw; bottom: 1.6cqw; font-size: .8cqw; letter-spacing: .14em; color: #8a7a5c; }
+@media (prefers-reduced-motion: reduce) { .plan-card.plan-turn { animation-duration: .01s; } }
 .plan-titre { font-size: 1.05cqw; letter-spacing: .18em; text-transform: uppercase; color: #8a7a5c; margin-bottom: 1cqw; animation: plan-in .5s ease both; }
 .plan-texte { font-family: var(--font-serif), Georgia, serif; font-size: 2.6cqw; line-height: 1.18; animation: plan-in .5s ease .08s both; }
 .plan-dots { display: flex; gap: .6cqw; margin-top: auto; }
