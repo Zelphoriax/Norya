@@ -1,0 +1,10 @@
+{
+  // Version de test du nouveau site (bureau 3D), publiée sur test.noryalead.com.
+  // Le site est exporté en statique par `next build` dans out/ : seul ce dossier part en ligne.
+  "name": "norya-test",
+  "compatibility_date": "2026-09-15",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

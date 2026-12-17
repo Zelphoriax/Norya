@@ -1,7 +1,8 @@
 # Norya · bureau 3D (prototype)
 
-> **Prototype.** Ce dossier n'est pas publié : le site en ligne (noryalead.com) est servi depuis `dist/`
-> à la racine du dépôt, et rien ici n'y est relié. Ne pas copier ce dossier dans `dist/`.
+> **Version de test.** Ce dossier est publié sur **test.noryalead.com** (Worker Cloudflare `norya-test`,
+> reconstruit à chaque push sur la branche `prototype/bureau-3d`). Le site principal noryalead.com reste
+> servi depuis `dist/` à la racine du dépôt. Ne pas copier ce dossier dans `dist/`.
 
 Une visite du bureau Norya modélisé dans Blender : la porte s'ouvre, un flash blanc, puis le plan large
 de la pièce. On fait défiler pour avancer jusqu'au bureau, puis on va d'un écran à l'autre :
@@ -10,7 +11,7 @@ de la pièce. On fait défiler pour avancer jusqu'au bureau, puis on va d'un éc
 |---|---|
 | Écran mural | Le film : « Vous perdez des clients sans le savoir » et la méthode en quatre temps |
 | Tableau blanc | Les réalisations : Breizh Bâtiment, Les 12 Travaux, STAC |
-| Tablette | Audit offert : le formulaire de contact |
+| Tablette | Audit offert : la prise de rendez-vous |
 
 ## Lancer
 
@@ -28,9 +29,9 @@ Puis ouvrir http://localhost:3000.
 - `components/Bureau.tsx` : la machine à états. Porte → flash → plan large (scroll sur une séquence
   d'images) → bureau → trajet vers un écran → on entre dans l'écran (zoom + éclair blanc) → passage
   direct vers un autre écran ou retour au bureau.
-- `components/Panels.tsx` : le contenu de chaque écran et le formulaire en quatre étapes.
-- `app/api/lead/route.ts` : reçoit le formulaire et l'envoie par e-mail avec Resend
-  (`.env.local`, voir `.env.example`). Sans clé, le contact s'affiche seulement dans le terminal.
+- `components/Panels.tsx` : le contenu de chaque écran.
+- `components/RdvForm.tsx` : la prise de rendez-vous de l'audit, branchée sur le CRM Norya (Supabase) :
+  créneaux libres de l'équipe, réservation qui crée le RDV dans le CRM, SMS de confirmation à l'artisan.
 
 ## Les images et vidéos
 

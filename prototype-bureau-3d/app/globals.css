@@ -438,3 +438,47 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 html:has(.real-page), body:has(.real-page) { overflow-x: hidden; }
 @keyframes real-in { from { opacity: 0; transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .real-page { animation: none; } }
+
+/* Prise de rendez-vous : un créneau, trois champs, un bouton. */
+.rdv { display: grid; gap: 10px; text-align: left; }
+.rdv-etape { margin: 6px 0 0 !important; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+.rdv-jours { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.rdv-heures { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; max-height: 132px; overflow-y: auto; }
+.rdv-jours button, .rdv-heures button {
+  flex: none; padding: 9px 12px; border-radius: 10px; font: inherit; font-size: 14px; white-space: nowrap;
+  border: 1px solid #d9d2c5; background: #fff; color: inherit; cursor: pointer;
+}
+.rdv-jours button.on, .rdv-heures button.on { background: #1f1d1a; border-color: #1f1d1a; color: #fff; }
+.rdv-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rdv-champs input, .rdv-champs select {
+  width: 100%; padding: 11px 13px; font: inherit; font-size: 15px; border-radius: 10px;
+  border: 1px solid #d9d2c5; background: #fff; color: inherit;
+}
+.rdv .primary { margin-top: 4px; font-size: 15px; }
+.rdv-note { margin: 0 !important; font-size: 13px; }
+.rdv-fait { text-align: center; justify-items: center; }
+.rdv-ok { font-size: 26px; margin: 0 !important; }
+.rdv-quand { font-size: 20px; margin: 0 !important; }
+@media (max-width: 560px) { .rdv-champs { grid-template-columns: 1fr; } }
+
+.screen--tablet .rdv-jours button, .screen--tablet .rdv-heures button,
+.screen--tablet .rdv-champs input, .screen--tablet .rdv-champs select {
+  background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); color: #eef1f4;
+}
+.screen--tablet .rdv-champs select option { color: #0d1014; }
+.screen--tablet .rdv-jours button.on, .screen--tablet .rdv-heures button.on { background: #eef1f4; border-color: #eef1f4; color: #0d1014; }
+.screen--tablet .rdv-jours button:hover, .screen--tablet .rdv-heures button:hover { border-color: #fff; }
+.screen--tablet .lead { margin-bottom: 4px; }
+
+/* Dans la tablette : tout tient dans l'écran, au-dessus du menu. */
+.screen--tablet .screen-content { padding-top: 4.5cqh; padding-bottom: 9cqh; }
+.screen--tablet h2 { font-size: 3cqw; margin-bottom: .6cqw; }
+.screen--tablet .rdv { gap: .8cqw; }
+.screen--tablet .rdv-etape { font-size: max(11px, 1.05cqw); }
+.screen--tablet .rdv-jours button, .screen--tablet .rdv-heures button { padding: .65cqw 1cqw; font-size: max(12px, 1.2cqw); border-radius: .8cqw; }
+.screen--tablet .rdv-heures { grid-template-columns: repeat(auto-fill, minmax(6.5cqw, 1fr)); gap: .5cqw; max-height: 9cqw; }
+.screen--tablet .rdv-jours { gap: .5cqw; }
+.screen--tablet .rdv-champs { gap: .6cqw; }
+.screen--tablet .rdv-champs input, .screen--tablet .rdv-champs select { padding: .8cqw 1.1cqw; font-size: max(12px, 1.25cqw); border-radius: .8cqw; }
+.screen--tablet .rdv .primary { padding: .9cqw; font-size: max(12px, 1.3cqw); border-radius: .8cqw; }
+.screen--tablet .rdv-note { font-size: max(11px, 1.05cqw); }

@@ -8,6 +8,7 @@ import { ATLAS, BBD_ASSETS } from "@/components/ui/broken-by-design";
 import { articles } from "@/lib/blog";
 import data from "@/scenes.json";
 import * as N from "@/lib/norya";
+import RdvForm from "@/components/RdvForm";
 
 const { scenes } = data;
 
@@ -17,12 +18,7 @@ const content: Record<string, React.ReactNode> = {
   projets: <Realisations />,
   contact: (
     <>
-      <p className="lead">Votre audit est gratuit.</p>
-      <p className="muted">
-        On analyse votre fiche Google, votre site et vos avis, puis on vous présente le résultat en 30 minutes,
-        par téléphone ou en visio. Sans engagement.
-      </p>
-      <ContactForm />
+      <RdvForm />
     </>
   ),
 };
@@ -403,13 +399,13 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
         </section>
 
         <section id="contact" className="tm-section">
-          <h2>Demander votre audit gratuit</h2>
+          <h2>Réserver votre audit gratuit</h2>
           <p className="tm-p">
-            Dites-nous votre métier : on vous dit franchement ce qui vous freine, sans engagement. Vous pouvez aussi nous
-            écrire à <a href={`mailto:${N.EMAIL}`}>{N.EMAIL}</a>.
+            Choisissez un créneau : on vous appelle et on vous présente ce que vos clients voient, en 30 minutes. Vous
+            pouvez aussi nous écrire à <a href={`mailto:${N.EMAIL}`}>{N.EMAIL}</a>.
           </p>
           <div className="tm-form">
-            <ContactForm />
+            <RdvForm />
           </div>
         </section>
 
@@ -417,87 +413,6 @@ export function TextVersion({ open, onClose }: { open: boolean; onClose: () => v
           <p>© 2026 Norya SAS · <a href={`mailto:${N.EMAIL}`}>{N.EMAIL}</a></p>
         </footer>
       </article>
-    </div>
-  );
-}
-
-const steps = [
-  { key: "profil", q: "Vous êtes plutôt…", options: ["Artisan", "Entreprise du bâtiment", "Autre activité"] },
-  { key: "besoin", q: "Et aujourd’hui ?", options: ["Je n’ai pas de site", "Mon image en ligne ne me ressemble plus", "Je veux plus d’avis et de visibilité"] },
-  { key: "canal", q: "Comment on se parle ?", options: ["Par téléphone", "En visio"] },
-] as const;
-
-function ContactForm() {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
-  const [error, setError] = useState("");
-
-  const pick = (key: string, value: string) => {
-    setAnswers((a) => ({ ...a, [key]: value }));
-    setStep((s) => s + 1);
-  };
-
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setStatus("sending");
-    const form = Object.fromEntries(new FormData(e.currentTarget));
-    const res = await fetch("/api/lead", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...answers, ...form }),
-    }).catch(() => null);
-    if (res?.ok) return setStatus("done");
-    setError((await res?.json().catch(() => null))?.error ?? "L’envoi a échoué, réessayez.");
-    setStatus("error");
-  }
-
-  if (status === "done") return <p>Merci ! On vous recontacte très vite pour votre audit.</p>;
-
-  const total = steps.length + 1;
-  return (
-    <div className="contact">
-      <p className="muted">Question {step + 1} sur {total}</p>
-      {step < steps.length ? (
-        <fieldset>
-          <legend>{steps[step].q}</legend>
-          <div className="choices">
-            {steps[step].options.map((o) => (
-              <button key={o} type="button" onClick={() => pick(steps[step].key, o)}>
-                {o}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
-        <form onSubmit={submit}>
-          <label>
-            Votre nom ou votre marque
-            <input name="name" required />
-          </label>
-          <label>
-            Votre e-mail
-            <input name="email" type="email" required />
-          </label>
-          <label>
-            Votre téléphone (facultatif)
-            <input name="phone" type="tel" />
-          </label>
-          <label>
-            Un message (facultatif)
-            <textarea name="message" rows={3} />
-          </label>
-          <button type="submit" className="primary" disabled={status === "sending"}>
-            {status === "sending" ? "Envoi…" : "Envoyer"}
-          </button>
-          {status === "error" && <p className="error">{error}</p>}
-        </form>
-      )}
-      {step > 0 && (
-        <button type="button" className="link" onClick={() => setStep((s) => s - 1)}>
-          ← Question précédente
-        </button>
-      )}
     </div>
   );
 }
