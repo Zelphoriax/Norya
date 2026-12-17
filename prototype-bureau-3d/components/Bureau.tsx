@@ -289,7 +289,11 @@ export default function Bureau() {
     setArriving(true);
     setPhase({ k: "open", id });
   }, []);
-  const openFromWide = openDirect;
+  // Depuis la vue large, un bouton du menu fait glisser la caméra jusqu'au bureau, puis joue le trajet vers l'écran.
+  const openFromWide = useCallback((id: string) => {
+    queued.current = id;
+    progress.current.target = 1;
+  }, []);
   useEffect(() => {
     if (phase.k !== "idle" || !queued.current) return;
     const id = queued.current;
