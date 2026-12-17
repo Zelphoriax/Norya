@@ -175,15 +175,16 @@ export function PlanStory({ scene, off, onDone }: { scene: Scene; off: boolean; 
   const [i, setI] = useState(0);
   // chaque étape est une nouvelle page : la page lue se tourne vers la gauche et découvre la suivante
   const [turning, setTurning] = useState<number | null>(null);
+  // Les pages tournent seules jusqu'à la dernière, qui reste ouverte : on revient au bureau quand on le décide.
   const next = useCallback(() => {
     if (i < N.planMessage.length - 1) {
       setTurning(i);
       setI(i + 1);
-    } else onDone();
-  }, [i, onDone]);
+    }
+  }, [i]);
   useEffect(() => {
-    if (off) return;
-    const t = setTimeout(next, i === N.planMessage.length - 1 ? STEP_MS + 600 : STEP_MS);
+    if (off || i >= N.planMessage.length - 1) return;
+    const t = setTimeout(next, STEP_MS);
     return () => clearTimeout(t);
   }, [i, off, next]);
   return (

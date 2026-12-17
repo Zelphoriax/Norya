@@ -23,6 +23,8 @@ h1, h2, legend { font-family: var(--font-serif), Georgia, serif; font-weight: 40
 }
 .still, .clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .clip { opacity: 0; pointer-events: none; }
+.still { visibility: hidden; }
+.still.is-on { visibility: visible; }
 .clip.is-active { opacity: 1; }
 
 /* Objets cliquables : rien d'affiché, juste une très légère lueur sur l'objet au survol. */

@@ -59,6 +59,14 @@ const leaveStart = (clip: string, v: HTMLVideoElement) => {
   if (!clip.includes("-") || !offAtLeave(from) || !v.duration) return 0;
   return v.duration * (clip.endsWith("-retour") ? LEAVE_SKIP.retour : LEAVE_SKIP.direct);
 };
+// Toutes les images fixes, chargées dès l'arrivée et posées l'une sur l'autre : on passe de l'une à l'autre
+// sans attendre de chargement (sinon l'ancienne image, un écran blanc, reste affichée pendant le départ).
+const STILLS = [
+  "/frames/porte.debut.jpg",
+  "/frames/entree/001.jpg",
+  "/frames/bureau.jpg",
+  ...scenes.flatMap((s) => [`/frames/${s.id}.fin.jpg`, ...((s as { ecranEteint?: boolean }).ecranEteint ? [`/frames/${s.id}.off.jpg`] : [])]),
+];
 const introSrc = (i: number) => `/frames/entree/${String(i + 1).padStart(3, "0")}.jpg`;
 const SCREEN_OFF_MS = 150; // le contenu s'efface, puis le dézoom et la vidéo retour partent ensemble
 const ARRIVE_S = 0.42; // le zoom dans l'écran démarre pendant la fin du trajet, pour un seul mouvement
@@ -112,6 +120,11 @@ export default function Bureau() {
   const queued = useRef<string | null>(null);
   const glide = useRef(0);
   const reducedMotion = useRef(false);
+  // Vidéo réellement en lecture : tant qu'elle ne l'est pas, l'image fixe reste visible (jamais d'écran blanc).
+  const [playingClip, setPlayingClip] = useState<string | null>(null);
+  // Remonter vers le plan large : seulement par un vrai geste, pas par l'élan de la molette après un retour.
+  const idleSince = useRef(0);
+  const upward = useRef({ sum: 0, at: 0 });
 
   // Chaque image et vidéo prête fait avancer la barre de chargement du flash.
   const markLoaded = useCallback((key: string) => {
@@ -238,9 +251,29 @@ export default function Bureau() {
     if (!clip || phase.k === "open") return;
     const v = videos.current[clip];
     if (!v || reducedMotion.current) return finish(phase);
-    v.currentTime = leaveStart(clip, v);
-    v.play().catch(() => finish(phase));
-    if (phase.k !== "going" && phase.k !== "switching") return;
+    setPlayingClip(null); // l'image fixe reste affichée jusqu'à ce que la vidéo joue vraiment
+    let cancelled = false;
+    // On attend de connaître la durée pour partir au bon endroit (sinon la vidéo de départ commence sur le blanc).
+    const start = () => {
+      if (cancelled) return;
+      v.currentTime = leaveStart(clip, v);
+      v.play().catch((e: DOMException) => {
+        // Une lecture interrompue par la suivante n'est pas une erreur : on ne saute pas d'étape.
+        if (!cancelled && e?.name !== "AbortError") finish(phase);
+      });
+    };
+    if (v.readyState >= 1) start();
+    else v.addEventListener("loadedmetadata", start, { once: true });
+    // Filet de sécurité : une vidéo pas encore chargée ne fait jamais attendre, on arrive directement.
+    const stuck = window.setTimeout(() => {
+      if (!cancelled && (v.paused || v.currentTime < leaveStart(clip, v) + 0.05)) finish(phase);
+    }, 1500);
+    const cleanup = () => {
+      cancelled = true;
+      clearTimeout(stuck);
+      v.removeEventListener("loadedmetadata", start);
+    };
+    if (phase.k !== "going" && phase.k !== "switching") return cleanup;
     // Juste avant la fin du trajet, on entre dans l'écran pendant que la vidéo finit de jouer.
     const id = phase.k === "going" ? phase.id : phase.to;
     let raf = 0;
@@ -250,7 +283,10 @@ export default function Bureau() {
       raf = requestAnimationFrame(check);
     };
     raf = requestAnimationFrame(check);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      cleanup();
+    };
   }, [phase, finish]);
 
   // L'écran s'éteint avant que la caméra reparte.
@@ -329,6 +365,10 @@ export default function Bureau() {
     if (phase.k === "open") setPhase({ k: "closing", id: phase.id });
   }, [phase]);
 
+  useEffect(() => {
+    if (phase.k === "idle") idleSince.current = performance.now();
+  }, [phase.k]);
+
   // Scroll, glisser au doigt et clavier.
   useEffect(() => {
     if (textMode) return;
@@ -343,22 +383,37 @@ export default function Bureau() {
         if (d > 0 && p.target > 0.06) glide.current = window.setTimeout(() => (p.target = 1), 120);
       }
       else if (phase.k === "idle" && d < 0) {
-        // Remonter depuis la vue bureau ramène vers le plan large.
+        // Remonter depuis la vue bureau ramène vers le plan large, mais seulement par un geste franc
+        // et pas dans la seconde qui suit le retour au bureau (l'élan de la molette ou du doigt continue).
+        const now = performance.now();
+        if (now - idleSince.current < 1200) return;
+        const u = upward.current;
+        if (now - u.at > 300) u.sum = 0;
+        u.sum += -d;
+        u.at = now;
+        if (u.sum < 0.25) return;
+        u.sum = 0;
         p.cur = 1;
-        p.target = Math.max(0, 1 + d);
+        p.target = 0.75;
         setPhase({ k: "intro" });
       }
     };
-    const onWheel = (e: WheelEvent) => nudge((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 900);
+    // Un défilement dans un écran, le menu ou un formulaire ne déplace jamais la caméra.
+    const inUi = (e: Event) => !!(e.target as HTMLElement)?.closest?.(".screen, .plan-story, nav, header, .textmode");
+    const onWheel = (e: WheelEvent) => {
+      if (inUi(e)) return;
+      nudge((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / 900);
+    };
     let touchY = 0;
     const onTouchStart = (e: TouchEvent) => (touchY = e.touches[0].clientY);
     const onTouchMove = (e: TouchEvent) => {
+      if (inUi(e)) return;
       const y = e.touches[0].clientY;
       nudge((touchY - y) / 450);
       touchY = y;
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest?.("input, textarea")) return;
+      if ((e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
       if (e.key === "Escape") return close();
       if (phase.k === "door" && ["Enter", "ArrowRight"].includes(e.key)) return setDoorStarted(true);
       if (["ArrowDown", "PageDown", " "].includes(e.key)) nudge(0.2);
@@ -425,21 +480,32 @@ export default function Bureau() {
     phase.k === "open" || phase.k === "going" ? phase.id : phase.k === "switching" ? phase.to : null;
 
   return (
-    <main className="bureau">
+    <main className="bureau" data-phase={phase.k}>
       <div className={`stage ${inside ? "is-inside" : ""} ${arriving ? "is-arriving" : ""}`} style={zoomStyle}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="still" src={stillOf(phase)} alt="Le bureau" />
+        {STILLS.map((src) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            className={`still ${stillOf(phase) === src ? "is-on" : ""}`}
+            src={src}
+            alt={stillOf(phase) === src ? "Le bureau" : ""}
+            decoding="sync"
+            fetchPriority={src.includes("porte") ? "high" : "auto"}
+          />
+        ))}
         {clips.map((clip) => (
           <video
             key={clip}
             ref={(el) => {
               videos.current[clip] = el;
             }}
-            className={`clip ${activeClip === clip ? "is-active" : ""}`}
-            src={videoSrc(clip)}
+            className={`clip ${activeClip === clip && playingClip === clip ? "is-active" : ""}`}
+            // Les trajets se chargent une fois la porte ouverte : elle passe en premier, même sur une connexion lente.
+            src={phase.k === "door" ? undefined : videoSrc(clip)}
             preload="auto"
             muted
             playsInline
+            onPlaying={() => setPlayingClip(clip)}
             onEnded={() => activeClip === clip && finish(phase)}
             onError={() => {
               markLoaded(clip);
